@@ -172,7 +172,7 @@
   <h1>Spark, Kafka and Streaming for Data Engineers</h1>
   <p class="dek">The engine, the log and the stream, as interviews actually test them: how Spark runs a query and why it gets slow, how Kafka stores and delivers events, how a database change becomes a Kafka event, and how Structured Streaming turns all of it into tables, exactly once. Every snippet on this page ran for real, and every output is its real output.</p>
   <div class="herobar"></div>
-  <p class="byline">~45 min read · Dec 2026 · a drill book: run every snippet yourself · 23 sections, 15 diagrams, 30 code blocks, all run for real</p>
+  <p class="byline">~45 min read · Dec 2026 · a drill book: run every snippet yourself · 23 sections, 15 diagrams, 34 code blocks, all run for real</p>
 </header>
 
 <div class="wrap">
@@ -319,7 +319,7 @@
 <span class="ln">24</span>      <span class="k">for</span> sid <span class="k">in</span> sorted(st.getJobInfo(job).stageIds):
 <span class="ln">25</span>          print(<span class="g">f"job </span>{job}<span class="g"> · stage </span>{sid}<span class="g">: </span>{st.getStageInfo(sid).numTasks}<span class="g"> tasks"</span>)</code></pre>
 <div class="res reveal"><p class="cap">output · Spark 4.0.5 · local[4] · real run</p><pre class="plan">3 transformations took 0.16s and ran 0 jobs
-count() = 10,000 took 2.61s
+count() = 10,000 took 2.58s
 job 0 · stage 0: 4 tasks
 job 0 · stage 1: 200 tasks
 job 0 · stage 2: 1 tasks</pre></div>
@@ -398,6 +398,23 @@ job 0 · stage 2: 1 tasks</pre></div>
 <div class="def reveal">
 <p class="t">They will ask: "client vs cluster deploy mode?"</p>
 <p style="margin:0">In client mode the driver runs where you submitted (a laptop, an edge node, a notebook) and dies with it; in cluster mode the driver runs inside the cluster, which is what production jobs use. Either way the driver is a single point: <code>collect()</code> on a big result pulls it all into the driver's memory and is a classic driver OOM.</p>
+</div>
+
+<div class="tablewrap reveal">
+<table>
+<thead><tr><th>Cluster manager</th><th>Where executors run</th><th>You meet it on</th></tr></thead>
+<tbody>
+<tr><td>Standalone</td><td>Spark's own master and worker daemons</td><td>small self-managed clusters, local testing</td></tr>
+<tr><td>YARN</td><td>containers on a Hadoop cluster</td><td>on-prem Hadoop, Amazon EMR on EC2</td></tr>
+<tr><td>Kubernetes</td><td>executor pods, the driver as a pod in cluster mode</td><td>platform teams running Spark next to other services, EMR on EKS</td></tr>
+<tr><td>Managed platforms</td><td>hidden from you</td><td>Databricks, EMR Serverless, Google Dataproc, AWS Glue</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="def reveal">
+<p class="t">They will ask: "What is dynamic allocation, and when would you turn it off?"</p>
+<p style="margin:0">With <code>spark.dynamicAllocation.enabled</code>, Spark asks the cluster manager for more executors while tasks are waiting and releases executors that sit idle (after 60 seconds by default), between a configured minimum and maximum. Releasing an executor would lose the shuffle files it wrote, so it needs either an external shuffle service (the YARN setup) or shuffle tracking (<code>spark.dynamicAllocation.shuffleTracking.enabled</code>, the usual choice on Kubernetes), which keeps executors that still hold shuffle data. It suits shared clusters and jobs whose stages vary a lot in size. Turn it off, or set a high minimum, for steady streaming jobs and for latency-sensitive jobs where waiting for new executors costs more than idle ones.</p>
 </div>
 
 <div class="cx reveal"><span>action → job → stages → tasks</span><span>1 task = 1 partition = 1 core</span><span class="w">collect() <b>on big data = driver OOM</b></span></div>
@@ -672,6 +689,33 @@ AQE on : tasks per stage [4, 1]</pre></div>
 <p style="margin:0"><code>repartition(n)</code> does a full shuffle and can increase or decrease partitions, evenly (or by a column). <code>coalesce(n)</code> only merges existing partitions without a shuffle, so it is cheap but can only decrease, and can leave uneven partitions. Use <code>coalesce</code> to reduce output files at the end of a job; use <code>repartition</code> when you need more parallelism or a layout by key.</p>
 </div>
 
+<h3 class="reveal">Input partitions: how many tasks a read creates</h3>
+<div class="prose reveal">
+<p>Shuffle partitions decide parallelism after a shuffle; the first stage's parallelism comes from the files. For Parquet, ORC and CSV, Spark cuts files into splits of at most</p>
+<p style="text-align:center"><code style="white-space:nowrap">maxSplitBytes = min(maxPartitionBytes, max(openCostInBytes, bytesPerCore))</code></p>
+<p>where <code>maxPartitionBytes</code> is 128 MB by default, <code>openCostInBytes</code> is 4 MB (an estimate of the cost of opening one file, also added per file when packing small files together), and <code>bytesPerCore</code> is the total size, plus that open cost per file, divided by the number of cores. Then it packs splits into tasks:</p>
+</div>
+
+<pre class="reveal"><code><span class="ln"> 1</span>  <span class="k">import</span> os
+<span class="ln"> 2</span>  
+<span class="ln"> 3</span>  files = [f <span class="k">for</span> f <span class="k">in</span> os.listdir(<span class="g">"orders"</span>) <span class="k">if</span> f.endswith(<span class="g">".parquet"</span>)]
+<span class="ln"> 4</span>  mb = sum(os.path.getsize(<span class="g">f"orders/</span>{f}<span class="g">"</span>) <span class="k">for</span> f <span class="k">in</span> files) / 1e6
+<span class="ln"> 5</span>  cores = spark.sparkContext.defaultParallelism
+<span class="ln"> 6</span>  print(<span class="g">f"orders: </span>{len(files)}<span class="g"> files, </span>{mb:<span class="g">.1f</span>}<span class="g"> MB, </span>{cores}<span class="g"> cores"</span>)
+<span class="ln"> 7</span>  
+<span class="ln"> 8</span>  <span class="k">for</span> size <span class="k">in</span> [<span class="g">"128MB"</span>, <span class="g">"4MB"</span>, <span class="g">"1MB"</span>]:             <span class="c"># 128MB is the default</span>
+<span class="ln"> 9</span>      spark.conf.set(<span class="g">"spark.sql.files.maxPartitionBytes"</span>, size)
+<span class="ln">10</span>      n = spark.read.parquet(<span class="g">"orders"</span>).rdd.getNumPartitions()
+<span class="ln">11</span>      print(<span class="g">f"maxPartitionBytes=</span>{size:<span class="g">6</span>}<span class="g"> -&gt; </span>{n:<span class="g">3</span>}<span class="g"> read tasks"</span>)</code></pre>
+<div class="res reveal"><p class="cap">output · Spark 4.0.5 · local[4] · real run</p><pre class="plan">orders: 8 files, 57.8 MB, 4 cores
+maxPartitionBytes=128MB  -&gt;   4 read tasks
+maxPartitionBytes=4MB    -&gt;  16 read tasks
+maxPartitionBytes=1MB    -&gt;  56 read tasks</pre></div>
+
+<div class="prose reveal">
+<p>With the default, the 57.8 MB table did not become one 128 MB task: <code>bytesPerCore</code> was about (57.8 + 8 × 4) / 4 ≈ 22 MB, so Spark made splits of that size and gave each core one task. Lowering <code>maxPartitionBytes</code> cut every file into more, smaller splits. For large tables the 128 MB cap wins: 10 GB on 40 cores reads as about 80 tasks of 128 MB. Two exceptions come up in interviews: a gzip-compressed CSV or JSON file cannot be split, so each file is one task however big it is (use splittable formats, or repartition right after the read), and thousands of tiny files are packed together with 4 MB of "open cost" each, so tiny files still mean many tasks and slow listing (§08).</p>
+</div>
+
 <div class="cx reveal"><span>~100-200 MB per partition</span><span>≥ 2-3 partitions per core</span><span>AQE: coalesce · skew · switch</span><span class="w">AQE <b>does nothing in streaming</b></span></div>
 
 <!-- ============================================================ 06 -->
@@ -775,6 +819,11 @@ AQE      tasks=  9  median=  160,245  max=  613,600</pre></div>
 <p style="margin:0">A window with <code>partitionBy("user_id")</code> must hold one user's whole partition together in one task, and AQE's skew handling does not apply to windows. Options: filter or sample the giant user out and process it separately; reduce the frame (a running total over 90% of the data is rarely what the question wants); or rewrite the logic as an aggregation, which can be salted.</p>
 </div>
 
+<div class="def reveal">
+<p class="t">They will ask: "Would speculative execution fix this?"</p>
+<p style="margin:0">Not for skew. <code>spark.speculation=true</code> starts a second copy of a task that runs much slower than the stage's median and keeps whichever finishes first. That rescues a <b>straggler</b>: a task that is slow because of its machine (a bad disk, a noisy neighbour), so the Spark UI shows a normal amount of input on a slow host. A skewed task is slow because of its data, so its copy reads the same 2 million rows and is just as slow. Speculation also needs output that tolerates two attempts, which Spark's own file commit protocol handles but a custom write to an external system may not.</p>
+</div>
+
 <div class="cx reveal"><span>max ≫ median <b>= skew</b></span><span>NULLs and bots first</span><span>broadcast · AQE · salt</span><span class="w">AQE <b>does not fix windows</b></span></div>
 
 <!-- ============================================================ 07 -->
@@ -858,8 +907,8 @@ AQE      tasks=  9  median=  160,245  max=  613,600</pre></div>
 <span class="ln">22</span>  
 <span class="ln">23</span>  vip.unpersist()</code></pre>
 <div class="res reveal"><p class="cap">output · Spark 4.0.5 · local[4] · real run</p><pre class="plan">after cache():  Disk Memory Deserialized 1x Replicated, 0.0 MB in memory
-count #1: 400,000 rows in 2.15s, 9.0 MB cached
-count #2: 400,000 rows in 0.19s, 9.0 MB cached</pre></div>
+count #1: 400,000 rows in 1.84s, 9.0 MB cached
+count #2: 400,000 rows in 0.15s, 9.0 MB cached</pre></div>
 
 <div class="prose reveal">
 <p><code>cache()</code> is lazy like everything else: right after the call, nothing is stored. The first action computes the join and fills the cache as a side effect; the second action reads the cached copy and took a fraction of the time. For DataFrames, <code>cache()</code> means <code>MEMORY_AND_DISK</code>, which is what <code>Disk Memory Deserialized</code> spells out: partitions that do not fit in memory go to local disk rather than being recomputed.</p>
@@ -872,6 +921,19 @@ count #2: 400,000 rows in 0.19s, 9.0 MB cached</pre></div>
 <tr><td>the same expensive result is used by two or more actions (a filtered join reused by several aggregations, an ML training loop)</td><td>it is used once: caching then costs memory and a write for nothing</td></tr>
 <tr><td>recomputing means re-reading slow sources (JDBC, a remote API)</td><td>the source is fast Parquet or Delta and the plan is a simple scan</td></tr>
 <tr><td>you will <code>unpersist()</code> it when done</td><td>it would evict memory that a big join or sort needs</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="tablewrap reveal">
+<table>
+<thead><tr><th>Storage level</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>MEMORY_AND_DISK</code></td><td>the DataFrame <code>cache()</code> default: what does not fit in memory goes to local disk</td></tr>
+<tr><td><code>MEMORY_ONLY</code></td><td>the RDD <code>cache()</code> default: what does not fit is recomputed from lineage when needed</td></tr>
+<tr><td><code>DISK_ONLY</code></td><td>local disk only: cheaper than recomputing a slow source, slower than memory</td></tr>
+<tr><td><code>MEMORY_AND_DISK_2</code>, any <code>…_2</code></td><td>two copies on two executors, so losing one executor loses no cached data</td></tr>
+<tr><td><code>OFF_HEAP</code></td><td>off the JVM heap, outside garbage collection; needs off-heap memory enabled</td></tr>
 </tbody>
 </table>
 </div>
@@ -964,6 +1026,50 @@ same filter, files sorted by id       0.5 MB read</pre></div>
 </table>
 </div>
 
+<h3 class="reveal">Dynamic partition pruning: when the filter is on the other table</h3>
+<div class="prose reveal">
+<p>Partition pruning needs a filter on the partition column itself. In a star schema the filter is usually on a dimension: "revenue for EU countries" filters <code>regions</code>, not the <code>orders</code> fact table partitioned by <code>country</code>. When the plan is built, Spark does not know which countries are in the EU, so plain pruning cannot help. <b>Dynamic partition pruning</b> (DPP, on by default since Spark 3.0) runs the filtered dimension first, then uses the join keys it produced as a partition filter on the fact table's scan:</p>
+</div>
+
+<pre class="reveal"><code><span class="ln"> 1</span>  <span class="k">import</span> json, urllib.request
+<span class="ln"> 2</span>  <span class="k">from</span> pyspark.sql <span class="k">import</span> functions <span class="k">as</span> F
+<span class="ln"> 3</span>  
+<span class="ln"> 4</span>  regions = spark.createDataFrame(
+<span class="ln"> 5</span>      [(<span class="g">"DE"</span>, <span class="g">"EU"</span>), (<span class="g">"FR"</span>, <span class="g">"EU"</span>), (<span class="g">"VN"</span>, <span class="g">"APAC"</span>), (<span class="g">"JP"</span>, <span class="g">"APAC"</span>), (<span class="g">"US"</span>, <span class="g">"AMER"</span>)],
+<span class="ln"> 6</span>      <span class="g">"country STRING, region STRING"</span>)
+<span class="ln"> 7</span>  regions.write.mode(<span class="g">"overwrite"</span>).parquet(<span class="g">"regions"</span>)       <span class="c"># a small dimension</span>
+<span class="ln"> 8</span>  
+<span class="ln"> 9</span>  sc = spark.sparkContext
+<span class="ln">10</span>  api = <span class="g">f"</span>{sc.uiWebUrl}<span class="g">/api/v1/applications/</span>{sc.applicationId}<span class="g">"</span>
+<span class="ln">11</span>  <span class="k">def</span> mb_read(df, label):
+<span class="ln">12</span>      sc.setJobGroup(label, label)
+<span class="ln">13</span>      df.write.format(<span class="g">"noop"</span>).mode(<span class="g">"overwrite"</span>).save()
+<span class="ln">14</span>      jobs = [j <span class="k">for</span> j <span class="k">in</span> json.load(urllib.request.urlopen(api + <span class="g">"/jobs"</span>))
+<span class="ln">15</span>              <span class="k">if</span> j.get(<span class="g">"jobGroup"</span>) == label]
+<span class="ln">16</span>      total = sum(st[<span class="g">"inputBytes"</span>] <span class="k">for</span> j <span class="k">in</span> jobs <span class="k">for</span> s <span class="k">in</span> j[<span class="g">"stageIds"</span>]
+<span class="ln">17</span>                  <span class="k">for</span> st <span class="k">in</span> json.load(urllib.request.urlopen(<span class="g">f"</span>{api}<span class="g">/stages/</span>{s}<span class="g">"</span>)))
+<span class="ln">18</span>      print(<span class="g">f"</span>{label:<span class="g">8</span>}<span class="g"> </span>{total / 1e6:<span class="g">5.1f</span>}<span class="g"> MB read"</span>)
+<span class="ln">19</span>  
+<span class="ln">20</span>  <span class="k">def</span> eu_revenue():                  <span class="c"># the filter is on the dimension, not the fact</span>
+<span class="ln">21</span>      orders = spark.read.parquet(<span class="g">"orders_by_country"</span>)     <span class="c"># partitioned by country</span>
+<span class="ln">22</span>      eu = spark.read.parquet(<span class="g">"regions"</span>).filter(<span class="g">"region = 'EU'"</span>)
+<span class="ln">23</span>      <span class="k">return</span> orders.join(eu, <span class="g">"country"</span>).agg(F.sum(<span class="g">"amount"</span>))
+<span class="ln">24</span>  
+<span class="ln">25</span>  DPP = <span class="g">"spark.sql.optimizer.dynamicPartitionPruning.enabled"</span>
+<span class="ln">26</span>  spark.conf.set(DPP, <span class="g">"false"</span>); mb_read(eu_revenue(), <span class="g">"DPP off"</span>)
+<span class="ln">27</span>  spark.conf.set(DPP, <span class="g">"true"</span>);  mb_read(eu_revenue(), <span class="g">"DPP on"</span>)
+<span class="ln">28</span>  
+<span class="ln">29</span>  plan = eu_revenue()._jdf.queryExecution().executedPlan().toString()
+<span class="ln">30</span>  print(next(l.strip() <span class="k">for</span> l <span class="k">in</span> plan.splitlines() <span class="k">if</span> <span class="g">"PartitionFilters"</span> <span class="k">in</span> l)
+<span class="ln">31</span>        .split(<span class="g">"PartitionFilters: "</span>)[1][:70] + <span class="g">" ..."</span>)</code></pre>
+<div class="res reveal"><p class="cap">output · Spark 4.0.5 · local[4] · real run</p><pre class="plan">DPP off    6.8 MB read
+DPP on     2.7 MB read
+[isnotnull(country#52), dynamicpruningexpression(country#52 IN dynamic ...</pre></div>
+
+<div class="prose reveal">
+<p>Same query, 6.8 MB read without DPP and 2.7 MB with it: only the <code>country=DE</code> and <code>country=FR</code> folders were scanned. The last line is the evidence in the plan: a <code>dynamicpruningexpression</code> inside the fact scan's <code>PartitionFilters</code>. DPP needs an equi-join on the fact table's partition column and a selective filter on the other side, and it is cheapest when the dimension is broadcast, because the broadcast result is reused as the filter. If the dimension filter selects everything, or the fact table is not partitioned by the join key, there is nothing to prune.</p>
+</div>
+
 <h3 class="reveal">Small files and Delta</h3>
 <div class="prose reveal">
 <p>Every task writes at least one file, so a job with 200 shuffle partitions writes up to 200 files per run, and a stream writing every minute writes thousands per day. Listing and opening files then dominates read time. <b>Delta Lake</b> is Parquet plus a transaction log (<code>_delta_log/</code>, one JSON commit per write) that lists which files make up each version of the table. That log is what makes ACID writes, <code>MERGE</code>, time travel and compaction possible on plain object storage:</p>
@@ -1048,12 +1154,12 @@ time travel: version 2 had 3,000 rows; now 10,000</pre></div>
 <span class="ln">26</span>  run(<span class="g">"built-in"</span>, F.col(<span class="g">"amount"</span>) * 1.19)
 <span class="ln">27</span>  run(<span class="g">"pandas UDF"</span>, gross_pandas(<span class="g">"amount"</span>))
 <span class="ln">28</span>  run(<span class="g">"plain UDF"</span>, gross_plain(<span class="g">"amount"</span>))</code></pre>
-<div class="res reveal"><p class="cap">output · Spark 4.0.5 · local[4] · real run</p><pre class="plan">built-in       0.14s   python operator: none
-pandas UDF     0.59s   python operator: [&#x27;ArrowEvalPython&#x27;]
-plain UDF      1.63s   python operator: [&#x27;BatchEvalPython&#x27;]</pre></div>
+<div class="res reveal"><p class="cap">output · Spark 4.0.5 · local[4] · real run</p><pre class="plan">built-in       0.10s   python operator: none
+pandas UDF     0.53s   python operator: [&#x27;ArrowEvalPython&#x27;]
+plain UDF      1.51s   python operator: [&#x27;BatchEvalPython&#x27;]</pre></div>
 
 <div class="prose reveal">
-<p>The plain UDF was about 1.63 s against 0.14 s for the built-in expression, and the pandas UDF sat in between. The plan shows which one you have: <code>BatchEvalPython</code> is a plain UDF, <code>ArrowEvalPython</code> a pandas UDF (§03). Python UDFs also hide the column from the optimizer, so a filter on a UDF result cannot be pushed into the scan, and the Python workers use memory outside the JVM heap, which is the <code>memoryOverhead</code> trap of §07.</p>
+<p>The plain UDF was about 1.51 s against 0.10 s for the built-in expression, and the pandas UDF sat in between. The plan shows which one you have: <code>BatchEvalPython</code> is a plain UDF, <code>ArrowEvalPython</code> a pandas UDF (§03). Python UDFs also hide the column from the optimizer, so a filter on a UDF result cannot be pushed into the scan, and the Python workers use memory outside the JVM heap, which is the <code>memoryOverhead</code> trap of §07.</p>
 </div>
 
 <div class="tablewrap reveal">
@@ -1108,8 +1214,8 @@ plain UDF      1.63s   python operator: [&#x27;BatchEvalPython&#x27;]</pre></div
 <div class="res reveal"><p class="cap">output · Spark 4.0.5 · local[4] · real run</p><pre class="plan">+- Window [row_number() windowspecdefinition(customer_id#1L, order_dat ...
 +- Sort [customer_id#1L ASC NULLS FIRST, order_date#4 DESC NULLS LAST, ...
 +- Exchange hashpartitioning(customer_id#1L, 200), ENSURE_REQUIREMENTS ...
-latest per customer, row_number = 1:  1.30s
-latest per customer, max_by:          0.98s
+latest per customer, row_number = 1:  1.43s
+latest per customer, max_by:          0.83s
 same rows: True</pre></div>
 
 <div class="prose reveal">
@@ -1185,12 +1291,12 @@ same rows: True</pre></div>
 <span class="ln">23</span>  
 <span class="ln">24</span>  spark.conf.set(<span class="g">"spark.sql.autoBroadcastJoinThreshold"</span>, 10 * 1024 * 1024)
 <span class="ln">25</span>  best_of_3(<span class="g">"+ broadcast the 50k-row dimension"</span>)</code></pre>
-<div class="res reveal"><p class="cap">output · Spark 4.0.5 · local[4] · real run</p><pre class="plan">before: sort-merge join, skewed, 200 partitions  1.41s
-+ AQE (coalesce + skew split)                   0.70s
+<div class="res reveal"><p class="cap">output · Spark 4.0.5 · local[4] · real run</p><pre class="plan">before: sort-merge join, skewed, 200 partitions  1.32s
++ AQE (coalesce + skew split)                   0.72s
 + broadcast the 50k-row dimension               0.19s</pre></div>
 
 <div class="prose reveal">
-<p>From 1.41 s to 0.19 s, on 4 local cores. AQE alone took out the empty partitions and split the hot key; broadcasting the dimension removed the shuffle of the big side entirely, which also made the skew irrelevant. On a real cluster the absolute numbers are minutes instead of seconds, and the order of the fixes is the same: <b>measure, change one thing, measure again</b>.</p>
+<p>From 1.32 s to 0.19 s, on 4 local cores. AQE alone took out the empty partitions and split the hot key; broadcasting the dimension removed the shuffle of the big side entirely, which also made the skew irrelevant. On a real cluster the absolute numbers are minutes instead of seconds, and the order of the fixes is the same: <b>measure, change one thing, measure again</b>.</p>
 </div>
 
 <div class="cx reveal"><span>slowest stage first</span><span>one change at a time</span><span>broadcast beats tuning the shuffle</span></div>
@@ -1208,7 +1314,7 @@ same rows: True</pre></div>
 <span class="ln">2</span>    --partitions 3 --replication-factor 1
 <span class="ln">3</span>  <span class="k">kafka-topics.sh</span> --bootstrap-server localhost:9092 --describe --topic orders</code></pre>
 <div class="res reveal"><p class="cap">output · Kafka 4.3.2 · real run</p><pre class="plan">Created topic orders.
-Topic: orders	TopicId: VUi-Emk-To6v4a2ZBllZDA	PartitionCount: 3	ReplicationFactor: 1	Configs: min.insync.replicas=1,segment.bytes=1073741824
+Topic: orders	TopicId: 4KYp6H1pSAec9-cNyyOEuA	PartitionCount: 3	ReplicationFactor: 1	Configs: min.insync.replicas=1,segment.bytes=1073741824
 	Topic: orders	Partition: 0	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
 	Topic: orders	Partition: 1	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
 	Topic: orders	Partition: 2	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: </pre></div>
@@ -1536,9 +1642,9 @@ log end offset 5: 3 messages + 2 transaction markers</pre></div>
 <span class="ln">7</span>  <span class="k">pg_waldump</span> -p <span class="g">"$PGDATA/pg_wal"</span> -s <span class="g">"$START"</span> -e <span class="g">"$END"</span> |
 <span class="ln">8</span>    <span class="k">sed</span> -E 's/rmgr: (\S+) .*tx: +(\w+), lsn: (\S+),.*desc: (\S+).*/\1 \2 \3 \4/' |
 <span class="ln">9</span>    <span class="k">awk</span> '{printf <span class="g">"%-12s tx %s  lsn %s  %s\n"</span>, $1, $2, $3, $4}' </code></pre>
-<div class="res reveal"><p class="cap">output · PostgreSQL 16.2 · real run</p><pre class="plan">LSN 0/6CE7A28 -&gt; 0/6CE7AB0
-Heap         tx 1618  lsn 0/06CE7A28  HOT_UPDATE
-Transaction  tx 1618  lsn 0/06CE7A80  COMMIT</pre></div>
+<div class="res reveal"><p class="cap">output · PostgreSQL 16.2 · real run</p><pre class="plan">LSN 0/7EE76E8 -&gt; 0/7EE7770
+Heap         tx 1829  lsn 0/07EE76E8  HOT_UPDATE
+Transaction  tx 1829  lsn 0/07EE7740  COMMIT</pre></div>
 
 <div class="prose reveal">
 <p>Two records: the row change (a <code>HOT_UPDATE</code>, an update that fit in the same page) and the transaction's <code>COMMIT</code>. Logical decoding emits changes only at commit, in commit order, so a CDC consumer never sees a transaction that later rolled back.</p>
@@ -1605,13 +1711,13 @@ Transaction  tx 1618  lsn 0/06CE7A80  COMMIT</pre></div>
 <span class="ln">30</span>  keep = (<span class="g">"connector"</span>, <span class="g">"table"</span>, <span class="g">"txId"</span>, <span class="g">"lsn"</span>, <span class="g">"snapshot"</span>)
 <span class="ln">31</span>  update[<span class="g">"source"</span>] = {k: update[<span class="g">"source"</span>][k] <span class="k">for</span> k <span class="k">in</span> keep}    <span class="c"># trimmed for the page</span>
 <span class="ln">32</span>  print(json.dumps(update, indent=1))</code></pre>
-<div class="res reveal"><p class="cap">output · PostgreSQL 16.2 + Debezium 3.7.1 · real run</p><pre class="plan">offset 0  key={&quot;order_id&quot;:1}  op=r  before=None  after=placed/40.00  lsn=114194504
-offset 1  key={&quot;order_id&quot;:2}  op=r  before=None  after=placed/15.50  lsn=114194504
-offset 2  key={&quot;order_id&quot;:3}  op=c  before=None  after=placed/99.00  lsn=114194544
-offset 3  key={&quot;order_id&quot;:1}  op=u  before=None  after=shipped/40.00  lsn=114194736
-offset 4  key={&quot;order_id&quot;:2}  op=d  before=key only  after=None  lsn=114194872
+<div class="res reveal"><p class="cap">output · PostgreSQL 16.2 + Debezium 3.7.1 · real run</p><pre class="plan">offset 0  key={&quot;order_id&quot;:1}  op=r  before=None  after=placed/40.00  lsn=133068040
+offset 1  key={&quot;order_id&quot;:2}  op=r  before=None  after=placed/15.50  lsn=133068040
+offset 2  key={&quot;order_id&quot;:3}  op=c  before=None  after=placed/99.00  lsn=133068080
+offset 3  key={&quot;order_id&quot;:1}  op=u  before=None  after=shipped/40.00  lsn=133068272
+offset 4  key={&quot;order_id&quot;:2}  op=d  before=key only  after=None  lsn=133068408
 offset 5  key={&quot;order_id&quot;:2}  (tombstone)
-offset 6  key={&quot;order_id&quot;:3}  op=u  before=None  after=paid/99.00  lsn=114194984
+offset 6  key={&quot;order_id&quot;:3}  op=u  before=None  after=paid/99.00  lsn=133068520
 {
  &quot;before&quot;: null,
  &quot;after&quot;: {
@@ -1623,19 +1729,19 @@ offset 6  key={&quot;order_id&quot;:3}  op=u  before=None  after=paid/99.00  lsn
  &quot;source&quot;: {
   &quot;connector&quot;: &quot;postgresql&quot;,
   &quot;table&quot;: &quot;orders&quot;,
-  &quot;txId&quot;: 1616,
-  &quot;lsn&quot;: 114194736,
+  &quot;txId&quot;: 1827,
+  &quot;lsn&quot;: 133068272,
   &quot;snapshot&quot;: &quot;false&quot;
  },
  &quot;transaction&quot;: null,
  &quot;op&quot;: &quot;u&quot;,
- &quot;ts_ms&quot;: 1796664559424,
- &quot;ts_us&quot;: 1796664559424138,
- &quot;ts_ns&quot;: 1796664559424138358
+ &quot;ts_ms&quot;: 1796665820036,
+ &quot;ts_us&quot;: 1796665820036514,
+ &quot;ts_ns&quot;: 1796665820036514704
 }</pre></div>
 
 <div class="prose reveal">
-<p>Read it top to bottom. Offsets 0-1 are the snapshot (<code>op=r</code>, read). Then a create (<code>c</code>), an update (<code>u</code>), a delete (<code>d</code>) followed by a <b>tombstone</b> (a record with a key and a <code>null</code> value, so that log compaction can eventually remove the key), and the <code>paid</code> update from the WAL demo above. The <code>lsn</code> is the WAL position in decimal: the <code>paid</code> update at offset 6 carries 114194984, which is <code>0/06CE7A28</code> from the <code>pg_waldump</code> output written in hex. Same change, same position. Every event is keyed by <code>order_id</code>, so all changes to one order land in one partition, in order (§11).</p>
+<p>Read it top to bottom. Offsets 0-1 are the snapshot (<code>op=r</code>, read). Then a create (<code>c</code>), an update (<code>u</code>), a delete (<code>d</code>) followed by a <b>tombstone</b> (a record with a key and a <code>null</code> value, so that log compaction can eventually remove the key), and the <code>paid</code> update from the WAL demo above. The <code>lsn</code> is the WAL position in decimal: the <code>paid</code> update at offset 6 carries 133068520, which is <code>0/07EE76E8</code> from the <code>pg_waldump</code> output written in hex. Same change, same position. Every event is keyed by <code>order_id</code>, so all changes to one order land in one partition, in order (§11).</p>
 <p>Three details from this run come up in real projects. Updates show <code>before=None</code> and the delete shows only the key, because Postgres's default <b>replica identity</b> logs only the primary key of the old row; set <code>REPLICA IDENTITY FULL</code> on the table if downstream needs the old values. The <code>numeric</code> amount arrived as a readable string only because of <code>decimal.handling.mode=string</code>: on a first run without it, the same 40.00 arrived as the base64 bytes <code>"D6A="</code>. And the event carries a full envelope (<code>source</code>, <code>ts_ms</code>, <code>transaction</code>) that a sink must unpack.</p>
 </div>
 
@@ -2235,6 +2341,112 @@ after replaying everything:  delta 100,002 rows, 100139.00   postgres 100,002 ro
 </table>
 </div>
 
+<h3 class="reveal">After silver: the change data feed and SCD2</h3>
+<div class="prose reveal">
+<p>Gold tables should update incrementally from silver too, but silver is maintained with <code>MERGE</code>, and a plain Delta streaming read only accepts appends: the first commit that updates or deletes rows stops the stream with an error, unless you set <code>skipChangeCommits</code>, which silently ignores those changes. Delta's <b>change data feed</b> solves it. With <code>delta.enableChangeDataFeed = true</code> on the table, every commit also records which rows it inserted, updated (before and after) or deleted:</p>
+</div>
+
+<pre class="reveal"><code><span class="ln"> 1</span>  <span class="k">import</span> shutil
+<span class="ln"> 2</span>  <span class="k">from</span> delta.tables <span class="k">import</span> DeltaTable
+<span class="ln"> 3</span>  
+<span class="ln"> 4</span>  shutil.rmtree(<span class="g">"customers_silver"</span>, ignore_errors=<span class="k">True</span>)
+<span class="ln"> 5</span>  (spark.createDataFrame([], <span class="g">"id INT, name STRING, country STRING, updated DATE"</span>)
+<span class="ln"> 6</span>        .write.format(<span class="g">"delta"</span>)
+<span class="ln"> 7</span>        .option(<span class="g">"delta.enableChangeDataFeed"</span>, <span class="g">"true"</span>)        <span class="c"># record row changes</span>
+<span class="ln"> 8</span>        .save(<span class="g">"customers_silver"</span>))                           <span class="c"># version 0</span>
+<span class="ln"> 9</span>  
+<span class="ln">10</span>  rows = [(1, <span class="g">"ana"</span>, <span class="g">"DE"</span>), (2, <span class="g">"bo"</span>, <span class="g">"VN"</span>), (3, <span class="g">"cy"</span>, <span class="g">"US"</span>)]
+<span class="ln">11</span>  (spark.createDataFrame(rows, <span class="g">"id INT, name STRING, country STRING"</span>)
+<span class="ln">12</span>        .selectExpr(<span class="g">"*"</span>, <span class="g">"DATE'2026-01-01' AS updated"</span>)
+<span class="ln">13</span>        .write.format(<span class="g">"delta"</span>).mode(<span class="g">"append"</span>).save(<span class="g">"customers_silver"</span>))   <span class="c"># v1</span>
+<span class="ln">14</span>  t = DeltaTable.forPath(spark, <span class="g">"customers_silver"</span>)
+<span class="ln">15</span>  t.update(<span class="g">"name = 'ana'"</span>, {<span class="g">"country"</span>: <span class="g">"'FR'"</span>, <span class="g">"updated"</span>: <span class="g">"DATE'2026-03-01'"</span>})  <span class="c"># v2</span>
+<span class="ln">16</span>  t.delete(<span class="g">"name = 'cy'"</span>)                                                  <span class="c"># v3</span>
+<span class="ln">17</span>  
+<span class="ln">18</span>  changes = (spark.read.format(<span class="g">"delta"</span>).option(<span class="g">"readChangeFeed"</span>, <span class="g">"true"</span>)
+<span class="ln">19</span>             .option(<span class="g">"startingVersion"</span>, 1).load(<span class="g">"customers_silver"</span>))
+<span class="ln">20</span>  <span class="k">for</span> r <span class="k">in</span> changes.orderBy(<span class="g">"_commit_version"</span>, <span class="g">"_change_type"</span>, <span class="g">"id"</span>).collect():
+<span class="ln">21</span>      print(<span class="g">f"v</span>{r._commit_version}<span class="g">  </span>{r._change_type:<span class="g">17</span>}<span class="g"> </span>{r.id}<span class="g">  </span>{r.name:<span class="g">4</span>}<span class="g"> "</span>
+<span class="ln">22</span>            <span class="g">f"</span>{r.country}<span class="g">"</span>)</code></pre>
+<div class="res reveal"><p class="cap">output · Spark 4.0.5 · local[4] + Kafka 4.3.2 · real run</p><pre class="plan">v1  insert            1  ana  DE
+v1  insert            2  bo   VN
+v1  insert            3  cy   US
+v2  update_postimage  1  ana  FR
+v2  update_preimage   1  ana  DE
+v3  delete            3  cy   US</pre></div>
+
+<div class="prose reveal">
+<p>Version 2's update produced two rows, the before image and the after image, and version 3's delete one. Each row also carries <code>_commit_version</code> and <code>_commit_timestamp</code>. That is the same shape as the Debezium events of §14, one layer later, and it is exactly the input a <b>type 2 slowly changing dimension</b> needs: a history table where a change closes the current row and opens a new one, so facts can be joined to the attributes that were true at the time. The feed, read as a stream, drives the SCD2 table:</p>
+</div>
+
+<pre class="reveal"><code><span class="ln"> 1</span>  <span class="k">import</span> shutil
+<span class="ln"> 2</span>  <span class="k">from</span> delta.tables <span class="k">import</span> DeltaTable
+<span class="ln"> 3</span>  <span class="k">from</span> pyspark.sql <span class="k">import</span> functions <span class="k">as</span> F
+<span class="ln"> 4</span>  
+<span class="ln"> 5</span>  <span class="k">for</span> path <span class="k">in</span> (<span class="g">"dim_customer"</span>, <span class="g">"chk/scd2"</span>):
+<span class="ln"> 6</span>      shutil.rmtree(path, ignore_errors=<span class="k">True</span>)
+<span class="ln"> 7</span>  spark.createDataFrame([], <span class="g">"id INT, name STRING, country STRING, valid_from DATE, "</span>
+<span class="ln"> 8</span>                            <span class="g">"valid_to DATE, is_current BOOLEAN, src_version BIGINT"</span>) \
+<span class="ln"> 9</span>       .write.format(<span class="g">"delta"</span>).save(<span class="g">"dim_customer"</span>)
+<span class="ln">10</span>  
+<span class="ln">11</span>  CLOSE = {<span class="g">"is_current"</span>: <span class="g">"false"</span>, <span class="g">"src_version"</span>: <span class="g">"s._commit_version"</span>,
+<span class="ln">12</span>           <span class="g">"valid_to"</span>: <span class="g">"CASE WHEN s._change_type = 'delete' "</span>
+<span class="ln">13</span>                       <span class="g">"THEN to_date(s._commit_timestamp) ELSE s.updated END"</span>}
+<span class="ln">14</span>  OPEN = {<span class="g">"id"</span>: <span class="g">"s.id"</span>, <span class="g">"name"</span>: <span class="g">"s.name"</span>, <span class="g">"country"</span>: <span class="g">"s.country"</span>,
+<span class="ln">15</span>          <span class="g">"valid_from"</span>: <span class="g">"s.updated"</span>, <span class="g">"valid_to"</span>: <span class="g">"NULL"</span>, <span class="g">"is_current"</span>: <span class="g">"true"</span>,
+<span class="ln">16</span>          <span class="g">"src_version"</span>: <span class="g">"s._commit_version"</span>}
+<span class="ln">17</span>  
+<span class="ln">18</span>  <span class="k">def</span> scd2(batch, batch_id):
+<span class="ln">19</span>      dim = DeltaTable.forPath(spark, <span class="g">"dim_customer"</span>)
+<span class="ln">20</span>      done = dim.toDF().agg(F.coalesce(F.max(<span class="g">"src_version"</span>), F.lit(-1))).first()[0]
+<span class="ln">21</span>      changes = (batch.filter(F.col(<span class="g">"_commit_version"</span>) &gt; done)     <span class="c"># replay guard</span>
+<span class="ln">22</span>                 .filter(<span class="g">"_change_type IN ('insert', 'update_postimage', 'delete')"</span>))
+<span class="ln">23</span>      versions = sorted(r[0] <span class="k">for</span> r <span class="k">in</span>
+<span class="ln">24</span>                        changes.select(<span class="g">"_commit_version"</span>).distinct().collect())
+<span class="ln">25</span>      <span class="k">for</span> v <span class="k">in</span> versions:                                  <span class="c"># apply commits in order</span>
+<span class="ln">26</span>          c = changes.filter(F.col(<span class="g">"_commit_version"</span>) == v)
+<span class="ln">27</span>          new_versions = c.filter(<span class="g">"_change_type = 'update_postimage'"</span>)
+<span class="ln">28</span>          closes = c.withColumn(<span class="g">"merge_key"</span>, F.col(<span class="g">"id"</span>))        <span class="c"># matches the old row</span>
+<span class="ln">29</span>          opens = new_versions.withColumn(<span class="g">"merge_key"</span>,            <span class="c"># matches nothing:</span>
+<span class="ln">30</span>                                          F.lit(<span class="k">None</span>).cast(<span class="g">"int"</span>))  <span class="c"># inserts the new</span>
+<span class="ln">31</span>          staged = closes.unionByName(opens)
+<span class="ln">32</span>          (dim.alias(<span class="g">"t"</span>)
+<span class="ln">33</span>              .merge(staged.alias(<span class="g">"s"</span>), <span class="g">"t.id = s.merge_key AND t.is_current"</span>)
+<span class="ln">34</span>              .whenMatchedUpdate(set=CLOSE)
+<span class="ln">35</span>              .whenNotMatchedInsert(condition=<span class="g">"s._change_type != 'delete'"</span>,
+<span class="ln">36</span>                                    values=OPEN)
+<span class="ln">37</span>              .execute())
+<span class="ln">38</span>  
+<span class="ln">39</span>  <span class="k">def</span> feed(reader):
+<span class="ln">40</span>      <span class="k">return</span> (reader.format(<span class="g">"delta"</span>).option(<span class="g">"readChangeFeed"</span>, <span class="g">"true"</span>)
+<span class="ln">41</span>              .option(<span class="g">"startingVersion"</span>, 0).load(<span class="g">"customers_silver"</span>))
+<span class="ln">42</span>  
+<span class="ln">43</span>  (feed(spark.readStream).writeStream.foreachBatch(scd2)
+<span class="ln">44</span>      .option(<span class="g">"checkpointLocation"</span>, <span class="g">"chk/scd2"</span>)
+<span class="ln">45</span>      .trigger(availableNow=<span class="k">True</span>).start().awaitTermination())
+<span class="ln">46</span>  
+<span class="ln">47</span>  dim = spark.read.format(<span class="g">"delta"</span>).load(<span class="g">"dim_customer"</span>)
+<span class="ln">48</span>  <span class="k">for</span> r <span class="k">in</span> dim.orderBy(<span class="g">"id"</span>, <span class="g">"valid_from"</span>).collect():
+<span class="ln">49</span>      print(<span class="g">f"</span>{r.id}<span class="g">  </span>{r.name:<span class="g">4</span>}<span class="g"> </span>{r.country}<span class="g">  </span>{r.valid_from}<span class="g"> -&gt; "</span>
+<span class="ln">50</span>            <span class="g">f"</span>{str(r.valid_to):<span class="g">10</span>}<span class="g">  current=</span>{r.is_current}<span class="g">"</span>)
+<span class="ln">51</span>  
+<span class="ln">52</span>  scd2(feed(spark.read), 0)                               <span class="c"># replay the whole feed</span>
+<span class="ln">53</span>  print(<span class="g">"rows after replaying the whole feed:"</span>, dim.count())</code></pre>
+<div class="res reveal"><p class="cap">output · Spark 4.0.5 · local[4] + Kafka 4.3.2 · real run</p><pre class="plan">1  ana  DE  2026-01-01 -&gt; 2026-03-01  current=False
+1  ana  FR  2026-03-01 -&gt; None        current=True
+2  bo   VN  2026-01-01 -&gt; None        current=True
+3  cy   US  2026-01-01 -&gt; 2026-12-07  current=False
+rows after replaying the whole feed: 4</pre></div>
+
+<div class="prose reveal">
+<p>ana's DE row was closed on 2026-03-01 and a current FR row opened on the same date; cy's row was closed by the delete, on the commit's date; bo never changed. The <code>MERGE</code> uses the classic staging trick: every change appears once keyed by <code>id</code>, which matches and closes the current row, and each update appears again with a <code>NULL</code> key, which can never match and so inserts the new version. Commits are applied in version order, because an insert and an update of the same customer can arrive in one batch. And <code>src_version</code> is the replay guard, playing the role the LSN played in the silver <code>MERGE</code>: replaying the entire feed as one batch left the table at 4 rows instead of duplicating history.</p>
+</div>
+
+<div class="def reveal">
+<p class="t">They will ask: "Build an SCD2 dimension from a CDC stream."</p>
+<p style="margin:0">Name the four parts: a change source with an order (Debezium LSN or Delta's <code>_commit_version</code>), a <code>MERGE</code> that closes the current row and inserts the new one (the NULL merge-key trick), changes applied in order within each batch, and a guard that makes replays harmless. Then say which date is <code>valid_from</code>: the business timestamp in the row (as here) or the commit time, and why it matters for late corrections.</p>
+</div>
+
 <div class="cx reveal"><span>source replayable + checkpoint + idempotent sink</span><span>latest per key · deletes · lsn guard</span><span>replay test <b>= the proof</b></span></div>
 
 <!-- ============================================================ 20 -->
@@ -2268,9 +2480,9 @@ after replaying everything:  delta 100,002 rows, 100139.00   postgres 100,002 ro
 <span class="ln">20</span>  admin = AdminClient({<span class="g">"bootstrap.servers"</span>: <span class="g">"localhost:9092"</span>})
 <span class="ln">21</span>  groups = sorted(g.group_id <span class="k">for</span> g <span class="k">in</span> admin.list_consumer_groups().result().valid)
 <span class="ln">22</span>  print(<span class="g">"consumer groups in Kafka:"</span>, groups)</code></pre>
-<div class="res reveal"><p class="cap">output · Spark 4.0.5 · local[4] + Kafka 4.3.2 · real run</p><pre class="plan">batch 0: 4,000 rows, 667 rows/s processed, 6,000 offsets still behind
-batch 1: 4,000 rows, 1,361 rows/s processed, 2,000 offsets still behind
-batch 2: 2,000 rows, 622 rows/s processed, 0 offsets still behind
+<div class="res reveal"><p class="cap">output · Spark 4.0.5 · local[4] + Kafka 4.3.2 · real run</p><pre class="plan">batch 0: 4,000 rows, 679 rows/s processed, 6,000 offsets still behind
+batch 1: 4,000 rows, 1,477 rows/s processed, 2,000 offsets still behind
+batch 2: 2,000 rows, 739 rows/s processed, 0 offsets still behind
 consumer groups in Kafka: [&#x27;billing&#x27;, &#x27;peek&#x27;, &#x27;read_committed&#x27;, &#x27;read_uncommitted&#x27;]</pre></div>
 
 <div class="prose reveal">
@@ -2489,6 +2701,9 @@ same records: True</pre></div>
 <tr><td><code>spark.sql.shuffle.partitions</code></td><td>200</td><td>wrong for most jobs; AQE coalesces; frozen in a streaming checkpoint</td></tr>
 <tr><td><code>spark.sql.autoBroadcastJoinThreshold</code></td><td>10 MB</td><td>-1 disables; <code>broadcast()</code> hint overrides</td></tr>
 <tr><td><code>spark.sql.adaptive.enabled</code></td><td>true</td><td>coalesce, skew join, join switch; not in streaming</td></tr>
+<tr><td><code>spark.sql.files.maxPartitionBytes</code></td><td>128 MB</td><td>caps read splits; small inputs get one task per core instead</td></tr>
+<tr><td><code>spark.sql.optimizer.dynamicPartitionPruning.enabled</code></td><td>true</td><td>prunes fact partitions through a filtered dimension</td></tr>
+<tr><td><code>spark.dynamicAllocation.enabled</code></td><td>false</td><td>needs shuffle tracking or an external shuffle service</td></tr>
 <tr><td><code>spark.executor.memoryOverhead</code></td><td>10%, ≥ 384 MB</td><td>exit 137 → raise this</td></tr>
 <tr><td><code>acks</code> / <code>min.insync.replicas</code></td><td>all / 1</td><td>use all / 2 with RF 3</td></tr>
 <tr><td><code>enable.idempotence</code></td><td>true (Java)</td><td>retries without duplicates</td></tr>
@@ -2517,7 +2732,7 @@ same records: True</pre></div>
 
 <footer class="reveal">
   <p style="margin-bottom:8px"><a href="../essentials.html">← Back to all articles</a></p>
-  <p style="color:#6b6b78;font-size:13px;margin-bottom:8px">15 generated diagrams · 30 code blocks, run on Spark 4.0.5, Kafka 4.3.2, Debezium 3.7.1 and PostgreSQL 16.2</p>
+  <p style="color:#6b6b78;font-size:13px;margin-bottom:8px">15 generated diagrams · 34 code blocks, run on Spark 4.0.5, Kafka 4.3.2, Debezium 3.7.1 and PostgreSQL 16.2</p>
   <p>© 2026 · Hao Tieu Kim · Built with GitHub Pages</p>
 </footer>
 
