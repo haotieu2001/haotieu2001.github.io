@@ -2160,16 +2160,16 @@
 <h3 class="reveal">The eight drills</h3>
 <div class="tablewrap reveal">
 <table>
-<thead><tr><th>#</th><th>Drill</th><th>Core move</th><th>Cost</th></tr></thead>
+<thead><tr><th>#</th><th>Drill</th><th>Core move</th><th>Cost</th><th>The trap</th></tr></thead>
 <tbody>
-<tr><td>1</td><td>group by + aggregate</td><td><code>defaultdict</code> total and count, divide at the end</td><td><code>O(n)</code></td></tr>
-<tr><td>2</td><td>latest per key</td><td>dict of best row, compare <code>(ts, seq)</code></td><td><code>O(n)</code></td></tr>
-<tr><td>3</td><td>hash join</td><td>build dict on small side, probe per row</td><td><code>O(n + m)</code></td></tr>
-<tr><td>4</td><td>flatten JSON</td><td>recurse into dicts with a prefix</td><td><code>O(fields)</code></td></tr>
-<tr><td>5</td><td>top-k</td><td><code>Counter.most_common</code>, or a min-heap of size k</td><td><code>O(n log k)</code></td></tr>
-<tr><td>6</td><td>sessions</td><td>sort per user, split when gap &gt; limit</td><td><code>O(n log n)</code></td></tr>
-<tr><td>7</td><td>stream a big file</td><td>chained generators, rejects list</td><td><code>O(n)</code> time, <code>O(1)</code> memory</td></tr>
-<tr><td>8</td><td>retry + paginate</td><td>backoff-with-jitter decorator, cursor generator</td><td>per call</td></tr>
+<tr><td>1</td><td>group by + aggregate</td><td><code>defaultdict</code> total and count, divide at the end</td><td style="white-space:nowrap"><code>O(n)</code></td><td>average of averages; empty group</td></tr>
+<tr><td>2</td><td>latest per key</td><td>dict of best row, compare <code>(ts, seq)</code></td><td style="white-space:nowrap"><code>O(n)</code></td><td>a tie on <code>ts</code> needs <code>seq</code></td></tr>
+<tr><td>3</td><td>hash join</td><td>build dict on small side, probe per row</td><td style="white-space:nowrap"><code>O(n + m)</code></td><td>duplicate keys on the build side; no match</td></tr>
+<tr><td>4</td><td>flatten JSON</td><td>recurse into dicts with a prefix</td><td style="white-space:nowrap"><code>O(fields)</code></td><td>lists inside the JSON; key collisions</td></tr>
+<tr><td>5</td><td>top-k</td><td><code>Counter.most_common</code>, or a min-heap of size k</td><td style="white-space:nowrap"><code>O(n log k)</code></td><td>tie order in <code>most_common</code></td></tr>
+<tr><td>6</td><td>sessions</td><td>sort per user, split when gap &gt; limit</td><td style="white-space:nowrap"><code>O(n log n)</code></td><td>unsorted input; <code>&gt;</code> vs <code>&gt;=</code></td></tr>
+<tr><td>7</td><td>stream a big file</td><td>chained generators, rejects list</td><td><code>O(n)</code> time, <code>O(1)</code> memory</td><td><code>readlines()</code> loads it all; one bad row crashes</td></tr>
+<tr><td>8</td><td>retry + paginate</td><td>backoff-with-jitter decorator, cursor generator</td><td>per call</td><td>retrying a 4xx; no cap on attempts</td></tr>
 </tbody>
 </table>
 </div>
@@ -2177,24 +2177,28 @@
 <h3 class="reveal">The eight patterns</h3>
 <div class="tablewrap reveal">
 <table>
-<thead><tr><th>Pattern</th><th>Signal</th><th>Template in one line</th><th>Cost</th></tr></thead>
+<thead><tr><th>Pattern</th><th>Signal</th><th>Template in one line</th><th>Cost</th><th>The trap</th></tr></thead>
 <tbody>
-<tr><td>Hashing</td><td>count, per key, seen</td><td>one pass fills a dict or set</td><td><code>O(n)</code></td></tr>
-<tr><td>Two pointers</td><td>sorted, pair, palindrome</td><td>move the end that can improve the answer</td><td><code>O(n)</code></td></tr>
-<tr><td>Sliding window</td><td>contiguous, last N</td><td>grow right, shrink left while invalid</td><td><code>O(n)</code></td></tr>
-<tr><td>Stack</td><td>nesting, next greater</td><td>push indexes, pop while the new one wins</td><td><code>O(n)</code></td></tr>
-<tr><td>Queue</td><td>arrival order, last N seconds</td><td><code>deque</code>: append right, <code>popleft</code> expired</td><td><code>O(1)</code> per op</td></tr>
-<tr><td>Binary search</td><td>as of t, minimum that works</td><td>first true: <code>hi = mid</code> / <code>lo = mid + 1</code></td><td><code>O(log n)</code> tests</td></tr>
-<tr><td>Heap</td><td>top k, median</td><td>min-heap of size k</td><td><code>O(n log k)</code></td></tr>
-<tr><td>Intervals</td><td>overlap, concurrent</td><td>sort by start, sweep; or +1/-1 events</td><td><code>O(n log n)</code></td></tr>
-<tr><td>Graphs</td><td>grid, edges, dependencies</td><td>BFS with <code>deque</code> + visited; Kahn for order</td><td><code>O(V + E)</code></td></tr>
+<tr><td>Hashing</td><td>count, per key, seen</td><td>one pass fills a dict or set</td><td style="white-space:nowrap"><code>O(n)</code></td><td>a list as a key: unhashable</td></tr>
+<tr><td>Two pointers</td><td>sorted, pair, palindrome</td><td>move the end that can improve the answer</td><td style="white-space:nowrap"><code>O(n)</code></td><td>input must be sorted; skip duplicates</td></tr>
+<tr><td>Sliding window</td><td>contiguous, last N</td><td>grow right, shrink left while invalid</td><td style="white-space:nowrap"><code>O(n)</code></td><td>shrink with <code>while</code>, not <code>if</code></td></tr>
+<tr><td>Stack and queue</td><td>nesting, next greater; last N seconds</td><td>stack: pop while the new one wins; queue: <code>popleft</code> expired</td><td style="white-space:nowrap"><code>O(n)</code></td><td><code>list.pop(0)</code> is <code>O(n)</code>: use <code>deque</code></td></tr>
+<tr><td>Binary search</td><td>as of t, minimum that works</td><td>first true: <code>hi = mid</code> / <code>lo = mid + 1</code></td><td style="white-space:nowrap"><code>O(log n)</code></td><td><code>lo = mid</code> loops forever</td></tr>
+<tr><td>Heap</td><td>top k, median</td><td>min-heap of size k</td><td style="white-space:nowrap"><code>O(n log k)</code></td><td><code>heapq</code> is a min-heap: negate for max</td></tr>
+<tr><td>Intervals</td><td>overlap, concurrent</td><td>sort by start, sweep; or +1/-1 events</td><td style="white-space:nowrap"><code>O(n log n)</code></td><td>do touching ends overlap?</td></tr>
+<tr><td>Graphs</td><td>grid, edges, dependencies</td><td>BFS with <code>deque</code> + visited; Kahn for order</td><td style="white-space:nowrap"><code>O(V + E)</code></td><td>mark visited when queued, not when popped</td></tr>
 </tbody>
 </table>
 </div>
 
-<h3 class="reveal">The clarifying questions</h3>
+<h3 class="reveal">Ask before you code</h3>
 <div class="def reveal">
 <p style="margin:0">How big is the input, and does it fit in memory? Can values be missing, null or malformed, and what happens to those rows? Can there be duplicates? Is it sorted? Which time zone? How are ties ordered? Is "within 30 minutes" strict? What exactly should the output look like? How often will this run?</p>
+</div>
+
+<h3 class="reveal">Before you say "done"</h3>
+<div class="def reveal">
+<p style="margin:0">Walk two sample inputs through the code out loud. Then try the edges: empty input, one element, all duplicates, a tie, a <code>None</code> or malformed row. State the time and memory cost, and what changes if the input is ten times bigger.</p>
 </div>
 
 <hr/>
