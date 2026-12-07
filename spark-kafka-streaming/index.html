@@ -172,7 +172,7 @@
   <h1>Spark, Kafka and Streaming for Data Engineers</h1>
   <p class="dek">The engine, the log and the stream, as interviews actually test them: how Spark runs a query and why it gets slow, how Kafka stores and delivers events, how a database change becomes a Kafka event, and how Structured Streaming turns all of it into tables, exactly once. Every snippet on this page ran for real, and every output is its real output.</p>
   <div class="herobar"></div>
-  <p class="byline">~1 hr 5 min read · Dec 2026 · a drill book: run every snippet yourself · 23 sections, 15 diagrams, 34 code blocks, all run for real</p>
+  <p class="byline">~1 hr 5 min read · Dec 2026 · a drill book: run every snippet yourself · 23 sections, 15 diagrams, 36 code blocks, all run for real</p>
 </header>
 
 <div class="wrap">
@@ -290,6 +290,73 @@
 
 <div class="prose reveal">
 <p>A Spark application has one <b>driver</b> and many <b>executors</b>. The driver runs your program, turns each query into a plan, and schedules work; executors are JVM processes on the cluster's machines that run that work, each with a few <b>cores</b> (task slots) and a slice of memory. One core runs one <b>task</b> at a time, and one task processes one <b>partition</b>: a chunk of the data. So the number of partitions decides how much parallel work there is, and the number of cores decides how much of it runs at once.</p>
+</div>
+
+<figure class="diagram reveal">
+<svg viewBox="0 0 880 390" role="img" aria-label="The driver on the left holds the SparkSession, the DAG scheduler and the task scheduler. In the middle, the cluster manager. On the right, two worker nodes, each running one executor with four task slots and local storage for cache and shuffle files. Numbered arrows: the driver asks the cluster manager for executors, the cluster manager launches them, then the driver sends tasks straight to the executors." font-family="JetBrains Mono, ui-monospace, monospace">
+  <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9AA0B4"/></marker><marker id="c2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28B9FF"/></marker><marker id="b2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5C78FF"/></marker><marker id="m2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#FFB454"/></marker></defs>
+  <text x="440.0" y="26.0" font-size="11" fill="#E7E7EE" text-anchor="middle" letter-spacing="1.6">WHO DOES WHAT WHEN A SPARK APPLICATION RUNS</text>
+  <rect x="24.0" y="60.0" width="250.0" height="286.0" rx="8" fill="#16324d" stroke="#28B9FF" stroke-width="1.6"/>
+  <text x="149.0" y="84.0" font-size="13.5" fill="#E7E7EE" text-anchor="middle" font-weight="800">DRIVER</text>
+  <rect x="42.0" y="102.0" width="214.0" height="62.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.2"/>
+  <text x="149.0" y="126.0" font-size="12.5" fill="#E7E7EE" text-anchor="middle" font-weight="700">SparkSession</text>
+  <text x="149.0" y="148.0" font-size="12" fill="#C9CBD6" text-anchor="middle">your code, the plan</text>
+  <rect x="42.0" y="180.0" width="214.0" height="62.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.2"/>
+  <text x="149.0" y="204.0" font-size="12.5" fill="#E7E7EE" text-anchor="middle" font-weight="700">DAG scheduler</text>
+  <text x="149.0" y="226.0" font-size="12" fill="#C9CBD6" text-anchor="middle">plan → stages</text>
+  <rect x="42.0" y="258.0" width="214.0" height="62.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.2"/>
+  <text x="149.0" y="282.0" font-size="12.5" fill="#E7E7EE" text-anchor="middle" font-weight="700">task scheduler</text>
+  <text x="149.0" y="304.0" font-size="12" fill="#C9CBD6" text-anchor="middle">tasks → free slots</text>
+  <rect x="340.0" y="60.0" width="170.0" height="86.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
+  <text x="425.0" y="86.0" font-size="12.5" fill="#E7E7EE" text-anchor="middle" font-weight="800">CLUSTER MANAGER</text>
+  <text x="425.0" y="108.0" font-size="12" fill="#C9CBD6" text-anchor="middle">YARN · Kubernetes</text>
+  <text x="425.0" y="128.0" font-size="12" fill="#C9CBD6" text-anchor="middle">standalone</text>
+  <rect x="576.0" y="60.0" width="280.0" height="134.0" rx="8" fill="#1e2550" stroke="#5C78FF" stroke-width="1.2" stroke-dasharray="5 3"/>
+  <text x="716.0" y="80.0" font-size="11.5" fill="#C9CBD6" text-anchor="middle" font-weight="700">WORKER NODE 1</text>
+  <rect x="592.0" y="92.0" width="248.0" height="88.0" rx="8" fill="#242739" stroke="#28B9FF" stroke-width="1.4"/>
+  <text x="716.0" y="114.0" font-size="12.5" fill="#E7E7EE" text-anchor="middle" font-weight="800">EXECUTOR (one JVM)</text>
+  <rect x="612.0" y="130.0" width="22.0" height="22.0" rx="3" fill="#16324d" stroke="#28B9FF" stroke-width="1"/>
+  <rect x="642.0" y="130.0" width="22.0" height="22.0" rx="3" fill="#16324d" stroke="#28B9FF" stroke-width="1"/>
+  <rect x="672.0" y="130.0" width="22.0" height="22.0" rx="3" fill="#16324d" stroke="#28B9FF" stroke-width="1"/>
+  <rect x="702.0" y="130.0" width="22.0" height="22.0" rx="3" fill="#16324d" stroke="#28B9FF" stroke-width="1"/>
+  <text x="736.0" y="140.0" font-size="11.5" fill="#C9CBD6" text-anchor="start">4 task slots</text>
+  <text x="736.0" y="156.0" font-size="11.5" fill="#C9CBD6" text-anchor="start">cache, shuffle</text>
+  <rect x="576.0" y="212.0" width="280.0" height="134.0" rx="8" fill="#1e2550" stroke="#5C78FF" stroke-width="1.2" stroke-dasharray="5 3"/>
+  <text x="716.0" y="232.0" font-size="11.5" fill="#C9CBD6" text-anchor="middle" font-weight="700">WORKER NODE 2</text>
+  <rect x="592.0" y="244.0" width="248.0" height="88.0" rx="8" fill="#242739" stroke="#28B9FF" stroke-width="1.4"/>
+  <text x="716.0" y="266.0" font-size="12.5" fill="#E7E7EE" text-anchor="middle" font-weight="800">EXECUTOR (one JVM)</text>
+  <rect x="612.0" y="282.0" width="22.0" height="22.0" rx="3" fill="#16324d" stroke="#28B9FF" stroke-width="1"/>
+  <rect x="642.0" y="282.0" width="22.0" height="22.0" rx="3" fill="#16324d" stroke="#28B9FF" stroke-width="1"/>
+  <rect x="672.0" y="282.0" width="22.0" height="22.0" rx="3" fill="#16324d" stroke="#28B9FF" stroke-width="1"/>
+  <rect x="702.0" y="282.0" width="22.0" height="22.0" rx="3" fill="#16324d" stroke="#28B9FF" stroke-width="1"/>
+  <text x="736.0" y="292.0" font-size="11.5" fill="#C9CBD6" text-anchor="start">4 task slots</text>
+  <text x="736.0" y="308.0" font-size="11.5" fill="#C9CBD6" text-anchor="start">cache, shuffle</text>
+  <line x1="274.0" y1="92.0" x2="340.0" y2="92.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c2)"/>
+  <text x="307.0" y="82.0" font-size="12" fill="#5AC8FF" text-anchor="middle" font-weight="800">1</text>
+  <line x1="510.0" y1="96.0" x2="576.0" y2="96.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c2)"/>
+  <line x1="540.0" y1="124.0" x2="576.0" y2="270.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c2)"/>
+  <line x1="510.0" y1="124.0" x2="540.0" y2="124.0" stroke="#28B9FF" stroke-width="1.5"/>
+  <text x="543.0" y="86.0" font-size="12" fill="#5AC8FF" text-anchor="middle" font-weight="800">2</text>
+  <line x1="256.0" y1="300.0" x2="576.0" y2="300.0" stroke="#FFB454" stroke-width="1.5" marker-end="url(#m2)"/>
+  <line x1="256.0" y1="278.0" x2="576.0" y2="156.0" stroke="#FFB454" stroke-width="1.5" marker-end="url(#m2)"/>
+  <text x="425.0" y="330.0" font-size="12" fill="#FFB454" text-anchor="middle">3  tasks out, results back</text>
+  <text x="425.0" y="372.0" font-size="12" fill="#C9CBD6" text-anchor="middle">the cluster manager hands out executors, it never schedules tasks</text>
+</svg>
+<figcaption>The physical side of §02. The cluster manager only allocates executors; the driver's schedulers decide which task runs in which slot. One slot runs one task at a time, so these two executors run at most 8 tasks at once.</figcaption>
+</figure>
+
+<div class="prose reveal">
+<p>When your code calls an action, the work moves through those parts in a fixed order, and "walk me through what happens when I call <code>count()</code>" is a common opener:</p>
+<ol>
+<li>The <b>SparkSession</b>, your entry point on the driver, hands the DataFrame's logical plan to the <b>Catalyst</b> optimizer, which rewrites it and picks physical operators (§03).</li>
+<li>The <b>DAG scheduler</b> cuts the physical plan into <b>stages</b> at every shuffle boundary and submits a stage once the stages it depends on have finished.</li>
+<li>The <b>task scheduler</b> turns each stage into one task per partition and sends tasks to free slots on executors, preferring an executor that already holds the partition's data (<b>data locality</b>).</li>
+<li><b>Executors</b> run the tasks, keep cached blocks and write shuffle files to local disk, and report status back. A failed task is retried on another slot (up to <code>spark.task.maxFailures</code>, 4 by default); if an executor dies, the shuffle files it held are lost and the stage that produced them is re-run for the missing partitions.</li>
+</ol>
+<p>The <b>cluster manager</b> only does step zero: it starts executors when the application asks for them. It never sees a task, which is why the same Spark code runs unchanged on YARN, Kubernetes or a laptop.</p>
+</div>
+
+<div class="prose reveal">
 <p>Transformations (<code>filter</code>, <code>select</code>, <code>groupBy</code>, <code>join</code>) are <b>lazy</b>: they only add steps to a plan. Nothing runs until an <b>action</b> (<code>count</code>, <code>collect</code>, <code>write</code>, <code>show</code>) asks for a result. Laziness is what lets Spark optimize the whole chain at once, for example by pushing a filter down into the file scan (§03). Every snippet on this page runs in a session called <code>spark</code>, as in the <code>pyspark</code> shell:</p>
 </div>
 
@@ -318,8 +385,8 @@
 <span class="ln">23</span>  <span class="k">for</span> job <span class="k">in</span> sorted(st.getJobIdsForGroup(<span class="g">"demo"</span>)):
 <span class="ln">24</span>      <span class="k">for</span> sid <span class="k">in</span> sorted(st.getJobInfo(job).stageIds):
 <span class="ln">25</span>          print(<span class="g">f"job </span>{job}<span class="g"> · stage </span>{sid}<span class="g">: </span>{st.getStageInfo(sid).numTasks}<span class="g"> tasks"</span>)</code></pre>
-<div class="res reveal"><p class="cap">output · Spark 4.0.5 · local[4] · real run</p><pre class="plan">3 transformations took 0.16s and ran 0 jobs
-count() = 10,000 took 2.58s
+<div class="res reveal"><p class="cap">output · Spark 4.0.5 · local[4] · real run</p><pre class="plan">3 transformations took 0.15s and ran 0 jobs
+count() = 10,000 took 2.43s
 job 0 · stage 0: 4 tasks
 job 0 · stage 1: 200 tasks
 job 0 · stage 2: 1 tasks</pre></div>
@@ -330,7 +397,7 @@ job 0 · stage 2: 1 tasks</pre></div>
 
 <figure class="diagram reveal">
 <svg viewBox="0 0 880 330" role="img" aria-label="A driver box on the left plans the job. Three stages run left to right: stage 0 with 4 tasks reads and filters, a shuffle, stage 1 with 200 tasks aggregates, and stage 2 with 1 task returns the count." font-family="JetBrains Mono, ui-monospace, monospace">
-  <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9AA0B4"/></marker><marker id="c2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28B9FF"/></marker><marker id="b2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5C78FF"/></marker><marker id="m2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#FFB454"/></marker></defs>
+  <defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9AA0B4"/></marker><marker id="c3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28B9FF"/></marker><marker id="b3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5C78FF"/></marker><marker id="m3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#FFB454"/></marker></defs>
   <text x="440.0" y="26.0" font-size="11" fill="#E7E7EE" text-anchor="middle" letter-spacing="1.6">ONE ACTION → ONE JOB → STAGES SPLIT AT EVERY SHUFFLE</text>
   <rect x="24.0" y="64.0" width="150.0" height="200.0" rx="8" fill="#16324d" stroke="#28B9FF" stroke-width="1.6"/>
   <text x="99.0" y="90.0" font-size="13.5" fill="#E7E7EE" text-anchor="middle" font-weight="800">DRIVER</text>
@@ -348,7 +415,7 @@ job 0 · stage 2: 1 tasks</pre></div>
   <rect x="246.5" y="232.0" width="13.0" height="18.0" rx="2" fill="#1e2550" stroke="#5C78FF" stroke-width="1"/>
   <rect x="265.0" y="232.0" width="13.0" height="18.0" rx="2" fill="#1e2550" stroke="#5C78FF" stroke-width="1"/>
   <rect x="283.5" y="232.0" width="13.0" height="18.0" rx="2" fill="#1e2550" stroke="#5C78FF" stroke-width="1"/>
-  <line x1="384.0" y1="164.0" x2="436.0" y2="164.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c2)"/>
+  <line x1="384.0" y1="164.0" x2="436.0" y2="164.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c3)"/>
   <text x="410.0" y="296.0" font-size="12" fill="#FFB454" text-anchor="middle">shuffle</text>
   <line x1="410.0" y1="176.0" x2="410.0" y2="282.0" stroke="#FFB454" stroke-width="1.5" stroke-dasharray="4 3"/>
   <rect x="436.0" y="64.0" width="170.0" height="200.0" rx="8" fill="#242739" stroke="#28B9FF" stroke-width="1.4"/>
@@ -365,7 +432,7 @@ job 0 · stage 2: 1 tasks</pre></div>
   <rect x="542.5" y="232.0" width="13.0" height="18.0" rx="2" fill="#16324d" stroke="#28B9FF" stroke-width="1"/>
   <rect x="561.0" y="232.0" width="13.0" height="18.0" rx="2" fill="#16324d" stroke="#28B9FF" stroke-width="1"/>
   <rect x="579.5" y="232.0" width="13.0" height="18.0" rx="2" fill="#16324d" stroke="#28B9FF" stroke-width="1"/>
-  <line x1="606.0" y1="164.0" x2="658.0" y2="164.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c2)"/>
+  <line x1="606.0" y1="164.0" x2="658.0" y2="164.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c3)"/>
   <text x="632.0" y="296.0" font-size="12" fill="#FFB454" text-anchor="middle">shuffle</text>
   <line x1="632.0" y1="176.0" x2="632.0" y2="282.0" stroke="#FFB454" stroke-width="1.5" stroke-dasharray="4 3"/>
   <rect x="658.0" y="64.0" width="170.0" height="200.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
@@ -375,7 +442,7 @@ job 0 · stage 2: 1 tasks</pre></div>
   <text x="743.0" y="172.0" font-size="12" fill="#C9CBD6" text-anchor="middle">the action</text>
   <text x="743.0" y="194.0" font-size="12" fill="#C9CBD6" text-anchor="middle">one result</text>
   <rect x="672.0" y="232.0" width="13.0" height="18.0" rx="2" fill="#1e2550" stroke="#5C78FF" stroke-width="1"/>
-  <line x1="174.0" y1="164.0" x2="214.0" y2="164.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c2)"/>
+  <line x1="174.0" y1="164.0" x2="214.0" y2="164.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c3)"/>
 </svg>
 <figcaption>The run above: 4 input partitions became 4 tasks, the shuffle produced spark.sql.shuffle.partitions = 200 tasks (most of them nearly empty), and the count needed 1. Every dashed line is a shuffle: data written to disk and pulled across the network.</figcaption>
 </figure>
@@ -502,7 +569,7 @@ job 0 · stage 2: 1 tasks</pre></div>
 
 <figure class="diagram reveal">
 <svg viewBox="0 0 880 300" role="img" aria-label="Left: broadcast hash join. The small table is copied whole to every executor, and the big table never moves. Right: sort-merge join. Both tables are shuffled by the join key, sorted, and merged partition by partition." font-family="JetBrains Mono, ui-monospace, monospace">
-  <defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9AA0B4"/></marker><marker id="c3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28B9FF"/></marker><marker id="b3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5C78FF"/></marker><marker id="m3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#FFB454"/></marker></defs>
+  <defs><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9AA0B4"/></marker><marker id="c4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28B9FF"/></marker><marker id="b4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5C78FF"/></marker><marker id="m4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#FFB454"/></marker></defs>
   <text x="440.0" y="26.0" font-size="11" fill="#E7E7EE" text-anchor="middle" letter-spacing="1.6">BROADCAST HASH JOIN VS SORT-MERGE JOIN</text>
   <text x="214.0" y="58.0" font-size="12.5" fill="#5AC8FF" text-anchor="middle" font-weight="700">BROADCAST: the small side travels</text>
   <rect x="150.0" y="72.0" width="128.0" height="40.0" rx="8" fill="#3a2c12" stroke="#FFB454" stroke-width="1.4"/>
@@ -513,21 +580,21 @@ job 0 · stage 2: 1 tasks</pre></div>
   <text x="96.0" y="221.0" font-size="11.5" fill="#E7E7EE" text-anchor="middle">customers</text>
   <rect x="50.0" y="234.0" width="92.0" height="24.0" rx="8" fill="#16324d" stroke="#28B9FF" stroke-width="1"/>
   <text x="96.0" y="251.0" font-size="11.5" fill="#E7E7EE" text-anchor="middle">orders 1/3</text>
-  <line x1="214.0" y1="112.0" x2="96.0" y2="170.0" stroke="#FFB454" stroke-width="1.5" marker-end="url(#m3)"/>
+  <line x1="214.0" y1="112.0" x2="96.0" y2="170.0" stroke="#FFB454" stroke-width="1.5" marker-end="url(#m4)"/>
   <rect x="168.0" y="170.0" width="112.0" height="96.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
   <text x="224.0" y="192.0" font-size="12" fill="#E7E7EE" text-anchor="middle" font-weight="700">executor 2</text>
   <rect x="178.0" y="204.0" width="92.0" height="24.0" rx="8" fill="#3a2c12" stroke="#FFB454" stroke-width="1"/>
   <text x="224.0" y="221.0" font-size="11.5" fill="#E7E7EE" text-anchor="middle">customers</text>
   <rect x="178.0" y="234.0" width="92.0" height="24.0" rx="8" fill="#16324d" stroke="#28B9FF" stroke-width="1"/>
   <text x="224.0" y="251.0" font-size="11.5" fill="#E7E7EE" text-anchor="middle">orders 1/3</text>
-  <line x1="214.0" y1="112.0" x2="224.0" y2="170.0" stroke="#FFB454" stroke-width="1.5" marker-end="url(#m3)"/>
+  <line x1="214.0" y1="112.0" x2="224.0" y2="170.0" stroke="#FFB454" stroke-width="1.5" marker-end="url(#m4)"/>
   <rect x="296.0" y="170.0" width="112.0" height="96.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
   <text x="352.0" y="192.0" font-size="12" fill="#E7E7EE" text-anchor="middle" font-weight="700">executor 3</text>
   <rect x="306.0" y="204.0" width="92.0" height="24.0" rx="8" fill="#3a2c12" stroke="#FFB454" stroke-width="1"/>
   <text x="352.0" y="221.0" font-size="11.5" fill="#E7E7EE" text-anchor="middle">customers</text>
   <rect x="306.0" y="234.0" width="92.0" height="24.0" rx="8" fill="#16324d" stroke="#28B9FF" stroke-width="1"/>
   <text x="352.0" y="251.0" font-size="11.5" fill="#E7E7EE" text-anchor="middle">orders 1/3</text>
-  <line x1="214.0" y1="112.0" x2="352.0" y2="170.0" stroke="#FFB454" stroke-width="1.5" marker-end="url(#m3)"/>
+  <line x1="214.0" y1="112.0" x2="352.0" y2="170.0" stroke="#FFB454" stroke-width="1.5" marker-end="url(#m4)"/>
   <text x="660.0" y="58.0" font-size="12.5" fill="#5AC8FF" text-anchor="middle" font-weight="700">SORT-MERGE: both sides shuffle</text>
   <rect x="470.0" y="72.0" width="150.0" height="40.0" rx="8" fill="#16324d" stroke="#28B9FF" stroke-width="1.4"/>
   <text x="545.0" y="97.0" font-size="12.5" fill="#E7E7EE" text-anchor="middle">orders 4M</text>
@@ -537,20 +604,20 @@ job 0 · stage 2: 1 tasks</pre></div>
   <text x="538.0" y="192.0" font-size="12" fill="#E7E7EE" text-anchor="middle" font-weight="700">key range 1</text>
   <text x="538.0" y="222.0" font-size="11.5" fill="#C9CBD6" text-anchor="middle">sort both</text>
   <text x="538.0" y="246.0" font-size="11.5" fill="#C9CBD6" text-anchor="middle">merge</text>
-  <line x1="545.0" y1="112.0" x2="522.0" y2="170.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c3)"/>
-  <line x1="775.0" y1="112.0" x2="554.0" y2="170.0" stroke="#FFB454" stroke-width="1.5" marker-end="url(#m3)"/>
+  <line x1="545.0" y1="112.0" x2="522.0" y2="170.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c4)"/>
+  <line x1="775.0" y1="112.0" x2="554.0" y2="170.0" stroke="#FFB454" stroke-width="1.5" marker-end="url(#m4)"/>
   <rect x="610.0" y="170.0" width="112.0" height="96.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
   <text x="666.0" y="192.0" font-size="12" fill="#E7E7EE" text-anchor="middle" font-weight="700">key range 2</text>
   <text x="666.0" y="222.0" font-size="11.5" fill="#C9CBD6" text-anchor="middle">sort both</text>
   <text x="666.0" y="246.0" font-size="11.5" fill="#C9CBD6" text-anchor="middle">merge</text>
-  <line x1="545.0" y1="112.0" x2="650.0" y2="170.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c3)"/>
-  <line x1="775.0" y1="112.0" x2="682.0" y2="170.0" stroke="#FFB454" stroke-width="1.5" marker-end="url(#m3)"/>
+  <line x1="545.0" y1="112.0" x2="650.0" y2="170.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c4)"/>
+  <line x1="775.0" y1="112.0" x2="682.0" y2="170.0" stroke="#FFB454" stroke-width="1.5" marker-end="url(#m4)"/>
   <rect x="738.0" y="170.0" width="112.0" height="96.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
   <text x="794.0" y="192.0" font-size="12" fill="#E7E7EE" text-anchor="middle" font-weight="700">key range 3</text>
   <text x="794.0" y="222.0" font-size="11.5" fill="#C9CBD6" text-anchor="middle">sort both</text>
   <text x="794.0" y="246.0" font-size="11.5" fill="#C9CBD6" text-anchor="middle">merge</text>
-  <line x1="545.0" y1="112.0" x2="778.0" y2="170.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c3)"/>
-  <line x1="775.0" y1="112.0" x2="810.0" y2="170.0" stroke="#FFB454" stroke-width="1.5" marker-end="url(#m3)"/>
+  <line x1="545.0" y1="112.0" x2="778.0" y2="170.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c4)"/>
+  <line x1="775.0" y1="112.0" x2="810.0" y2="170.0" stroke="#FFB454" stroke-width="1.5" marker-end="url(#m4)"/>
 </svg>
 <figcaption>Broadcast avoids the shuffle of the big table entirely, which is why it is the first fix for a slow join with a small side. It only works while the small side fits in every executor's memory (and in the driver, which collects it first).</figcaption>
 </figure>
@@ -617,7 +684,7 @@ shuffle_hash hint:   ShuffledHashJoin</pre></div>
 
 <figure class="diagram reveal">
 <svg viewBox="0 0 880 262" role="img" aria-label="Three cards. Coalesce: many small shuffle partitions are merged into a few. Skew join: one huge partition is split into several tasks. Join switch: a sort-merge join becomes a broadcast join when a side turns out small after filtering." font-family="JetBrains Mono, ui-monospace, monospace">
-  <defs><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9AA0B4"/></marker><marker id="c4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28B9FF"/></marker><marker id="b4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5C78FF"/></marker><marker id="m4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#FFB454"/></marker></defs>
+  <defs><marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9AA0B4"/></marker><marker id="c5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28B9FF"/></marker><marker id="b5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5C78FF"/></marker><marker id="m5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#FFB454"/></marker></defs>
   <text x="440.0" y="26.0" font-size="11" fill="#E7E7EE" text-anchor="middle" letter-spacing="1.6">WHAT ADAPTIVE QUERY EXECUTION CHANGES AT RUNTIME</text>
   <rect x="24.0" y="52.0" width="264.0" height="140.0" rx="8" fill="#242739" stroke="#28B9FF" stroke-width="1.5"/>
   <text x="156.0" y="80.0" font-size="13.5" fill="#E7E7EE" text-anchor="middle" font-weight="800">COALESCE</text>
@@ -776,7 +843,7 @@ AQE      tasks=  9  median=  160,245  max=  613,600</pre></div>
 
 <figure class="diagram reveal">
 <svg viewBox="0 0 880 300" role="img" aria-label="Bar chart from the real run. skewed: median 40,600, max 2,443,335 rows; salted: median 62,851, max 664,918 rows; AQE: median 160,245, max 613,600 rows." font-family="JetBrains Mono, ui-monospace, monospace">
-  <defs><marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9AA0B4"/></marker><marker id="c5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28B9FF"/></marker><marker id="b5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5C78FF"/></marker><marker id="m5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#FFB454"/></marker></defs>
+  <defs><marker id="a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9AA0B4"/></marker><marker id="c6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28B9FF"/></marker><marker id="b6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5C78FF"/></marker><marker id="m6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#FFB454"/></marker></defs>
   <text x="440.0" y="26.0" font-size="11" fill="#E7E7EE" text-anchor="middle" letter-spacing="1.6">ROWS READ BY THE MEDIAN TASK VS THE SLOWEST TASK</text>
   <text x="230.0" y="274.0" font-size="13" fill="#E7E7EE" text-anchor="middle" font-weight="800">skewed</text>
   <rect x="170.0" y="247.0" width="52.0" height="3.0" rx="3" fill="#5C78FF" stroke="#5C78FF" stroke-width="1"/>
@@ -833,7 +900,7 @@ AQE      tasks=  9  median=  160,245  max=  613,600</pre></div>
 
 <figure class="diagram reveal">
 <svg viewBox="0 0 880 286" role="img" aria-label="A horizontal bar showing an executor&#x27;s memory. Overhead sits outside the JVM heap. Inside the heap, 300 MB is reserved, user memory holds your objects and UDF data, and unified memory is shared by execution (shuffles, joins, sorts) and storage (cache), with a movable boundary." font-family="JetBrains Mono, ui-monospace, monospace">
-  <defs><marker id="a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9AA0B4"/></marker><marker id="c6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28B9FF"/></marker><marker id="b6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5C78FF"/></marker><marker id="m6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#FFB454"/></marker></defs>
+  <defs><marker id="a7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9AA0B4"/></marker><marker id="c7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28B9FF"/></marker><marker id="b7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5C78FF"/></marker><marker id="m7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#FFB454"/></marker></defs>
   <text x="440.0" y="26.0" font-size="11" fill="#E7E7EE" text-anchor="middle" letter-spacing="1.6">INSIDE ONE EXECUTOR&#x27;S MEMORY</text>
   <rect x="24.0" y="70.0" width="140.0" height="70.0" rx="4" fill="#3a2c12" stroke="#FFB454" stroke-width="1.4"/>
   <text x="94.0" y="100.0" font-size="12.5" fill="#E7E7EE" text-anchor="middle" font-weight="800">OVERHEAD</text>
@@ -907,8 +974,8 @@ AQE      tasks=  9  median=  160,245  max=  613,600</pre></div>
 <span class="ln">22</span>  
 <span class="ln">23</span>  vip.unpersist()</code></pre>
 <div class="res reveal"><p class="cap">output · Spark 4.0.5 · local[4] · real run</p><pre class="plan">after cache():  Disk Memory Deserialized 1x Replicated, 0.0 MB in memory
-count #1: 400,000 rows in 1.84s, 9.0 MB cached
-count #2: 400,000 rows in 0.15s, 9.0 MB cached</pre></div>
+count #1: 400,000 rows in 1.97s, 9.0 MB cached
+count #2: 400,000 rows in 0.14s, 9.0 MB cached</pre></div>
 
 <div class="prose reveal">
 <p><code>cache()</code> is lazy like everything else: right after the call, nothing is stored. The first action computes the join and fills the cache as a side effect; the second action reads the cached copy and took a fraction of the time. For DataFrames, <code>cache()</code> means <code>MEMORY_AND_DISK</code>, which is what <code>Disk Memory Deserialized</code> spells out: partitions that do not fit in memory go to local disk rather than being recomputed.</p>
@@ -989,7 +1056,7 @@ same filter, files sorted by id       0.5 MB read</pre></div>
 
 <figure class="diagram reveal">
 <svg viewBox="0 0 880 280" role="img" aria-label="Horizontal bars from the real run: all columns, all rows: 37.0 MB; one column (column pruning): 6.8 MB; country = &#x27;DE&#x27; (partition pruning): 7.4 MB; order_id &lt; 1000 (min/max stats): 22.8 MB; same filter, files sorted by id: 0.5 MB." font-family="JetBrains Mono, ui-monospace, monospace">
-  <defs><marker id="a7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9AA0B4"/></marker><marker id="c7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28B9FF"/></marker><marker id="b7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5C78FF"/></marker><marker id="m7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#FFB454"/></marker></defs>
+  <defs><marker id="a8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9AA0B4"/></marker><marker id="c8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28B9FF"/></marker><marker id="b8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5C78FF"/></marker><marker id="m8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#FFB454"/></marker></defs>
   <text x="440.0" y="26.0" font-size="11" fill="#E7E7EE" text-anchor="middle" letter-spacing="1.6">MEGABYTES READ FOR THE SAME TABLE</text>
   <text x="24.0" y="72.0" font-size="12.5" fill="#E7E7EE" text-anchor="start">all columns, all rows</text>
   <rect x="400.0" y="56.0" width="400.0" height="24.0" rx="3" fill="#28B9FF" stroke="none" stroke-width="1.4"/>
@@ -1154,12 +1221,12 @@ time travel: version 2 had 3,000 rows; now 10,000</pre></div>
 <span class="ln">26</span>  run(<span class="g">"built-in"</span>, F.col(<span class="g">"amount"</span>) * 1.19)
 <span class="ln">27</span>  run(<span class="g">"pandas UDF"</span>, gross_pandas(<span class="g">"amount"</span>))
 <span class="ln">28</span>  run(<span class="g">"plain UDF"</span>, gross_plain(<span class="g">"amount"</span>))</code></pre>
-<div class="res reveal"><p class="cap">output · Spark 4.0.5 · local[4] · real run</p><pre class="plan">built-in       0.10s   python operator: none
-pandas UDF     0.53s   python operator: [&#x27;ArrowEvalPython&#x27;]
-plain UDF      1.51s   python operator: [&#x27;BatchEvalPython&#x27;]</pre></div>
+<div class="res reveal"><p class="cap">output · Spark 4.0.5 · local[4] · real run</p><pre class="plan">built-in       0.11s   python operator: none
+pandas UDF     0.46s   python operator: [&#x27;ArrowEvalPython&#x27;]
+plain UDF      1.43s   python operator: [&#x27;BatchEvalPython&#x27;]</pre></div>
 
 <div class="prose reveal">
-<p>The plain UDF was about 1.51 s against 0.10 s for the built-in expression, and the pandas UDF sat in between. The plan shows which one you have: <code>BatchEvalPython</code> is a plain UDF, <code>ArrowEvalPython</code> a pandas UDF (§03). Python UDFs also hide the column from the optimizer, so a filter on a UDF result cannot be pushed into the scan, and the Python workers use memory outside the JVM heap, which is the <code>memoryOverhead</code> trap of §07.</p>
+<p>The plain UDF was about 1.43 s against 0.11 s for the built-in expression, and the pandas UDF sat in between. The plan shows which one you have: <code>BatchEvalPython</code> is a plain UDF, <code>ArrowEvalPython</code> a pandas UDF (§03). Python UDFs also hide the column from the optimizer, so a filter on a UDF result cannot be pushed into the scan, and the Python workers use memory outside the JVM heap, which is the <code>memoryOverhead</code> trap of §07.</p>
 </div>
 
 <div class="tablewrap reveal">
@@ -1214,8 +1281,8 @@ plain UDF      1.51s   python operator: [&#x27;BatchEvalPython&#x27;]</pre></div
 <div class="res reveal"><p class="cap">output · Spark 4.0.5 · local[4] · real run</p><pre class="plan">+- Window [row_number() windowspecdefinition(customer_id#1L, order_dat ...
 +- Sort [customer_id#1L ASC NULLS FIRST, order_date#4 DESC NULLS LAST, ...
 +- Exchange hashpartitioning(customer_id#1L, 200), ENSURE_REQUIREMENTS ...
-latest per customer, row_number = 1:  1.43s
-latest per customer, max_by:          0.83s
+latest per customer, row_number = 1:  1.48s
+latest per customer, max_by:          0.86s
 same rows: True</pre></div>
 
 <div class="prose reveal">
@@ -1291,12 +1358,12 @@ same rows: True</pre></div>
 <span class="ln">23</span>  
 <span class="ln">24</span>  spark.conf.set(<span class="g">"spark.sql.autoBroadcastJoinThreshold"</span>, 10 * 1024 * 1024)
 <span class="ln">25</span>  best_of_3(<span class="g">"+ broadcast the 50k-row dimension"</span>)</code></pre>
-<div class="res reveal"><p class="cap">output · Spark 4.0.5 · local[4] · real run</p><pre class="plan">before: sort-merge join, skewed, 200 partitions  1.32s
-+ AQE (coalesce + skew split)                   0.72s
-+ broadcast the 50k-row dimension               0.19s</pre></div>
+<div class="res reveal"><p class="cap">output · Spark 4.0.5 · local[4] · real run</p><pre class="plan">before: sort-merge join, skewed, 200 partitions  1.25s
++ AQE (coalesce + skew split)                   0.70s
++ broadcast the 50k-row dimension               0.20s</pre></div>
 
 <div class="prose reveal">
-<p>From 1.32 s to 0.19 s, on 4 local cores. AQE alone took out the empty partitions and split the hot key; broadcasting the dimension removed the shuffle of the big side entirely, which also made the skew irrelevant. On a real cluster the absolute numbers are minutes instead of seconds, and the order of the fixes is the same: <b>measure, change one thing, measure again</b>.</p>
+<p>From 1.25 s to 0.20 s, on 4 local cores. AQE alone took out the empty partitions and split the hot key; broadcasting the dimension removed the shuffle of the big side entirely, which also made the skew irrelevant. On a real cluster the absolute numbers are minutes instead of seconds, and the order of the fixes is the same: <b>measure, change one thing, measure again</b>.</p>
 </div>
 
 <div class="cx reveal"><span>slowest stage first</span><span>one change at a time</span><span>broadcast beats tuning the shuffle</span></div>
@@ -1314,13 +1381,87 @@ same rows: True</pre></div>
 <span class="ln">2</span>    --partitions 3 --replication-factor 1
 <span class="ln">3</span>  <span class="k">kafka-topics.sh</span> --bootstrap-server localhost:9092 --describe --topic orders</code></pre>
 <div class="res reveal"><p class="cap">output · Kafka 4.3.2 · real run</p><pre class="plan">Created topic orders.
-Topic: orders	TopicId: 4KYp6H1pSAec9-cNyyOEuA	PartitionCount: 3	ReplicationFactor: 1	Configs: min.insync.replicas=1,segment.bytes=1073741824
+Topic: orders	TopicId: b6pf4l5qTk2R9rRGtdTSbg	PartitionCount: 3	ReplicationFactor: 1	Configs: min.insync.replicas=1,segment.bytes=1073741824
 	Topic: orders	Partition: 0	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
 	Topic: orders	Partition: 1	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
 	Topic: orders	Partition: 2	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: </pre></div>
 
 <div class="prose reveal">
 <p>Each partition has one <b>leader</b> broker that takes all reads and writes for it, and followers that copy it. <code>Replicas</code> lists the brokers holding a copy, and <code>Isr</code> (in-sync replicas) those that are fully caught up. This is a single-broker laptop cluster, so the replication factor is 1; production uses 3, so a broker can die without losing data. The cluster runs in <b>KRaft</b> mode: since Kafka 4.0, the brokers manage their own metadata with a Raft quorum and ZooKeeper is gone.</p>
+</div>
+
+<figure class="diagram reveal">
+<svg viewBox="0 0 880 400" role="img" aria-label="Three broker boxes side by side. Each holds a copy of all three partitions of orders; partition 0&#x27;s leader is on broker 1, partition 1&#x27;s on broker 2, partition 2&#x27;s on broker 3, and the other copies are followers. Producers on the left write to leaders, consumers on the right read from leaders. Below, the KRaft controller quorum that stores cluster metadata and elects leaders." font-family="JetBrains Mono, ui-monospace, monospace">
+  <defs><marker id="a9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9AA0B4"/></marker><marker id="c9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28B9FF"/></marker><marker id="b9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5C78FF"/></marker><marker id="m9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#FFB454"/></marker></defs>
+  <text x="440.0" y="26.0" font-size="11" fill="#E7E7EE" text-anchor="middle" letter-spacing="1.6">A KAFKA CLUSTER: 3 BROKERS, TOPIC &#x27;orders&#x27; WITH 3 PARTITIONS × 3 REPLICAS</text>
+  <rect x="24.0" y="136.0" width="118.0" height="70.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
+  <text x="83.0" y="166.0" font-size="12.5" fill="#E7E7EE" text-anchor="middle" font-weight="800">PRODUCERS</text>
+  <text x="83.0" y="186.0" font-size="11" fill="#C9CBD6" text-anchor="middle">write: leaders</text>
+  <rect x="738.0" y="136.0" width="118.0" height="70.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
+  <text x="797.0" y="166.0" font-size="12.5" fill="#E7E7EE" text-anchor="middle" font-weight="800">CONSUMERS</text>
+  <text x="797.0" y="186.0" font-size="11" fill="#C9CBD6" text-anchor="middle">read: leaders</text>
+  <rect x="180.0" y="60.0" width="168.0" height="222.0" rx="8" fill="#1e2550" stroke="#5C78FF" stroke-width="1.2"/>
+  <text x="264.0" y="84.0" font-size="12.5" fill="#E7E7EE" text-anchor="middle" font-weight="800">BROKER 1</text>
+  <rect x="192.0" y="100.0" width="144.0" height="46.0" rx="8" fill="#16324d" stroke="#28B9FF" stroke-width="1.4"/>
+  <text x="264.0" y="120.0" font-size="12" fill="#E7E7EE" text-anchor="middle" font-weight="700">orders-0</text>
+  <text x="264.0" y="137.0" font-size="11" fill="#5AC8FF" text-anchor="middle">leader</text>
+  <rect x="192.0" y="158.0" width="144.0" height="46.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1"/>
+  <text x="264.0" y="178.0" font-size="12" fill="#E7E7EE" text-anchor="middle" font-weight="700">orders-1</text>
+  <text x="264.0" y="195.0" font-size="11" fill="#C9CBD6" text-anchor="middle">follower</text>
+  <rect x="192.0" y="216.0" width="144.0" height="46.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1"/>
+  <text x="264.0" y="236.0" font-size="12" fill="#E7E7EE" text-anchor="middle" font-weight="700">orders-2</text>
+  <text x="264.0" y="253.0" font-size="11" fill="#C9CBD6" text-anchor="middle">follower</text>
+  <rect x="362.0" y="60.0" width="168.0" height="222.0" rx="8" fill="#1e2550" stroke="#5C78FF" stroke-width="1.2"/>
+  <text x="446.0" y="84.0" font-size="12.5" fill="#E7E7EE" text-anchor="middle" font-weight="800">BROKER 2</text>
+  <rect x="374.0" y="100.0" width="144.0" height="46.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1"/>
+  <text x="446.0" y="120.0" font-size="12" fill="#E7E7EE" text-anchor="middle" font-weight="700">orders-0</text>
+  <text x="446.0" y="137.0" font-size="11" fill="#C9CBD6" text-anchor="middle">follower</text>
+  <rect x="374.0" y="158.0" width="144.0" height="46.0" rx="8" fill="#16324d" stroke="#28B9FF" stroke-width="1.4"/>
+  <text x="446.0" y="178.0" font-size="12" fill="#E7E7EE" text-anchor="middle" font-weight="700">orders-1</text>
+  <text x="446.0" y="195.0" font-size="11" fill="#5AC8FF" text-anchor="middle">leader</text>
+  <rect x="374.0" y="216.0" width="144.0" height="46.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1"/>
+  <text x="446.0" y="236.0" font-size="12" fill="#E7E7EE" text-anchor="middle" font-weight="700">orders-2</text>
+  <text x="446.0" y="253.0" font-size="11" fill="#C9CBD6" text-anchor="middle">follower</text>
+  <rect x="544.0" y="60.0" width="168.0" height="222.0" rx="8" fill="#1e2550" stroke="#5C78FF" stroke-width="1.2"/>
+  <text x="628.0" y="84.0" font-size="12.5" fill="#E7E7EE" text-anchor="middle" font-weight="800">BROKER 3</text>
+  <rect x="556.0" y="100.0" width="144.0" height="46.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1"/>
+  <text x="628.0" y="120.0" font-size="12" fill="#E7E7EE" text-anchor="middle" font-weight="700">orders-0</text>
+  <text x="628.0" y="137.0" font-size="11" fill="#C9CBD6" text-anchor="middle">follower</text>
+  <rect x="556.0" y="158.0" width="144.0" height="46.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1"/>
+  <text x="628.0" y="178.0" font-size="12" fill="#E7E7EE" text-anchor="middle" font-weight="700">orders-1</text>
+  <text x="628.0" y="195.0" font-size="11" fill="#C9CBD6" text-anchor="middle">follower</text>
+  <rect x="556.0" y="216.0" width="144.0" height="46.0" rx="8" fill="#16324d" stroke="#28B9FF" stroke-width="1.4"/>
+  <text x="628.0" y="236.0" font-size="12" fill="#E7E7EE" text-anchor="middle" font-weight="700">orders-2</text>
+  <text x="628.0" y="253.0" font-size="11" fill="#5AC8FF" text-anchor="middle">leader</text>
+  <line x1="142.0" y1="171.0" x2="180.0" y2="171.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c9)"/>
+  <line x1="708.0" y1="171.0" x2="738.0" y2="171.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c9)"/>
+  <rect x="180.0" y="316.0" width="532.0" height="62.0" rx="8" fill="#3a2c12" stroke="#FFB454" stroke-width="1.4"/>
+  <text x="446.0" y="340.0" font-size="12.5" fill="#E7E7EE" text-anchor="middle" font-weight="800">KRAFT CONTROLLER QUORUM  (3 voters, one active)</text>
+  <text x="446.0" y="362.0" font-size="11.5" fill="#C9CBD6" text-anchor="middle">metadata log · broker liveness · elects partition leaders</text>
+  <line x1="264.0" y1="282.0" x2="264.0" y2="316.0" stroke="#FFB454" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <line x1="446.0" y1="282.0" x2="446.0" y2="316.0" stroke="#FFB454" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <line x1="628.0" y1="282.0" x2="628.0" y2="316.0" stroke="#FFB454" stroke-width="1.5" stroke-dasharray="4 3"/>
+</svg>
+<figcaption>The production shape; the runs on this page use a single broker that is also its own controller. Followers copy their leader; if broker 2 dies, the controller makes an in-sync follower of orders-1 the new leader and clients move to it.</figcaption>
+</figure>
+
+<div class="prose reveal">
+<p>In production, metadata (which topics exist, which broker leads each partition, which replicas are in sync) lives in a replicated log run by a small <b>controller quorum</b>, usually three or five controller nodes, separate from the brokers on large clusters. One controller is active; the others are voters ready to take over. When a broker stops sending heartbeats, the active controller picks a new leader for each partition it led from that partition's in-sync replicas, and clients refresh their metadata and follow. Electing a replica that was <b>not</b> in sync would lose acknowledged writes, so <code>unclean.leader.election.enable</code> is false by default: the partition stays unavailable instead. The quorum of the single-node cluster used on this page:</p>
+</div>
+
+<pre class="reveal"><code><span class="ln">1</span>  <span class="c"># the KRaft controller quorum: who leads the cluster metadata, and who votes</span>
+<span class="ln">2</span>  <span class="k">kafka-metadata-quorum.sh</span> --bootstrap-server localhost:9092 describe --status</code></pre>
+<div class="res reveal"><p class="cap">output · Kafka 4.3.2 · real run</p><pre class="plan">ClusterId:              B7j82OSVTf-BzQpM0_Z9Sg
+LeaderId:               1
+LeaderEpoch:            2
+HighWatermark:          14114
+MaxFollowerLag:         0
+MaxFollowerLagTimeMs:   0
+CurrentVoters:          [{&quot;id&quot;: 1, &quot;directoryId&quot;: &quot;kg-Gv7vwRm2vYV46aoxjlg&quot;, &quot;endpoints&quot;: [&quot;CONTROLLER://localhost:9093&quot;]}]
+CurrentObservers:       []</pre></div>
+
+<div class="prose reveal">
+<p>Node 1 is both the only voter and the leader of the metadata log; <code>HighWatermark</code> is how far that log has been committed. A three-controller quorum survives one controller failure, a five-controller quorum two, because a majority must agree on every metadata change.</p>
 <p>Which partition a record goes to is decided by its <b>key</b>: the default partitioner hashes the key (murmur2) modulo the partition count, so one key always lands in the same partition. A record with no key is spread across partitions in batches. Here are eight orders from three users:</p>
 </div>
 
@@ -1348,7 +1489,7 @@ cy   -&gt; p2@1, p2@3</pre></div>
 
 <figure class="diagram reveal">
 <svg viewBox="0 0 880 270" role="img" aria-label="Three horizontal logs, one per partition, with numbered offsets. Messages keyed ana all land in partition 0; bo and cy both hash to partition 2; partition 1 receives nothing." font-family="JetBrains Mono, ui-monospace, monospace">
-  <defs><marker id="a8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9AA0B4"/></marker><marker id="c8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28B9FF"/></marker><marker id="b8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5C78FF"/></marker><marker id="m8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#FFB454"/></marker></defs>
+  <defs><marker id="a10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9AA0B4"/></marker><marker id="c10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28B9FF"/></marker><marker id="b10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5C78FF"/></marker><marker id="m10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#FFB454"/></marker></defs>
   <text x="440.0" y="26.0" font-size="11" fill="#E7E7EE" text-anchor="middle" letter-spacing="1.6">TOPIC &#x27;orders&#x27;: 3 PARTITIONS, EACH AN APPEND-ONLY LOG</text>
   <text x="24.0" y="85.0" font-size="13" fill="#E7E7EE" text-anchor="start" font-weight="700">partition 0</text>
   <rect x="150.0" y="60.0" width="84.0" height="38.0" rx="4" fill="#242739" stroke="#28B9FF" stroke-width="1.4"/>
@@ -1402,6 +1543,30 @@ cy   -&gt; p2@1, p2@3</pre></div>
 <div class="def reveal">
 <p class="t">They will ask: "How many partitions should a topic have?"</p>
 <p style="margin:0">Partitions cap parallelism: a consumer group can have at most one active consumer per partition. Size from throughput: if one consumer handles 10 MB/s and the topic must absorb 100 MB/s with headroom, use 12-20 partitions. Adding partitions later is possible but changes which partition a key maps to, which breaks per-key ordering across the change, so start with enough. More partitions also cost: more files, more leader elections on failure, longer rebalances.</p>
+</div>
+
+<h3 class="reveal">A partition on disk: segments and indexes</h3>
+<div class="prose reveal">
+<p>Each partition is a directory on the broker, and the log inside it is split into <b>segment</b> files. Only the newest segment, the <b>active</b> one, is written to; a segment is closed when it reaches <code>segment.bytes</code> (1 GB by default) or <code>segment.ms</code> (7 days). The partition of ana's orders, on the broker's disk:</p>
+</div>
+
+<pre class="reveal"><code><span class="ln">1</span>  <span class="c"># one partition on disk: a directory of segment files ($KAFKA_LOGS = log.dirs)</span>
+<span class="ln">2</span>  ls <span class="g">"$KAFKA_LOGS/orders-0"</span>
+<span class="ln">3</span>  <span class="c"># inside the segment: record batches, each with its offsets and byte position</span>
+<span class="ln">4</span>  <span class="k">kafka-dump-log.sh</span> --files <span class="g">"$KAFKA_LOGS/orders-0/00000000000000000000.log"</span> |
+<span class="ln">5</span>    grep -o 'baseOffset: [0-9]* lastOffset: [0-9]* count: [0-9]*\|position: [0-9]*' |
+<span class="ln">6</span>    paste -d' ' - - | head -5</code></pre>
+<div class="res reveal"><p class="cap">output · Kafka 4.3.2 · real run</p><pre class="plan">00000000000000000000.index
+00000000000000000000.log
+00000000000000000000.timeindex
+leader-epoch-checkpoint
+partition.metadata
+baseOffset: 0 lastOffset: 3 count: 4 position: 0
+baseOffset: 4 lastOffset: 4 count: 1 position: 197
+baseOffset: 5 lastOffset: 5 count: 1 position: 284</pre></div>
+
+<div class="prose reveal">
+<p>The <code>.log</code> file holds record batches back to back, named after the first offset it contains. The <code>.index</code> file maps offsets to byte positions, sparsely (one entry roughly every 4 KB of log), and <code>.timeindex</code> maps timestamps to offsets. So "read from offset 5" is a binary search in a small index plus one disk seek, and "rewind to 09:00" uses the time index. ana's first four orders arrived in one batch because the producer waited 5 ms to fill it (<code>linger.ms</code>, §12); the late orders came one at a time. The layout also explains three interview answers. Kafka is fast because it only appends sequentially and lets the operating system's page cache serve recent reads, sending file data to the network without copying it through the JVM (zero-copy). Retention is cheap because it deletes whole closed segments rather than individual records, so the oldest data can outlive <code>retention.ms</code> by up to one segment. And compaction (§13) rewrites closed segments, never the active one.</p>
 </div>
 
 <div class="cx reveal"><span>topic → partitions → offsets</span><span>same key → <b>same partition</b></span><span>order only <b>within</b> a partition</span><span class="w">adding partitions <b>remaps keys</b></span></div>
@@ -1461,7 +1626,7 @@ consumer-2: partitions [2], read 4 messages</pre></div>
 
 <figure class="diagram reveal">
 <svg viewBox="0 0 880 262" role="img" aria-label="Three partitions on the left, two consumers on the right. consumer-1 owns partitions 0, 1; consumer-2 owns partitions 2. A third consumer would take one partition; a fourth would sit idle." font-family="JetBrains Mono, ui-monospace, monospace">
-  <defs><marker id="a9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9AA0B4"/></marker><marker id="c9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28B9FF"/></marker><marker id="b9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5C78FF"/></marker><marker id="m9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#FFB454"/></marker></defs>
+  <defs><marker id="a11" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9AA0B4"/></marker><marker id="c11" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28B9FF"/></marker><marker id="b11" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5C78FF"/></marker><marker id="m11" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#FFB454"/></marker></defs>
   <text x="440.0" y="26.0" font-size="11" fill="#E7E7EE" text-anchor="middle" letter-spacing="1.6">CONSUMER GROUP &#x27;billing&#x27;: EACH PARTITION HAS ONE OWNER</text>
   <rect x="60.0" y="60.0" width="170.0" height="40.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
   <text x="145.0" y="86.0" font-size="12.5" fill="#E7E7EE" text-anchor="middle">orders · partition 0</text>
@@ -1471,11 +1636,11 @@ consumer-2: partitions [2], read 4 messages</pre></div>
   <text x="145.0" y="206.0" font-size="12.5" fill="#E7E7EE" text-anchor="middle">orders · partition 2</text>
   <rect x="560.0" y="78.0" width="200.0" height="46.0" rx="8" fill="#16324d" stroke="#28B9FF" stroke-width="1.5"/>
   <text x="660.0" y="107.0" font-size="13" fill="#E7E7EE" text-anchor="middle" font-weight="800">consumer-1</text>
-  <line x1="230.0" y1="80.0" x2="560.0" y2="101.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c9)"/>
-  <line x1="230.0" y1="140.0" x2="560.0" y2="101.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c9)"/>
+  <line x1="230.0" y1="80.0" x2="560.0" y2="101.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c11)"/>
+  <line x1="230.0" y1="140.0" x2="560.0" y2="101.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c11)"/>
   <rect x="560.0" y="174.0" width="200.0" height="46.0" rx="8" fill="#16324d" stroke="#28B9FF" stroke-width="1.5"/>
   <text x="660.0" y="203.0" font-size="13" fill="#E7E7EE" text-anchor="middle" font-weight="800">consumer-2</text>
-  <line x1="230.0" y1="200.0" x2="560.0" y2="197.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c9)"/>
+  <line x1="230.0" y1="200.0" x2="560.0" y2="197.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c11)"/>
   <text x="440.0" y="246.0" font-size="12.5" fill="#FFB454" text-anchor="middle">more consumers than partitions = idle consumers; partitions cap parallelism</text>
 </svg>
 <figcaption>The assignment from the run above. When a consumer joins or dies, the group rebalances and partitions move; anything processed but not yet committed is processed again by the new owner.</figcaption>
@@ -1515,15 +1680,15 @@ orders  2          4               8               4</pre></div>
 
 <figure class="diagram reveal">
 <svg viewBox="0 0 880 250" role="img" aria-label="Two rows. At-most-once: commit, then process; a crash after the commit loses the message. At-least-once: process, then commit; a crash before the commit processes it again." font-family="JetBrains Mono, ui-monospace, monospace">
-  <defs><marker id="a10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9AA0B4"/></marker><marker id="c10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28B9FF"/></marker><marker id="b10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5C78FF"/></marker><marker id="m10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#FFB454"/></marker></defs>
+  <defs><marker id="a12" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9AA0B4"/></marker><marker id="c12" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28B9FF"/></marker><marker id="b12" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5C78FF"/></marker><marker id="m12" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#FFB454"/></marker></defs>
   <text x="440.0" y="26.0" font-size="11" fill="#E7E7EE" text-anchor="middle" letter-spacing="1.6">WHERE THE OFFSET COMMIT GOES DECIDES THE GUARANTEE</text>
   <text x="24.0" y="84.0" font-size="13" fill="#E7E7EE" text-anchor="start" font-weight="800">AT-MOST-ONCE</text>
   <rect x="200.0" y="58.0" width="120.0" height="40.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
   <text x="260.0" y="83.0" font-size="12.5" fill="#E7E7EE" text-anchor="middle">poll</text>
-  <line x1="320.0" y1="78.0" x2="350.0" y2="78.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c10)"/>
+  <line x1="320.0" y1="78.0" x2="350.0" y2="78.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c12)"/>
   <rect x="350.0" y="58.0" width="120.0" height="40.0" rx="8" fill="#3a2c12" stroke="#FFB454" stroke-width="1.4"/>
   <text x="410.0" y="83.0" font-size="12.5" fill="#E7E7EE" text-anchor="middle">commit</text>
-  <line x1="470.0" y1="78.0" x2="500.0" y2="78.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c10)"/>
+  <line x1="470.0" y1="78.0" x2="500.0" y2="78.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c12)"/>
   <rect x="500.0" y="58.0" width="120.0" height="40.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
   <text x="560.0" y="83.0" font-size="12.5" fill="#E7E7EE" text-anchor="middle">process</text>
   <text x="508.0" y="120.0" font-size="14" fill="#FF6B9D" text-anchor="middle" font-weight="800">✕</text>
@@ -1531,10 +1696,10 @@ orders  2          4               8               4</pre></div>
   <text x="24.0" y="176.0" font-size="13" fill="#E7E7EE" text-anchor="start" font-weight="800">AT-LEAST-ONCE</text>
   <rect x="200.0" y="150.0" width="120.0" height="40.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
   <text x="260.0" y="175.0" font-size="12.5" fill="#E7E7EE" text-anchor="middle">poll</text>
-  <line x1="320.0" y1="170.0" x2="350.0" y2="170.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c10)"/>
+  <line x1="320.0" y1="170.0" x2="350.0" y2="170.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c12)"/>
   <rect x="350.0" y="150.0" width="120.0" height="40.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
   <text x="410.0" y="175.0" font-size="12.5" fill="#E7E7EE" text-anchor="middle">process</text>
-  <line x1="470.0" y1="170.0" x2="500.0" y2="170.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c10)"/>
+  <line x1="470.0" y1="170.0" x2="500.0" y2="170.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c12)"/>
   <rect x="500.0" y="150.0" width="120.0" height="40.0" rx="8" fill="#3a2c12" stroke="#FFB454" stroke-width="1.4"/>
   <text x="560.0" y="175.0" font-size="12.5" fill="#E7E7EE" text-anchor="middle">commit</text>
   <text x="508.0" y="212.0" font-size="14" fill="#FF6B9D" text-anchor="middle" font-weight="800">✕</text>
@@ -1642,9 +1807,9 @@ log end offset 5: 3 messages + 2 transaction markers</pre></div>
 <span class="ln">7</span>  <span class="k">pg_waldump</span> -p <span class="g">"$PGDATA/pg_wal"</span> -s <span class="g">"$START"</span> -e <span class="g">"$END"</span> |
 <span class="ln">8</span>    <span class="k">sed</span> -E 's/rmgr: (\S+) .*tx: +(\w+), lsn: (\S+),.*desc: (\S+).*/\1 \2 \3 \4/' |
 <span class="ln">9</span>    <span class="k">awk</span> '{printf <span class="g">"%-12s tx %s  lsn %s  %s\n"</span>, $1, $2, $3, $4}' </code></pre>
-<div class="res reveal"><p class="cap">output · PostgreSQL 16.2 · real run</p><pre class="plan">LSN 0/7EE76E8 -&gt; 0/7EE7770
-Heap         tx 1829  lsn 0/07EE76E8  HOT_UPDATE
-Transaction  tx 1829  lsn 0/07EE7740  COMMIT</pre></div>
+<div class="res reveal"><p class="cap">output · PostgreSQL 16.2 · real run</p><pre class="plan">LSN 0/90E75E0 -&gt; 0/90E7668
+Heap         tx 2040  lsn 0/090E75E0  HOT_UPDATE
+Transaction  tx 2040  lsn 0/090E7638  COMMIT</pre></div>
 
 <div class="prose reveal">
 <p>Two records: the row change (a <code>HOT_UPDATE</code>, an update that fit in the same page) and the transaction's <code>COMMIT</code>. Logical decoding emits changes only at commit, in commit order, so a CDC consumer never sees a transaction that later rolled back.</p>
@@ -1711,13 +1876,13 @@ Transaction  tx 1829  lsn 0/07EE7740  COMMIT</pre></div>
 <span class="ln">30</span>  keep = (<span class="g">"connector"</span>, <span class="g">"table"</span>, <span class="g">"txId"</span>, <span class="g">"lsn"</span>, <span class="g">"snapshot"</span>)
 <span class="ln">31</span>  update[<span class="g">"source"</span>] = {k: update[<span class="g">"source"</span>][k] <span class="k">for</span> k <span class="k">in</span> keep}    <span class="c"># trimmed for the page</span>
 <span class="ln">32</span>  print(json.dumps(update, indent=1))</code></pre>
-<div class="res reveal"><p class="cap">output · PostgreSQL 16.2 + Debezium 3.7.1 · real run</p><pre class="plan">offset 0  key={&quot;order_id&quot;:1}  op=r  before=None  after=placed/40.00  lsn=133068040
-offset 1  key={&quot;order_id&quot;:2}  op=r  before=None  after=placed/15.50  lsn=133068040
-offset 2  key={&quot;order_id&quot;:3}  op=c  before=None  after=placed/99.00  lsn=133068080
-offset 3  key={&quot;order_id&quot;:1}  op=u  before=None  after=shipped/40.00  lsn=133068272
-offset 4  key={&quot;order_id&quot;:2}  op=d  before=key only  after=None  lsn=133068408
+<div class="res reveal"><p class="cap">output · PostgreSQL 16.2 + Debezium 3.7.1 · real run</p><pre class="plan">offset 0  key={&quot;order_id&quot;:1}  op=r  before=None  after=placed/40.00  lsn=151942144
+offset 1  key={&quot;order_id&quot;:2}  op=r  before=None  after=placed/15.50  lsn=151942144
+offset 2  key={&quot;order_id&quot;:3}  op=c  before=None  after=placed/99.00  lsn=151942184
+offset 3  key={&quot;order_id&quot;:1}  op=u  before=None  after=shipped/40.00  lsn=151942376
+offset 4  key={&quot;order_id&quot;:2}  op=d  before=key only  after=None  lsn=151942512
 offset 5  key={&quot;order_id&quot;:2}  (tombstone)
-offset 6  key={&quot;order_id&quot;:3}  op=u  before=None  after=paid/99.00  lsn=133068520
+offset 6  key={&quot;order_id&quot;:3}  op=u  before=None  after=paid/99.00  lsn=151942624
 {
  &quot;before&quot;: null,
  &quot;after&quot;: {
@@ -1729,19 +1894,19 @@ offset 6  key={&quot;order_id&quot;:3}  op=u  before=None  after=paid/99.00  lsn
  &quot;source&quot;: {
   &quot;connector&quot;: &quot;postgresql&quot;,
   &quot;table&quot;: &quot;orders&quot;,
-  &quot;txId&quot;: 1827,
-  &quot;lsn&quot;: 133068272,
+  &quot;txId&quot;: 2038,
+  &quot;lsn&quot;: 151942376,
   &quot;snapshot&quot;: &quot;false&quot;
  },
  &quot;transaction&quot;: null,
  &quot;op&quot;: &quot;u&quot;,
- &quot;ts_ms&quot;: 1796665820036,
- &quot;ts_us&quot;: 1796665820036514,
- &quot;ts_ns&quot;: 1796665820036514704
+ &quot;ts_ms&quot;: 1796667307894,
+ &quot;ts_us&quot;: 1796667307894174,
+ &quot;ts_ns&quot;: 1796667307894174790
 }</pre></div>
 
 <div class="prose reveal">
-<p>Read it top to bottom. Offsets 0-1 are the snapshot (<code>op=r</code>, read). Then a create (<code>c</code>), an update (<code>u</code>), a delete (<code>d</code>) followed by a <b>tombstone</b> (a record with a key and a <code>null</code> value, so that log compaction can eventually remove the key), and the <code>paid</code> update from the WAL demo above. The <code>lsn</code> is the WAL position in decimal: the <code>paid</code> update at offset 6 carries 133068520, which is <code>0/07EE76E8</code> from the <code>pg_waldump</code> output written in hex. Same change, same position. Every event is keyed by <code>order_id</code>, so all changes to one order land in one partition, in order (§11).</p>
+<p>Read it top to bottom. Offsets 0-1 are the snapshot (<code>op=r</code>, read). Then a create (<code>c</code>), an update (<code>u</code>), a delete (<code>d</code>) followed by a <b>tombstone</b> (a record with a key and a <code>null</code> value, so that log compaction can eventually remove the key), and the <code>paid</code> update from the WAL demo above. The <code>lsn</code> is the WAL position in decimal: the <code>paid</code> update at offset 6 carries 151942624, which is <code>0/090E75E0</code> from the <code>pg_waldump</code> output written in hex. Same change, same position. Every event is keyed by <code>order_id</code>, so all changes to one order land in one partition, in order (§11).</p>
 <p>Three details from this run come up in real projects. Updates show <code>before=None</code> and the delete shows only the key, because Postgres's default <b>replica identity</b> logs only the primary key of the old row; set <code>REPLICA IDENTITY FULL</code> on the table if downstream needs the old values. The <code>numeric</code> amount arrived as a readable string only because of <code>decimal.handling.mode=string</code>: on a first run without it, the same 40.00 arrived as the base64 bytes <code>"D6A="</code>. And the event carries a full envelope (<code>source</code>, <code>ts_ms</code>, <code>transaction</code>) that a sink must unpack.</p>
 </div>
 
@@ -1789,28 +1954,28 @@ after 100k inserts:   (&#x27;debezium&#x27;, False, &#x27;14 MB&#x27;)</pre></di
 
 <figure class="diagram reveal">
 <svg viewBox="0 0 880 250" role="img" aria-label="Left to right: an UPDATE in Postgres is written to the WAL; a replication slot keeps WAL until the reader confirms it; Debezium decodes it with pgoutput and publishes a change event keyed by primary key to a Kafka topic; Spark applies it to Delta with MERGE." font-family="JetBrains Mono, ui-monospace, monospace">
-  <defs><marker id="a11" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9AA0B4"/></marker><marker id="c11" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28B9FF"/></marker><marker id="b11" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5C78FF"/></marker><marker id="m11" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#FFB454"/></marker></defs>
+  <defs><marker id="a13" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9AA0B4"/></marker><marker id="c13" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28B9FF"/></marker><marker id="b13" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5C78FF"/></marker><marker id="m13" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#FFB454"/></marker></defs>
   <text x="440.0" y="26.0" font-size="11" fill="#E7E7EE" text-anchor="middle" letter-spacing="1.6">LOG-BASED CDC: FROM THE DATABASE&#x27;S OWN LOG TO THE LAKE</text>
   <rect x="24.0" y="56.0" width="148.0" height="92.0" rx="8" fill="#16324d" stroke="#28B9FF" stroke-width="1.4"/>
   <text x="98.0" y="78.0" font-size="13" fill="#E7E7EE" text-anchor="middle" font-weight="800">POSTGRES</text>
   <text x="98.0" y="100.0" font-size="12" fill="#C9CBD6" text-anchor="middle">UPDATE orders</text>
   <text x="98.0" y="120.0" font-size="12" fill="#C9CBD6" text-anchor="middle">→ WAL record</text>
-  <line x1="172.0" y1="102.0" x2="195.0" y2="102.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c11)"/>
+  <line x1="172.0" y1="102.0" x2="195.0" y2="102.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c13)"/>
   <rect x="195.0" y="56.0" width="148.0" height="92.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
   <text x="269.0" y="78.0" font-size="13" fill="#E7E7EE" text-anchor="middle" font-weight="800">SLOT</text>
   <text x="269.0" y="100.0" font-size="12" fill="#C9CBD6" text-anchor="middle">holds WAL until</text>
   <text x="269.0" y="120.0" font-size="12" fill="#C9CBD6" text-anchor="middle">it is confirmed</text>
-  <line x1="343.0" y1="102.0" x2="366.0" y2="102.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c11)"/>
+  <line x1="343.0" y1="102.0" x2="366.0" y2="102.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c13)"/>
   <rect x="366.0" y="56.0" width="148.0" height="92.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
   <text x="440.0" y="78.0" font-size="13" fill="#E7E7EE" text-anchor="middle" font-weight="800">DEBEZIUM</text>
   <text x="440.0" y="100.0" font-size="12" fill="#C9CBD6" text-anchor="middle">pgoutput decode</text>
   <text x="440.0" y="120.0" font-size="12" fill="#C9CBD6" text-anchor="middle">→ JSON event</text>
-  <line x1="514.0" y1="102.0" x2="537.0" y2="102.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c11)"/>
+  <line x1="514.0" y1="102.0" x2="537.0" y2="102.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c13)"/>
   <rect x="537.0" y="56.0" width="148.0" height="92.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
   <text x="611.0" y="78.0" font-size="13" fill="#E7E7EE" text-anchor="middle" font-weight="800">KAFKA</text>
   <text x="611.0" y="100.0" font-size="12" fill="#C9CBD6" text-anchor="middle">key = primary key</text>
   <text x="611.0" y="120.0" font-size="12" fill="#C9CBD6" text-anchor="middle">1 topic per table</text>
-  <line x1="685.0" y1="102.0" x2="708.0" y2="102.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c11)"/>
+  <line x1="685.0" y1="102.0" x2="708.0" y2="102.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c13)"/>
   <rect x="708.0" y="56.0" width="148.0" height="92.0" rx="8" fill="#16324d" stroke="#28B9FF" stroke-width="1.4"/>
   <text x="782.0" y="78.0" font-size="13" fill="#E7E7EE" text-anchor="middle" font-weight="800">SPARK → DELTA</text>
   <text x="782.0" y="100.0" font-size="12" fill="#C9CBD6" text-anchor="middle">foreachBatch</text>
@@ -1914,28 +2079,28 @@ chk/orders_bronze/sources/ [&#x27;0&#x27;]
 
 <figure class="diagram reveal">
 <svg viewBox="0 0 880 266" role="img" aria-label="A loop of four steps: plan the offset range and write it to offsets/N; read that range and run the query as a normal batch job, updating state; write to the sink; write commits/N. On restart, Spark compares the last offsets and commits files to know what to redo." font-family="JetBrains Mono, ui-monospace, monospace">
-  <defs><marker id="a12" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9AA0B4"/></marker><marker id="c12" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28B9FF"/></marker><marker id="b12" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5C78FF"/></marker><marker id="m12" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#FFB454"/></marker></defs>
+  <defs><marker id="a14" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9AA0B4"/></marker><marker id="c14" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28B9FF"/></marker><marker id="b14" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5C78FF"/></marker><marker id="m14" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#FFB454"/></marker></defs>
   <text x="440.0" y="26.0" font-size="11" fill="#E7E7EE" text-anchor="middle" letter-spacing="1.6">ONE MICRO-BATCH, AND WHAT THE CHECKPOINT RECORDS</text>
   <rect x="24.0" y="58.0" width="186.0" height="92.0" rx="8" fill="#3a2c12" stroke="#FFB454" stroke-width="1.4"/>
   <text x="117.0" y="80.0" font-size="13" fill="#E7E7EE" text-anchor="middle" font-weight="800">1 PLAN</text>
   <text x="117.0" y="102.0" font-size="12" fill="#C9CBD6" text-anchor="middle">read latest offsets</text>
   <text x="117.0" y="122.0" font-size="12" fill="#C9CBD6" text-anchor="middle">write offsets/N</text>
-  <line x1="210.0" y1="104.0" x2="238.0" y2="104.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c12)"/>
+  <line x1="210.0" y1="104.0" x2="238.0" y2="104.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c14)"/>
   <rect x="238.0" y="58.0" width="186.0" height="92.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
   <text x="331.0" y="80.0" font-size="13" fill="#E7E7EE" text-anchor="middle" font-weight="800">2 PROCESS</text>
   <text x="331.0" y="102.0" font-size="12" fill="#C9CBD6" text-anchor="middle">a normal Spark job</text>
   <text x="331.0" y="122.0" font-size="12" fill="#C9CBD6" text-anchor="middle">on that range</text>
-  <line x1="424.0" y1="104.0" x2="452.0" y2="104.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c12)"/>
+  <line x1="424.0" y1="104.0" x2="452.0" y2="104.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c14)"/>
   <rect x="452.0" y="58.0" width="186.0" height="92.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
   <text x="545.0" y="80.0" font-size="13" fill="#E7E7EE" text-anchor="middle" font-weight="800">3 SINK</text>
   <text x="545.0" y="102.0" font-size="12" fill="#C9CBD6" text-anchor="middle">write the output</text>
   <text x="545.0" y="122.0" font-size="12" fill="#C9CBD6" text-anchor="middle">+ state/ files</text>
-  <line x1="638.0" y1="104.0" x2="666.0" y2="104.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c12)"/>
+  <line x1="638.0" y1="104.0" x2="666.0" y2="104.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c14)"/>
   <rect x="666.0" y="58.0" width="186.0" height="92.0" rx="8" fill="#3a2c12" stroke="#FFB454" stroke-width="1.4"/>
   <text x="759.0" y="80.0" font-size="13" fill="#E7E7EE" text-anchor="middle" font-weight="800">4 COMMIT</text>
   <text x="759.0" y="102.0" font-size="12" fill="#C9CBD6" text-anchor="middle">write commits/N</text>
   <text x="759.0" y="122.0" font-size="12" fill="#C9CBD6" text-anchor="middle">batch N is done</text>
-  <path d="M 759.0 150 L 759.0 186 L 117.0 186 L 117.0 156" stroke="#28B9FF" stroke-width="1.5" fill="none" marker-end="url(#c12)"/>
+  <path d="M 759.0 150 L 759.0 186 L 117.0 186 L 117.0 156" stroke="#28B9FF" stroke-width="1.5" fill="none" marker-end="url(#c14)"/>
   <text x="440.0" y="210.0" font-size="12.5" fill="#5AC8FF" text-anchor="middle">next trigger: batch N + 1</text>
   <text x="440.0" y="240.0" font-size="12.5" fill="#C9CBD6" text-anchor="middle">restart with offsets/N but no commits/N → batch N runs again, same range</text>
 </svg>
@@ -2026,7 +2191,7 @@ send 10:20, late 10:02         watermark 10:15  emitted [&#x27;10:00=3&#x27;, &#
 
 <figure class="diagram reveal">
 <svg viewBox="0 0 880 320" role="img" aria-label="A time axis from 10:00 to 10:25 with three rounds of events. round 1: sent 10:01 10:03 10:07, watermark 10:02, emitted []; round 2: sent 10:12, late 10:04, watermark 10:07, emitted [&#x27;10:00=3&#x27;]; round 3: sent 10:20, late 10:02, watermark 10:15, emitted [&#x27;10:00=3&#x27;, &#x27;10:05=1&#x27;, &#x27;10:10=1&#x27;]. The late 10:02 event in round 3 is dropped." font-family="JetBrains Mono, ui-monospace, monospace">
-  <defs><marker id="a13" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9AA0B4"/></marker><marker id="c13" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28B9FF"/></marker><marker id="b13" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5C78FF"/></marker><marker id="m13" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#FFB454"/></marker></defs>
+  <defs><marker id="a15" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9AA0B4"/></marker><marker id="c15" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28B9FF"/></marker><marker id="b15" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5C78FF"/></marker><marker id="m15" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#FFB454"/></marker></defs>
   <text x="440.0" y="26.0" font-size="11" fill="#E7E7EE" text-anchor="middle" letter-spacing="1.6">EVENT TIME, THE WATERMARK, AND WHAT GETS EMITTED</text>
   <line x1="110.0" y1="272.0" x2="110.0" y2="282.0" stroke="#C9CBD6" stroke-width="1.5"/>
   <text x="110.0" y="300.0" font-size="12" fill="#C9CBD6" text-anchor="middle">10:00</text>
@@ -2146,7 +2311,7 @@ after round 5   state rows  no watermark: 10,000   watermark:  2,000</pre></div>
 
 <figure class="diagram reveal">
 <svg viewBox="0 0 880 300" role="img" aria-label="Grouped bars from the real run. round 1: 2,000 rows without a watermark, 2,000 with one; round 2: 4,000 rows without a watermark, 2,000 with one; round 3: 6,000 rows without a watermark, 2,000 with one; round 4: 8,000 rows without a watermark, 2,000 with one; round 5: 10,000 rows without a watermark, 2,000 with one." font-family="JetBrains Mono, ui-monospace, monospace">
-  <defs><marker id="a14" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9AA0B4"/></marker><marker id="c14" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28B9FF"/></marker><marker id="b14" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5C78FF"/></marker><marker id="m14" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#FFB454"/></marker></defs>
+  <defs><marker id="a16" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9AA0B4"/></marker><marker id="c16" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28B9FF"/></marker><marker id="b16" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5C78FF"/></marker><marker id="m16" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#FFB454"/></marker></defs>
   <text x="440.0" y="26.0" font-size="11" fill="#E7E7EE" text-anchor="middle" letter-spacing="1.6">STATE ROWS AFTER EACH ROUND OF 2,000 NEW EVENTS</text>
   <rect x="120.0" y="216.0" width="42.0" height="34.0" rx="3" fill="#FFB454" stroke="#FFB454" stroke-width="1"/>
   <text x="141.0" y="208.0" font-size="12" fill="#E7E7EE" text-anchor="middle">2k</text>
@@ -2480,9 +2645,9 @@ rows after replaying the whole feed: 4</pre></div>
 <span class="ln">20</span>  admin = AdminClient({<span class="g">"bootstrap.servers"</span>: <span class="g">"localhost:9092"</span>})
 <span class="ln">21</span>  groups = sorted(g.group_id <span class="k">for</span> g <span class="k">in</span> admin.list_consumer_groups().result().valid)
 <span class="ln">22</span>  print(<span class="g">"consumer groups in Kafka:"</span>, groups)</code></pre>
-<div class="res reveal"><p class="cap">output · Spark 4.0.5 · local[4] + Kafka 4.3.2 · real run</p><pre class="plan">batch 0: 4,000 rows, 679 rows/s processed, 6,000 offsets still behind
-batch 1: 4,000 rows, 1,477 rows/s processed, 2,000 offsets still behind
-batch 2: 2,000 rows, 739 rows/s processed, 0 offsets still behind
+<div class="res reveal"><p class="cap">output · Spark 4.0.5 · local[4] + Kafka 4.3.2 · real run</p><pre class="plan">batch 0: 4,000 rows, 632 rows/s processed, 6,000 offsets still behind
+batch 1: 4,000 rows, 1,278 rows/s processed, 2,000 offsets still behind
+batch 2: 2,000 rows, 654 rows/s processed, 0 offsets still behind
 consumer groups in Kafka: [&#x27;billing&#x27;, &#x27;peek&#x27;, &#x27;read_committed&#x27;, &#x27;read_uncommitted&#x27;]</pre></div>
 
 <div class="prose reveal">
@@ -2567,35 +2732,35 @@ same records: True</pre></div>
 
 <figure class="diagram reveal">
 <svg viewBox="0 0 880 330" role="img" aria-label="Top row: Postgres, Debezium, Kafka, Spark Structured Streaming, then Delta bronze, silver and gold tables, then a dashboard. Below the Kafka box, a dead-letter topic for bad records. Below the Delta boxes, nightly OPTIMIZE and VACUUM jobs." font-family="JetBrains Mono, ui-monospace, monospace">
-  <defs><marker id="a15" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9AA0B4"/></marker><marker id="c15" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28B9FF"/></marker><marker id="b15" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5C78FF"/></marker><marker id="m15" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#FFB454"/></marker></defs>
+  <defs><marker id="a17" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9AA0B4"/></marker><marker id="c17" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28B9FF"/></marker><marker id="b17" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5C78FF"/></marker><marker id="m17" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#FFB454"/></marker></defs>
   <text x="440.0" y="26.0" font-size="11" fill="#E7E7EE" text-anchor="middle" letter-spacing="1.6">REFERENCE DESIGN: ORDERS FROM POSTGRES TO A LIVE DASHBOARD</text>
   <rect x="24.0" y="60.0" width="120.0" height="72.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
   <text x="84.0" y="82.0" font-size="13" fill="#E7E7EE" text-anchor="middle" font-weight="800">POSTGRES</text>
   <text x="84.0" y="104.0" font-size="11.5" fill="#C9CBD6" text-anchor="middle">source of truth</text>
-  <line x1="144.0" y1="96.0" x2="167.0" y2="96.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c15)"/>
+  <line x1="144.0" y1="96.0" x2="167.0" y2="96.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c17)"/>
   <rect x="167.0" y="60.0" width="120.0" height="72.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
   <text x="227.0" y="82.0" font-size="13" fill="#E7E7EE" text-anchor="middle" font-weight="800">DEBEZIUM</text>
   <text x="227.0" y="104.0" font-size="11.5" fill="#C9CBD6" text-anchor="middle">CDC</text>
-  <line x1="287.0" y1="96.0" x2="310.0" y2="96.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c15)"/>
+  <line x1="287.0" y1="96.0" x2="310.0" y2="96.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c17)"/>
   <rect x="310.0" y="60.0" width="120.0" height="72.0" rx="8" fill="#16324d" stroke="#28B9FF" stroke-width="1.4"/>
   <text x="370.0" y="82.0" font-size="13" fill="#E7E7EE" text-anchor="middle" font-weight="800">KAFKA</text>
   <text x="370.0" y="104.0" font-size="11.5" fill="#C9CBD6" text-anchor="middle">buffer, replay</text>
-  <line x1="430.0" y1="96.0" x2="453.0" y2="96.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c15)"/>
+  <line x1="430.0" y1="96.0" x2="453.0" y2="96.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c17)"/>
   <rect x="453.0" y="60.0" width="120.0" height="72.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
   <text x="513.0" y="82.0" font-size="13" fill="#E7E7EE" text-anchor="middle" font-weight="800">SPARK</text>
   <text x="513.0" y="104.0" font-size="11.5" fill="#C9CBD6" text-anchor="middle">streaming</text>
-  <line x1="573.0" y1="96.0" x2="596.0" y2="96.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c15)"/>
+  <line x1="573.0" y1="96.0" x2="596.0" y2="96.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c17)"/>
   <rect x="596.0" y="60.0" width="120.0" height="72.0" rx="8" fill="#16324d" stroke="#28B9FF" stroke-width="1.4"/>
   <text x="656.0" y="82.0" font-size="13" fill="#E7E7EE" text-anchor="middle" font-weight="800">DELTA</text>
   <text x="656.0" y="104.0" font-size="11.5" fill="#C9CBD6" text-anchor="middle">medallion</text>
-  <line x1="716.0" y1="96.0" x2="739.0" y2="96.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c15)"/>
+  <line x1="716.0" y1="96.0" x2="739.0" y2="96.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c17)"/>
   <rect x="739.0" y="60.0" width="120.0" height="72.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
   <text x="799.0" y="82.0" font-size="13" fill="#E7E7EE" text-anchor="middle" font-weight="800">BI</text>
   <text x="799.0" y="104.0" font-size="11.5" fill="#C9CBD6" text-anchor="middle">dashboard</text>
   <rect x="443.0" y="190.0" width="140.0" height="52.0" rx="8" fill="#3a2c12" stroke="#FFB454" stroke-width="1.4"/>
   <text x="513.0" y="212.0" font-size="12" fill="#E7E7EE" text-anchor="middle">dead-letter</text>
   <text x="513.0" y="230.0" font-size="12" fill="#E7E7EE" text-anchor="middle">topic</text>
-  <line x1="513.0" y1="132.0" x2="513.0" y2="190.0" stroke="#FFB454" stroke-width="1.5" marker-end="url(#m15)"/>
+  <line x1="513.0" y1="132.0" x2="513.0" y2="190.0" stroke="#FFB454" stroke-width="1.5" marker-end="url(#m17)"/>
   <rect x="586.0" y="190.0" width="140.0" height="52.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
   <text x="656.0" y="212.0" font-size="12" fill="#E7E7EE" text-anchor="middle">OPTIMIZE,</text>
   <text x="656.0" y="230.0" font-size="12" fill="#E7E7EE" text-anchor="middle">VACUUM nightly</text>
@@ -2732,7 +2897,7 @@ same records: True</pre></div>
 
 <footer class="reveal">
   <p style="margin-bottom:8px"><a href="../essentials.html">← Back to all articles</a></p>
-  <p style="color:#6b6b78;font-size:13px;margin-bottom:8px">15 generated diagrams · 34 code blocks, run on Spark 4.0.5, Kafka 4.3.2, Debezium 3.7.1 and PostgreSQL 16.2</p>
+  <p style="color:#6b6b78;font-size:13px;margin-bottom:8px">17 generated diagrams · 36 code blocks, run on Spark 4.0.5, Kafka 4.3.2, Debezium 3.7.1 and PostgreSQL 16.2</p>
   <p>© 2026 · Hao Tieu Kim · Built with GitHub Pages</p>
 </footer>
 
