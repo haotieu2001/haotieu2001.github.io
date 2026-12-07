@@ -172,7 +172,7 @@
   <h1>Spark, Kafka and Streaming for Data Engineers</h1>
   <p class="dek">The engine, the log and the stream, as interviews actually test them: how Spark runs a query and why it gets slow, how Kafka stores and delivers events, how a database change becomes a Kafka event, and how Structured Streaming turns all of it into tables, exactly once. Every snippet on this page ran for real, and every output is its real output.</p>
   <div class="herobar"></div>
-  <p class="byline">~45 min read · Dec 2026 · a drill book: run every snippet yourself · 22 sections, 15 diagrams, 26 code blocks, all run for real</p>
+  <p class="byline">~45 min read · Dec 2026 · a drill book: run every snippet yourself · 23 sections, 15 diagrams, 30 code blocks, all run for real</p>
 </header>
 
 <div class="wrap">
@@ -180,7 +180,7 @@
 <div class="prose reveal">
 <p class="lead">The interviewer shares a screenshot of the Spark UI: a job that used to take 4 minutes now takes 40, and nobody changed the code. One stage has 200 tasks; 199 finished in seconds and one ran for half an hour. <em>"What is going on, and what would you do?"</em> This is the most common way Spark is tested above junior level, and it cannot be answered from a list of definitions. You have to know what a stage is, why a shuffle creates one, why a single key can make one task do most of the work, and which of four fixes to try first.</p>
 <p>Kafka and streaming are tested the same way, through mechanisms rather than vocabulary. <em>"Your consumer crashed after writing to the database but before committing the offset. What happens?"</em> <em>"An event arrives two hours late. Where does it go?"</em> <em>"Design the pipeline that keeps the lakehouse in sync with the production Postgres."</em> Each answer is a short chain of cause and effect, and this page builds those chains with real runs instead of claims.</p>
-<p>The page follows one pipeline from end to end. The Spark engine first (§02-§09), because streaming runs on it; then Kafka and change data capture (§10-§13); then Structured Streaming (§14-§19); then the design round, the pitfalls and a cheat sheet (§20-§22). Everything ran on a laptop: Spark in <code>local[4]</code> mode, a single-broker Kafka, Debezium on Kafka Connect, and Postgres with logical replication turned on. Absolute numbers are small, but every ratio and every behaviour is the real thing. For the PySpark API itself (windows, joins, explode) written in a live round, see the PySpark section of <a href="../python-coding-interview/">Python Coding Interviews</a>; for the WAL inside Postgres, <a href="../postgres-internals/">Postgres Internals</a>.</p>
+<p>The page follows one pipeline from end to end. The Spark engine first (§02-§10), because streaming runs on it; then Kafka and change data capture (§11-§14); then Structured Streaming (§15-§20); then the design round, the pitfalls and a cheat sheet (§21-§23). Everything ran on a laptop: Spark in <code>local[4]</code> mode, a single-broker Kafka, Debezium on Kafka Connect, and Postgres with logical replication turned on. Absolute numbers are small, but every ratio and every behaviour is the real thing. For the PySpark API itself (windows, joins, explode) written in a live round, see the PySpark section of <a href="../python-coding-interview/">Python Coding Interviews</a>; for the WAL inside Postgres, <a href="../postgres-internals/">Postgres Internals</a>.</p>
 </div>
 
 <figure class="diagram reveal">
@@ -191,27 +191,27 @@
   <text x="113.0" y="84.0" font-size="13" fill="#E7E7EE" text-anchor="middle" font-weight="800">POSTGRES</text>
   <text x="113.0" y="106.0" font-size="12.5" fill="#C9CBD6" text-anchor="middle">the app&#x27;s database</text>
   <text x="113.0" y="126.0" font-size="12.5" fill="#C9CBD6" text-anchor="middle">WAL = change log</text>
-  <text x="113.0" y="184.0" font-size="12.5" fill="#5AC8FF" text-anchor="middle" font-weight="700">§13</text>
+  <text x="113.0" y="184.0" font-size="12.5" fill="#5AC8FF" text-anchor="middle" font-weight="700">§14</text>
   <line x1="202.0" y1="110.0" x2="238.0" y2="110.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c1)"/>
   <rect x="238.0" y="62.0" width="178.0" height="96.0" rx="8" fill="#16324d" stroke="#28B9FF" stroke-width="1.4"/>
   <text x="327.0" y="84.0" font-size="13" fill="#E7E7EE" text-anchor="middle" font-weight="800">KAFKA</text>
   <text x="327.0" y="106.0" font-size="12.5" fill="#C9CBD6" text-anchor="middle">topics, partitions</text>
   <text x="327.0" y="126.0" font-size="12.5" fill="#C9CBD6" text-anchor="middle">offsets, groups</text>
-  <text x="327.0" y="184.0" font-size="12.5" fill="#5AC8FF" text-anchor="middle" font-weight="700">§10-§12</text>
+  <text x="327.0" y="184.0" font-size="12.5" fill="#5AC8FF" text-anchor="middle" font-weight="700">§11-§13</text>
   <line x1="416.0" y1="110.0" x2="452.0" y2="110.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c1)"/>
   <rect x="452.0" y="62.0" width="178.0" height="96.0" rx="8" fill="#16324d" stroke="#28B9FF" stroke-width="1.4"/>
   <text x="541.0" y="84.0" font-size="13" fill="#E7E7EE" text-anchor="middle" font-weight="800">STREAMING</text>
   <text x="541.0" y="106.0" font-size="12.5" fill="#C9CBD6" text-anchor="middle">micro-batches</text>
   <text x="541.0" y="126.0" font-size="12.5" fill="#C9CBD6" text-anchor="middle">state, watermarks</text>
-  <text x="541.0" y="184.0" font-size="12.5" fill="#5AC8FF" text-anchor="middle" font-weight="700">§14-§19</text>
+  <text x="541.0" y="184.0" font-size="12.5" fill="#5AC8FF" text-anchor="middle" font-weight="700">§15-§20</text>
   <line x1="630.0" y1="110.0" x2="666.0" y2="110.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c1)"/>
   <rect x="666.0" y="62.0" width="178.0" height="96.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
   <text x="755.0" y="84.0" font-size="13" fill="#E7E7EE" text-anchor="middle" font-weight="800">DELTA</text>
   <text x="755.0" y="106.0" font-size="12.5" fill="#C9CBD6" text-anchor="middle">Parquet + a log</text>
   <text x="755.0" y="126.0" font-size="12.5" fill="#C9CBD6" text-anchor="middle">MERGE, OPTIMIZE</text>
-  <text x="755.0" y="184.0" font-size="12.5" fill="#5AC8FF" text-anchor="middle" font-weight="700">§08, §18</text>
+  <text x="755.0" y="184.0" font-size="12.5" fill="#5AC8FF" text-anchor="middle" font-weight="700">§08, §19</text>
   <rect x="238.0" y="214.0" width="392.0" height="62.0" rx="8" fill="#1e2550" stroke="#5C78FF" stroke-width="1.4"/>
-  <text x="434.0" y="238.0" font-size="13" fill="#E7E7EE" text-anchor="middle" font-weight="800">THE SPARK ENGINE  ·  §02-§09</text>
+  <text x="434.0" y="238.0" font-size="13" fill="#E7E7EE" text-anchor="middle" font-weight="800">THE SPARK ENGINE  ·  §02-§10</text>
   <text x="434.0" y="260.0" font-size="12.5" fill="#C9CBD6" text-anchor="middle">stages, shuffles, joins, skew, memory</text>
   <line x1="434.0" y1="200.0" x2="434.0" y2="214.0" stroke="#5C78FF" stroke-width="1.5" stroke-dasharray="4 3"/>
 </svg>
@@ -232,23 +232,24 @@
   <a href="#s06"><svg class="ico"><use href="#i-heap"/></svg>06 · Data skew</a>
   <a href="#s07"><svg class="ico"><use href="#i-memory"/></svg>07 · Memory, spill and caching</a>
   <a href="#s08"><svg class="ico"><use href="#i-layers"/></svg>08 · File layout and Delta</a>
-  <a href="#s09"><svg class="ico"><use href="#i-gauge"/></svg>09 · The tuning playbook</a>
+  <a href="#s09"><svg class="ico"><use href="#i-window"/></svg>09 · UDFs and window functions</a>
+  <a href="#s10"><svg class="ico"><use href="#i-gauge"/></svg>10 · The tuning playbook</a>
   <span class="grp">KAFKA AND CDC</span>
-  <a href="#s10"><svg class="ico"><use href="#i-array"/></svg>10 · Kafka's model: the partitioned log</a>
-  <a href="#s11"><svg class="ico"><use href="#i-flow"/></svg>11 · Producers and consumers</a>
-  <a href="#s12"><svg class="ico"><use href="#i-check"/></svg>12 · Delivery guarantees and retention</a>
-  <a href="#s13"><svg class="ico"><use href="#i-db"/></svg>13 · CDC: from the WAL to Kafka</a>
+  <a href="#s11"><svg class="ico"><use href="#i-array"/></svg>11 · Kafka's model: the partitioned log</a>
+  <a href="#s12"><svg class="ico"><use href="#i-flow"/></svg>12 · Producers and consumers</a>
+  <a href="#s13"><svg class="ico"><use href="#i-check"/></svg>13 · Delivery guarantees and retention</a>
+  <a href="#s14"><svg class="ico"><use href="#i-db"/></svg>14 · CDC: from the WAL to Kafka</a>
   <span class="grp">STRUCTURED STREAMING</span>
-  <a href="#s14"><svg class="ico"><use href="#i-recur"/></svg>14 · The micro-batch model</a>
-  <a href="#s15"><svg class="ico"><use href="#i-clock"/></svg>15 · Event time and watermarks</a>
-  <a href="#s16"><svg class="ico"><use href="#i-stack"/></svg>16 · State</a>
-  <a href="#s17"><svg class="ico"><use href="#i-graph"/></svg>17 · Streaming joins</a>
-  <a href="#s18"><svg class="ico"><use href="#i-sort"/></svg>18 · Exactly-once into Delta</a>
-  <a href="#s19"><svg class="ico"><use href="#i-hash"/></svg>19 · Running a stream in production</a>
+  <a href="#s15"><svg class="ico"><use href="#i-recur"/></svg>15 · The micro-batch model</a>
+  <a href="#s16"><svg class="ico"><use href="#i-clock"/></svg>16 · Event time and watermarks</a>
+  <a href="#s17"><svg class="ico"><use href="#i-stack"/></svg>17 · State</a>
+  <a href="#s18"><svg class="ico"><use href="#i-graph"/></svg>18 · Streaming joins</a>
+  <a href="#s19"><svg class="ico"><use href="#i-sort"/></svg>19 · Exactly-once into Delta</a>
+  <a href="#s20"><svg class="ico"><use href="#i-hash"/></svg>20 · Running a stream in production</a>
   <span class="grp">THE DAY ITSELF</span>
-  <a href="#s20"><svg class="ico"><use href="#i-map"/></svg>20 · The design round</a>
-  <a href="#s21"><svg class="ico"><use href="#i-warn"/></svg>21 · Pitfalls</a>
-  <a href="#s22"><svg class="ico"><use href="#i-list"/></svg>22 · Cheat sheet</a>
+  <a href="#s21"><svg class="ico"><use href="#i-map"/></svg>21 · The design round</a>
+  <a href="#s22"><svg class="ico"><use href="#i-warn"/></svg>22 · Pitfalls</a>
+  <a href="#s23"><svg class="ico"><use href="#i-list"/></svg>23 · Cheat sheet</a>
 </div>
 
 <!-- ============================================================ 01 -->
@@ -266,10 +267,10 @@
 <thead><tr><th>Level</th><th>Typical question</th><th>What a strong answer shows</th><th>Here</th></tr></thead>
 <tbody>
 <tr><td>Junior / mid</td><td>"What is a shuffle? Why is it expensive? Narrow vs wide?"</td><td>The mechanism: data written to disk and pulled over the network, a new stage</td><td>§02-§04</td></tr>
-<tr><td>Mid / senior</td><td>"This job got 10× slower. Here is the Spark UI."</td><td>A diagnosis order: stage, then task skew, then spill, then plan</td><td>§03, §06, §09</td></tr>
+<tr><td>Mid / senior</td><td>"This job got 10× slower. Here is the Spark UI."</td><td>A diagnosis order: stage, then task skew, then spill, then plan</td><td>§03, §06, §10</td></tr>
 <tr><td>Senior</td><td>"Size the cluster for a 500 GB join. Cache or recompute?"</td><td>Arithmetic with partitions, cores and memory; trade-offs stated</td><td>§05, §07</td></tr>
-<tr><td>Any, in design</td><td>"Sync Postgres to the lake in near real time."</td><td>CDC, Kafka keys and ordering, watermarks, idempotent MERGE</td><td>§13, §18, §20</td></tr>
-<tr><td>Any</td><td>"How do you get exactly-once?"</td><td>At-least-once delivery plus a write that absorbs replays</td><td>§12, §18</td></tr>
+<tr><td>Any, in design</td><td>"Sync Postgres to the lake in near real time."</td><td>CDC, Kafka keys and ordering, watermarks, idempotent MERGE</td><td>§14, §19, §21</td></tr>
+<tr><td>Any</td><td>"How do you get exactly-once?"</td><td>At-least-once delivery plus a write that absorbs replays</td><td>§13, §19</td></tr>
 </tbody>
 </table>
 </div>
@@ -277,7 +278,7 @@
 <div class="def reveal">
 <p class="t">Ask the recruiter before the day</p>
 <p style="margin:0">Is there a Spark or "big data" round, and is it coding, concepts or a Spark UI walkthrough? Which streaming stack does the team run (Spark, Flink, Kafka Streams, Kinesis)? Is the system design round batch, streaming or both?</p>
-<p class="ex">If the team runs Flink, read §20's comparison twice: <b>"why not Spark?"</b> is then a likely question, and picking the wrong engine for a low-latency prompt is a reported rejection reason.</p>
+<p class="ex">If the team runs Flink, read §21's comparison twice: <b>"why not Spark?"</b> is then a likely question, and picking the wrong engine for a low-latency prompt is a reported rejection reason.</p>
 </div>
 
 <div class="cx reveal"><span>mechanisms, <b>not definitions</b></span><span>diagnosis order matters</span><span>Kafka lives <b>inside design</b></span></div>
@@ -317,8 +318,8 @@
 <span class="ln">23</span>  <span class="k">for</span> job <span class="k">in</span> sorted(st.getJobIdsForGroup(<span class="g">"demo"</span>)):
 <span class="ln">24</span>      <span class="k">for</span> sid <span class="k">in</span> sorted(st.getJobInfo(job).stageIds):
 <span class="ln">25</span>          print(<span class="g">f"job </span>{job}<span class="g"> · stage </span>{sid}<span class="g">: </span>{st.getStageInfo(sid).numTasks}<span class="g"> tasks"</span>)</code></pre>
-<div class="res reveal"><p class="cap">output · Spark 4.0.5 · local[4] · real run</p><pre class="plan">3 transformations took 0.17s and ran 0 jobs
-count() = 10,000 took 2.51s
+<div class="res reveal"><p class="cap">output · Spark 4.0.5 · local[4] · real run</p><pre class="plan">3 transformations took 0.16s and ran 0 jobs
+count() = 10,000 took 2.61s
 job 0 · stage 0: 4 tasks
 job 0 · stage 1: 200 tasks
 job 0 · stage 2: 1 tasks</pre></div>
@@ -857,8 +858,8 @@ AQE      tasks=  9  median=  160,245  max=  613,600</pre></div>
 <span class="ln">22</span>  
 <span class="ln">23</span>  vip.unpersist()</code></pre>
 <div class="res reveal"><p class="cap">output · Spark 4.0.5 · local[4] · real run</p><pre class="plan">after cache():  Disk Memory Deserialized 1x Replicated, 0.0 MB in memory
-count #1: 400,000 rows in 1.89s, 9.0 MB cached
-count #2: 400,000 rows in 0.16s, 9.0 MB cached</pre></div>
+count #1: 400,000 rows in 2.15s, 9.0 MB cached
+count #2: 400,000 rows in 0.19s, 9.0 MB cached</pre></div>
 
 <div class="prose reveal">
 <p><code>cache()</code> is lazy like everything else: right after the call, nothing is stored. The first action computes the join and fills the cache as a side effect; the second action reads the cached copy and took a fraction of the time. For DataFrames, <code>cache()</code> means <code>MEMORY_AND_DISK</code>, which is what <code>Disk Memory Deserialized</code> spells out: partitions that do not fit in memory go to local disk rather than being recomputed.</p>
@@ -877,7 +878,7 @@ count #2: 400,000 rows in 0.16s, 9.0 MB cached</pre></div>
 
 <div class="def reveal">
 <p class="t">They will ask: "cache() or checkpoint()?"</p>
-<p style="margin:0"><code>cache()</code> keeps the data but also keeps the lineage, so a lost executor recomputes from the source. <code>checkpoint()</code> writes the data to reliable storage and cuts the lineage, useful for very long plans (iterative algorithms) where the plan itself becomes the bottleneck. (Not to be confused with a streaming checkpoint, §14.)</p>
+<p style="margin:0"><code>cache()</code> keeps the data but also keeps the lineage, so a lost executor recomputes from the source. <code>checkpoint()</code> writes the data to reliable storage and cuts the lineage, useful for very long plans (iterative algorithms) where the plan itself becomes the bottleneck. (Not to be confused with a streaming checkpoint, §15.)</p>
 </div>
 
 <div class="cx reveal"><span>spill = slow, OOM = dead</span><span>exit 137 <b>= overhead</b></span><span>~5 cores per executor</span><span class="w">cache() <b>is lazy too</b></span></div>
@@ -1011,8 +1012,132 @@ time travel: version 2 had 3,000 rows; now 10,000</pre></div>
 <div class="cx reveal"><span>column · partition · statistics</span><span>stats need <b>clustered data</b></span><span>Delta = Parquet + a log</span><span class="w">VACUUM <b>ends time travel</b></span></div>
 
 <!-- ============================================================ 09 -->
+<p class="promptline">~/spark-streaming <b>❯</b> the engine · the code that runs outside the engine, and the code that sorts everything</p>
+<h2 id="s09" class="reveal"><span class="hico"><svg class="ico"><use href="#i-window"/></svg></span><span class="n">09.</span><span>UDFs and window functions</span></h2>
+<p class="sectionsub reveal">Why a Python UDF is slow, which kind to write when you must, and what a window costs</p>
+
+<div class="prose reveal">
+<p>Built-in functions (<code>F.when</code>, <code>F.regexp_extract</code>, <code>F.date_trunc</code> and several hundred more) run inside the JVM, are visible to the optimizer, and are compiled into the stage's generated code. A Python <b>UDF</b> is a black box: Spark ships rows out of the JVM to a Python worker process, runs your function, and ships the results back. A <b>plain UDF</b> does that row by row with pickling; a <b>pandas UDF</b> sends Arrow batches, so your function runs once per batch on a pandas Series, with vectorized code. The same arithmetic three ways, 5 million rows, best of three:</p>
+</div>
+
+<pre class="reveal"><code><span class="ln"> 1</span>  <span class="k">import</span> time
+<span class="ln"> 2</span>  <span class="k">import</span> pandas <span class="k">as</span> pd
+<span class="ln"> 3</span>  <span class="k">from</span> pyspark.sql <span class="k">import</span> functions <span class="k">as</span> F
+<span class="ln"> 4</span>  
+<span class="ln"> 5</span>  df = spark.range(5_000_000).withColumn(<span class="g">"amount"</span>, (F.col(<span class="g">"id"</span>) % 10_000) / 100)
+<span class="ln"> 6</span>  
+<span class="ln"> 7</span>  @F.udf(<span class="g">"double"</span>)                                  <span class="c"># plain UDF: one row at a time</span>
+<span class="ln"> 8</span>  <span class="k">def</span> gross_plain(x):
+<span class="ln"> 9</span>      <span class="k">return</span> x * 1.19
+<span class="ln">10</span>  
+<span class="ln">11</span>  @F.pandas_udf(<span class="g">"double"</span>)                           <span class="c"># pandas UDF: Arrow batches</span>
+<span class="ln">12</span>  <span class="k">def</span> gross_pandas(s: pd.Series) -&gt; pd.Series:
+<span class="ln">13</span>      <span class="k">return</span> s * 1.19
+<span class="ln">14</span>  
+<span class="ln">15</span>  <span class="k">def</span> run(label, col):
+<span class="ln">16</span>      times = []
+<span class="ln">17</span>      <span class="k">for</span> _ <span class="k">in</span> range(3):                    <span class="c"># a new query each time: no reused shuffle</span>
+<span class="ln">18</span>          q = df.select(col.alias(<span class="g">"gross"</span>)).agg(F.sum(<span class="g">"gross"</span>))
+<span class="ln">19</span>          t = time.time()
+<span class="ln">20</span>          q.collect()
+<span class="ln">21</span>          times.append(time.time() - t)
+<span class="ln">22</span>      plan = q._jdf.queryExecution().executedPlan().toString()
+<span class="ln">23</span>      ops = [o <span class="k">for</span> o <span class="k">in</span> (<span class="g">"BatchEvalPython"</span>, <span class="g">"ArrowEvalPython"</span>) <span class="k">if</span> o <span class="k">in</span> plan]
+<span class="ln">24</span>      print(<span class="g">f"</span>{label:<span class="g">12</span>}<span class="g"> </span>{min(times):<span class="g">6.2f</span>}<span class="g">s   python operator: </span>{ops <span class="k">or</span> <span class="g">'none'</span>}<span class="g">"</span>)
+<span class="ln">25</span>  
+<span class="ln">26</span>  run(<span class="g">"built-in"</span>, F.col(<span class="g">"amount"</span>) * 1.19)
+<span class="ln">27</span>  run(<span class="g">"pandas UDF"</span>, gross_pandas(<span class="g">"amount"</span>))
+<span class="ln">28</span>  run(<span class="g">"plain UDF"</span>, gross_plain(<span class="g">"amount"</span>))</code></pre>
+<div class="res reveal"><p class="cap">output · Spark 4.0.5 · local[4] · real run</p><pre class="plan">built-in       0.14s   python operator: none
+pandas UDF     0.59s   python operator: [&#x27;ArrowEvalPython&#x27;]
+plain UDF      1.63s   python operator: [&#x27;BatchEvalPython&#x27;]</pre></div>
+
+<div class="prose reveal">
+<p>The plain UDF was about 1.63 s against 0.14 s for the built-in expression, and the pandas UDF sat in between. The plan shows which one you have: <code>BatchEvalPython</code> is a plain UDF, <code>ArrowEvalPython</code> a pandas UDF (§03). Python UDFs also hide the column from the optimizer, so a filter on a UDF result cannot be pushed into the scan, and the Python workers use memory outside the JVM heap, which is the <code>memoryOverhead</code> trap of §07.</p>
+</div>
+
+<div class="tablewrap reveal">
+<table>
+<thead><tr><th>Order of preference</th><th>Why</th><th>Typical use</th></tr></thead>
+<tbody>
+<tr><td>1 · built-in functions, Spark SQL expressions</td><td>JVM, optimized, code-generated</td><td>almost everything: conditions, strings, dates, arrays, JSON</td></tr>
+<tr><td>2 · pandas UDF (<code>@pandas_udf</code>)</td><td>Arrow batches, vectorized</td><td>a numpy or pandas operation, a model's <code>predict</code> per batch</td></tr>
+<tr><td>3 · plain UDF (<code>@udf</code>)</td><td>row by row, pickled</td><td>a Python library with no vectorized form, small data</td></tr>
+<tr><td>4 · Scala/Java UDF</td><td>stays in the JVM, still opaque to the optimizer</td><td>a hot path a team already maintains in Scala</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3 class="reveal">Window functions: a shuffle and a sort</h3>
+<div class="prose reveal">
+<p>A window function computes a value per row from a group of related rows (rank within a customer, previous order, running total) without collapsing them like <code>groupBy</code> does. To do that, Spark needs every row of a partition key in one task, in order, so <code>Window.partitionBy(...).orderBy(...)</code> adds a shuffle by the partition key <b>and a sort of every row</b>. The classic "latest order per customer", once with <code>row_number</code> and once as an aggregation:</p>
+</div>
+
+<pre class="reveal"><code><span class="ln"> 1</span>  <span class="k">import</span> time
+<span class="ln"> 2</span>  <span class="k">from</span> pyspark.sql <span class="k">import</span> Window, functions <span class="k">as</span> F
+<span class="ln"> 3</span>  
+<span class="ln"> 4</span>  orders = spark.read.parquet(<span class="g">"orders"</span>)             <span class="c"># 4M rows, 50k customers</span>
+<span class="ln"> 5</span>  newest_first = [F.col(<span class="g">"order_date"</span>).desc(), F.col(<span class="g">"order_id"</span>).desc()]
+<span class="ln"> 6</span>  by_customer = Window.partitionBy(<span class="g">"customer_id"</span>).orderBy(*newest_first)
+<span class="ln"> 7</span>  
+<span class="ln"> 8</span>  ranked = (orders.withColumn(<span class="g">"rn"</span>, F.row_number().over(by_customer))
+<span class="ln"> 9</span>                  .withColumn(<span class="g">"prev_amount"</span>,     <span class="c"># newest first: next row = older</span>
+<span class="ln">10</span>                              F.lead(<span class="g">"amount"</span>).over(by_customer)))
+<span class="ln">11</span>  plan = ranked._jdf.queryExecution().executedPlan().toString()
+<span class="ln">12</span>  <span class="k">for</span> line <span class="k">in</span> plan.splitlines():                   <span class="c"># the operators a window adds</span>
+<span class="ln">13</span>      <span class="k">if</span> any(op <span class="k">in</span> line <span class="k">for</span> op <span class="k">in</span> (<span class="g">"Window ["</span>, <span class="g">"Sort ["</span>, <span class="g">"Exchange hash"</span>)):
+<span class="ln">14</span>          print(line.strip()[:70] + <span class="g">" ..."</span>)
+<span class="ln">15</span>  
+<span class="ln">16</span>  latest_window = ranked.filter(<span class="g">"rn = 1"</span>).drop(<span class="g">"rn"</span>, <span class="g">"prev_amount"</span>)
+<span class="ln">17</span>  latest_groupby = (orders.groupBy(<span class="g">"customer_id"</span>)   <span class="c"># same answer, no sort of all rows</span>
+<span class="ln">18</span>                    .agg(F.max_by(F.struct(<span class="g">"*"</span>), F.struct(<span class="g">"order_date"</span>, <span class="g">"order_id"</span>))
+<span class="ln">19</span>                          .alias(<span class="g">"o"</span>))
+<span class="ln">20</span>                    .select(<span class="g">"o.*"</span>))
+<span class="ln">21</span>  
+<span class="ln">22</span>  <span class="k">def</span> best_of_3(df):
+<span class="ln">23</span>      times = []
+<span class="ln">24</span>      <span class="k">for</span> _ <span class="k">in</span> range(3):
+<span class="ln">25</span>          t = time.time()
+<span class="ln">26</span>          df.write.format(<span class="g">"noop"</span>).mode(<span class="g">"overwrite"</span>).save()
+<span class="ln">27</span>          times.append(time.time() - t)
+<span class="ln">28</span>      <span class="k">return</span> min(times)
+<span class="ln">29</span>  
+<span class="ln">30</span>  print(<span class="g">f"latest per customer, row_number = 1:  </span>{best_of_3(latest_window):<span class="g">.2f</span>}<span class="g">s"</span>)
+<span class="ln">31</span>  print(<span class="g">f"latest per customer, max_by:          </span>{best_of_3(latest_groupby):<span class="g">.2f</span>}<span class="g">s"</span>)
+<span class="ln">32</span>  print(<span class="g">"same rows:"</span>, latest_window.exceptAll(latest_groupby).count() == 0)</code></pre>
+<div class="res reveal"><p class="cap">output · Spark 4.0.5 · local[4] · real run</p><pre class="plan">+- Window [row_number() windowspecdefinition(customer_id#1L, order_dat ...
++- Sort [customer_id#1L ASC NULLS FIRST, order_date#4 DESC NULLS LAST, ...
++- Exchange hashpartitioning(customer_id#1L, 200), ENSURE_REQUIREMENTS ...
+latest per customer, row_number = 1:  1.30s
+latest per customer, max_by:          0.98s
+same rows: True</pre></div>
+
+<div class="prose reveal">
+<p>Read bottom-up, the plan is an <code>Exchange</code> by <code>customer_id</code>, a <code>Sort</code> of all 4 million rows by customer and date, then the <code>Window</code> operator. For a top-1 per key, <code>max_by</code> inside a <code>groupBy</code> gives the same rows without sorting anything: each task keeps one running maximum per customer, and the partial aggregation shrinks the data before the shuffle. Keep windows for what needs them: top-N with N &gt; 1, <code>lag</code>/<code>lead</code>, running totals and ranks.</p>
+</div>
+
+<div class="tablewrap reveal">
+<table>
+<thead><tr><th>Window spec</th><th>Cost and trap</th></tr></thead>
+<tbody>
+<tr><td><code>partitionBy(k).orderBy(t)</code></td><td>shuffle by <code>k</code> + sort; one huge <code>k</code> is one huge task, and AQE does not split skew in windows (§06)</td></tr>
+<tr><td><code>orderBy(t)</code> with no <code>partitionBy</code></td><td>all rows move to <b>one</b> partition: Spark warns "No Partition Defined for Window operation"</td></tr>
+<tr><td>default frame with <code>orderBy</code></td><td>RANGE from the start to the current row, so ties share a running total; use <code>rowsBetween(Window.unboundedPreceding, Window.currentRow)</code> for row by row</td></tr>
+<tr><td>several windows with the same spec</td><td>one shuffle and sort, shared; different specs mean one sort each</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="def reveal">
+<p class="t">They will ask: "A colleague wrote a Python UDF to parse dates and the job got 10× slower. Why?"</p>
+<p style="margin:0">Every row now leaves the JVM, is pickled to a Python worker and back, and the optimizer cannot see through the function, so filters on its result are no longer pushed down. <code>F.to_timestamp(col, fmt)</code> does the same in the JVM. If no built-in exists, a pandas UDF processes Arrow batches and beats the row-by-row version, as the run above shows.</p>
+</div>
+
+<div class="cx reveal"><span>built-in › pandas UDF › plain UDF</span><span>BatchEvalPython <b>= row by row</b></span><span>window = shuffle + sort</span><span class="w">no partitionBy <b>= one task</b></span></div>
+
+<!-- ============================================================ 10 -->
 <p class="promptline">~/spark-streaming <b>❯</b> the engine · the whole section on one page</p>
-<h2 id="s09" class="reveal"><span class="hico"><svg class="ico"><use href="#i-gauge"/></svg></span><span class="n">09.</span><span>The tuning playbook</span></h2>
+<h2 id="s10" class="reveal"><span class="hico"><svg class="ico"><use href="#i-gauge"/></svg></span><span class="n">10.</span><span>The tuning playbook</span></h2>
 <p class="sectionsub reveal">Symptom, cause, fix, and one measured before and after</p>
 
 <div class="tablewrap reveal">
@@ -1026,7 +1151,7 @@ time travel: version 2 had 3,000 rows; now 10,000</pre></div>
 <tr><td>scan reads the whole table</td><td>no pushdown: filter on a cast, UDF or unclustered column</td><td>filter on raw columns, partition or cluster (§08)</td></tr>
 <tr><td>high GC time, executors lost</td><td>memory pressure, too many cores per executor</td><td>~5 cores per executor, more overhead (§07)</td></tr>
 <tr><td>a stage recomputed several times</td><td>same DataFrame used by several actions</td><td>cache it, then unpersist (§07)</td></tr>
-<tr><td>slow Python UDF stage</td><td>row-by-row Python</td><td>built-in functions, else a pandas UDF</td></tr>
+<tr><td>slow Python UDF stage</td><td>row-by-row Python</td><td>built-in functions, else a pandas UDF (§09)</td></tr>
 </tbody>
 </table>
 </div>
@@ -1060,30 +1185,30 @@ time travel: version 2 had 3,000 rows; now 10,000</pre></div>
 <span class="ln">23</span>  
 <span class="ln">24</span>  spark.conf.set(<span class="g">"spark.sql.autoBroadcastJoinThreshold"</span>, 10 * 1024 * 1024)
 <span class="ln">25</span>  best_of_3(<span class="g">"+ broadcast the 50k-row dimension"</span>)</code></pre>
-<div class="res reveal"><p class="cap">output · Spark 4.0.5 · local[4] · real run</p><pre class="plan">before: sort-merge join, skewed, 200 partitions  1.37s
-+ AQE (coalesce + skew split)                   0.77s
-+ broadcast the 50k-row dimension               0.25s</pre></div>
+<div class="res reveal"><p class="cap">output · Spark 4.0.5 · local[4] · real run</p><pre class="plan">before: sort-merge join, skewed, 200 partitions  1.41s
++ AQE (coalesce + skew split)                   0.70s
++ broadcast the 50k-row dimension               0.19s</pre></div>
 
 <div class="prose reveal">
-<p>From 1.37 s to 0.25 s, on 4 local cores. AQE alone took out the empty partitions and split the hot key; broadcasting the dimension removed the shuffle of the big side entirely, which also made the skew irrelevant. On a real cluster the absolute numbers are minutes instead of seconds, and the order of the fixes is the same: <b>measure, change one thing, measure again</b>.</p>
+<p>From 1.41 s to 0.19 s, on 4 local cores. AQE alone took out the empty partitions and split the hot key; broadcasting the dimension removed the shuffle of the big side entirely, which also made the skew irrelevant. On a real cluster the absolute numbers are minutes instead of seconds, and the order of the fixes is the same: <b>measure, change one thing, measure again</b>.</p>
 </div>
 
 <div class="cx reveal"><span>slowest stage first</span><span>one change at a time</span><span>broadcast beats tuning the shuffle</span></div>
 
-<!-- ============================================================ 10 -->
+<!-- ============================================================ 11 -->
 <p class="promptline">~/spark-streaming <b>❯</b> kafka · one idea, a log split into partitions</p>
-<h2 id="s10" class="reveal"><span class="hico"><svg class="ico"><use href="#i-array"/></svg></span><span class="n">10.</span><span>Kafka's model: the partitioned log</span></h2>
+<h2 id="s11" class="reveal"><span class="hico"><svg class="ico"><use href="#i-array"/></svg></span><span class="n">11.</span><span>Kafka's model: the partitioned log</span></h2>
 <p class="sectionsub reveal">Topics, partitions, offsets, keys and ordering, replication: the five words every Kafka answer is built from</p>
 
 <div class="prose reveal">
-<p>Kafka is a distributed, append-only log. Producers append records to a <b>topic</b>; the topic is split into <b>partitions</b>, and each partition is an ordered log stored on disk where every record gets the next <b>offset</b> (0, 1, 2, …). Consumers read by offset and keep track of where they are; reading does not delete anything, so many independent consumers can read the same data, and a consumer can rewind and re-read. Records are deleted only by <b>retention</b> (§12). That single design explains most interview answers: Kafka is a buffer you can replay, not a queue that forgets.</p>
+<p>Kafka is a distributed, append-only log. Producers append records to a <b>topic</b>; the topic is split into <b>partitions</b>, and each partition is an ordered log stored on disk where every record gets the next <b>offset</b> (0, 1, 2, …). Consumers read by offset and keep track of where they are; reading does not delete anything, so many independent consumers can read the same data, and a consumer can rewind and re-read. Records are deleted only by <b>retention</b> (§13). That single design explains most interview answers: Kafka is a buffer you can replay, not a queue that forgets.</p>
 </div>
 
 <pre class="reveal"><code><span class="ln">1</span>  <span class="k">kafka-topics.sh</span> --bootstrap-server localhost:9092 --create --topic orders \
 <span class="ln">2</span>    --partitions 3 --replication-factor 1
 <span class="ln">3</span>  <span class="k">kafka-topics.sh</span> --bootstrap-server localhost:9092 --describe --topic orders</code></pre>
 <div class="res reveal"><p class="cap">output · Kafka 4.3.2 · real run</p><pre class="plan">Created topic orders.
-Topic: orders	TopicId: NXh46AzmQB-Rj2PIQJROfw	PartitionCount: 3	ReplicationFactor: 1	Configs: min.insync.replicas=1,segment.bytes=1073741824
+Topic: orders	TopicId: VUi-Emk-To6v4a2ZBllZDA	PartitionCount: 3	ReplicationFactor: 1	Configs: min.insync.replicas=1,segment.bytes=1073741824
 	Topic: orders	Partition: 0	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
 	Topic: orders	Partition: 1	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
 	Topic: orders	Partition: 2	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: </pre></div>
@@ -1175,9 +1300,9 @@ cy   -&gt; p2@1, p2@3</pre></div>
 
 <div class="cx reveal"><span>topic → partitions → offsets</span><span>same key → <b>same partition</b></span><span>order only <b>within</b> a partition</span><span class="w">adding partitions <b>remaps keys</b></span></div>
 
-<!-- ============================================================ 11 -->
+<!-- ============================================================ 12 -->
 <p class="promptline">~/spark-streaming <b>❯</b> kafka · writing and reading without losing anything</p>
-<h2 id="s11" class="reveal"><span class="hico"><svg class="ico"><use href="#i-flow"/></svg></span><span class="n">11.</span><span>Producers and consumers</span></h2>
+<h2 id="s12" class="reveal"><span class="hico"><svg class="ico"><use href="#i-flow"/></svg></span><span class="n">12.</span><span>Producers and consumers</span></h2>
 <p class="sectionsub reveal">acks and idempotence on the way in; consumer groups, rebalances, offsets and lag on the way out</p>
 
 <h3 class="reveal">Producers: durability is three settings together</h3>
@@ -1272,14 +1397,14 @@ orders  2          4               8               4</pre></div>
 
 <div class="def reveal">
 <p class="t">They will ask: "Auto-commit or manual commit?"</p>
-<p style="margin:0">Auto-commit (the default, every 5 seconds) commits whatever was polled, whether or not it was processed, so a crash can skip records that were polled but not handled. Committing manually after the processing is done gives at-least-once (§12). Commit in batches rather than per record in real code; per-record synchronous commits, as in the demo, are slow.</p>
+<p style="margin:0">Auto-commit (the default, every 5 seconds) commits whatever was polled, whether or not it was processed, so a crash can skip records that were polled but not handled. Committing manually after the processing is done gives at-least-once (§13). Commit in batches rather than per record in real code; per-record synchronous commits, as in the demo, are slow.</p>
 </div>
 
 <div class="cx reveal"><span>acks=all + min.insync=2 + RF 3</span><span>1 partition → 1 consumer per group</span><span>lag = end − committed</span><span class="w">auto-commit <b>can skip records</b></span></div>
 
-<!-- ============================================================ 12 -->
+<!-- ============================================================ 13 -->
 <p class="promptline">~/spark-streaming <b>❯</b> kafka · the question every streaming interview gets to</p>
-<h2 id="s12" class="reveal"><span class="hico"><svg class="ico"><use href="#i-check"/></svg></span><span class="n">12.</span><span>Delivery guarantees and retention</span></h2>
+<h2 id="s13" class="reveal"><span class="hico"><svg class="ico"><use href="#i-check"/></svg></span><span class="n">13.</span><span>Delivery guarantees and retention</span></h2>
 <p class="sectionsub reveal">At-most-once, at-least-once, exactly-once; transactions; retention vs compaction; schemas</p>
 
 <figure class="diagram reveal">
@@ -1309,7 +1434,7 @@ orders  2          4               8               4</pre></div>
   <text x="508.0" y="212.0" font-size="14" fill="#FF6B9D" text-anchor="middle" font-weight="800">✕</text>
   <text x="650.0" y="175.0" font-size="12.5" fill="#FF6B9D" text-anchor="start">crash here → processed twice</text>
 </svg>
-<figcaption>Exactly-once is not a third position for the commit. It is at-least-once delivery plus a way to make the duplicate harmless: a transaction that commits the output and the offset together (§12), or an idempotent write keyed on something stable (§18).</figcaption>
+<figcaption>Exactly-once is not a third position for the commit. It is at-least-once delivery plus a way to make the duplicate harmless: a transaction that commits the output and the offset together (§13), or an idempotent write keyed on something stable (§19).</figcaption>
 </figure>
 
 <div class="prose reveal">
@@ -1357,7 +1482,7 @@ read_committed   sees [&#x27;charge 40.00&#x27;, &#x27;receipt 40.00&#x27;]
 log end offset 5: 3 messages + 2 transaction markers</pre></div>
 
 <div class="prose reveal">
-<p>The aborted charge was really written to the log (a <code>read_uncommitted</code> consumer saw it), but a <code>read_committed</code> consumer skipped it. Three records used five offsets, because each commit or abort writes a <b>control marker</b> into the partition: offsets in a transactional topic are not consecutive record numbers. This is what Kafka Streams uses for exactly-once from Kafka to Kafka. As soon as the output is somewhere else (a database, a Delta table), Kafka transactions no longer cover it, and the output itself must be idempotent (§18).</p>
+<p>The aborted charge was really written to the log (a <code>read_uncommitted</code> consumer saw it), but a <code>read_committed</code> consumer skipped it. Three records used five offsets, because each commit or abort writes a <b>control marker</b> into the partition: offsets in a transactional topic are not consecutive record numbers. This is what Kafka Streams uses for exactly-once from Kafka to Kafka. As soon as the output is somewhere else (a database, a Delta table), Kafka transactions no longer cover it, and the output itself must be idempotent (§19).</p>
 </div>
 
 <h3 class="reveal">Retention and compaction</h3>
@@ -1373,7 +1498,7 @@ log end offset 5: 3 messages + 2 transaction markers</pre></div>
 </div>
 
 <div class="prose reveal">
-<p>Retention is also your replay window: a consumer that is down longer than the retention period loses data for good, and a stream that must be rebuilt from Kafka can only go back that far. That is why most lakehouse designs land every event in a bronze table (§18) and treat Kafka as a buffer, not the archive.</p>
+<p>Retention is also your replay window: a consumer that is down longer than the retention period loses data for good, and a stream that must be rebuilt from Kafka can only go back that far. That is why most lakehouse designs land every event in a bronze table (§19) and treat Kafka as a buffer, not the archive.</p>
 </div>
 
 <h3 class="reveal">Schemas and evolution</h3>
@@ -1388,9 +1513,9 @@ log end offset 5: 3 messages + 2 transaction markers</pre></div>
 
 <div class="cx reveal"><span>commit after work <b>= at-least-once</b></span><span>exactly-once = transaction or idempotent write</span><span>compaction keeps the last per key</span><span class="w">down longer than retention <b>= data gone</b></span></div>
 
-<!-- ============================================================ 13 -->
+<!-- ============================================================ 14 -->
 <p class="promptline">~/spark-streaming <b>❯</b> kafka · where most real Kafka data comes from</p>
-<h2 id="s13" class="reveal"><span class="hico"><svg class="ico"><use href="#i-db"/></svg></span><span class="n">13.</span><span>CDC: from the WAL to Kafka</span></h2>
+<h2 id="s14" class="reveal"><span class="hico"><svg class="ico"><use href="#i-db"/></svg></span><span class="n">14.</span><span>CDC: from the WAL to Kafka</span></h2>
 <p class="sectionsub reveal">Change data capture reads the database's own log, so every insert, update and delete becomes an event, in order</p>
 
 <div class="prose reveal">
@@ -1411,9 +1536,9 @@ log end offset 5: 3 messages + 2 transaction markers</pre></div>
 <span class="ln">7</span>  <span class="k">pg_waldump</span> -p <span class="g">"$PGDATA/pg_wal"</span> -s <span class="g">"$START"</span> -e <span class="g">"$END"</span> |
 <span class="ln">8</span>    <span class="k">sed</span> -E 's/rmgr: (\S+) .*tx: +(\w+), lsn: (\S+),.*desc: (\S+).*/\1 \2 \3 \4/' |
 <span class="ln">9</span>    <span class="k">awk</span> '{printf <span class="g">"%-12s tx %s  lsn %s  %s\n"</span>, $1, $2, $3, $4}' </code></pre>
-<div class="res reveal"><p class="cap">output · PostgreSQL 16.2 · real run</p><pre class="plan">LSN 0/5AE7E78 -&gt; 0/5AE7F00
-Heap         tx 1407  lsn 0/05AE7E78  HOT_UPDATE
-Transaction  tx 1407  lsn 0/05AE7ED0  COMMIT</pre></div>
+<div class="res reveal"><p class="cap">output · PostgreSQL 16.2 · real run</p><pre class="plan">LSN 0/6CE7A28 -&gt; 0/6CE7AB0
+Heap         tx 1618  lsn 0/06CE7A28  HOT_UPDATE
+Transaction  tx 1618  lsn 0/06CE7A80  COMMIT</pre></div>
 
 <div class="prose reveal">
 <p>Two records: the row change (a <code>HOT_UPDATE</code>, an update that fit in the same page) and the transaction's <code>COMMIT</code>. Logical decoding emits changes only at commit, in commit order, so a CDC consumer never sees a transaction that later rolled back.</p>
@@ -1480,13 +1605,13 @@ Transaction  tx 1407  lsn 0/05AE7ED0  COMMIT</pre></div>
 <span class="ln">30</span>  keep = (<span class="g">"connector"</span>, <span class="g">"table"</span>, <span class="g">"txId"</span>, <span class="g">"lsn"</span>, <span class="g">"snapshot"</span>)
 <span class="ln">31</span>  update[<span class="g">"source"</span>] = {k: update[<span class="g">"source"</span>][k] <span class="k">for</span> k <span class="k">in</span> keep}    <span class="c"># trimmed for the page</span>
 <span class="ln">32</span>  print(json.dumps(update, indent=1))</code></pre>
-<div class="res reveal"><p class="cap">output · PostgreSQL 16.2 + Debezium 3.7.1 · real run</p><pre class="plan">offset 0  key={&quot;order_id&quot;:1}  op=r  before=None  after=placed/40.00  lsn=95321240
-offset 1  key={&quot;order_id&quot;:2}  op=r  before=None  after=placed/15.50  lsn=95321240
-offset 2  key={&quot;order_id&quot;:3}  op=c  before=None  after=placed/99.00  lsn=95321280
-offset 3  key={&quot;order_id&quot;:1}  op=u  before=None  after=shipped/40.00  lsn=95321472
-offset 4  key={&quot;order_id&quot;:2}  op=d  before=key only  after=None  lsn=95321608
+<div class="res reveal"><p class="cap">output · PostgreSQL 16.2 + Debezium 3.7.1 · real run</p><pre class="plan">offset 0  key={&quot;order_id&quot;:1}  op=r  before=None  after=placed/40.00  lsn=114194504
+offset 1  key={&quot;order_id&quot;:2}  op=r  before=None  after=placed/15.50  lsn=114194504
+offset 2  key={&quot;order_id&quot;:3}  op=c  before=None  after=placed/99.00  lsn=114194544
+offset 3  key={&quot;order_id&quot;:1}  op=u  before=None  after=shipped/40.00  lsn=114194736
+offset 4  key={&quot;order_id&quot;:2}  op=d  before=key only  after=None  lsn=114194872
 offset 5  key={&quot;order_id&quot;:2}  (tombstone)
-offset 6  key={&quot;order_id&quot;:3}  op=u  before=None  after=paid/99.00  lsn=95321720
+offset 6  key={&quot;order_id&quot;:3}  op=u  before=None  after=paid/99.00  lsn=114194984
 {
  &quot;before&quot;: null,
  &quot;after&quot;: {
@@ -1498,19 +1623,19 @@ offset 6  key={&quot;order_id&quot;:3}  op=u  before=None  after=paid/99.00  lsn
  &quot;source&quot;: {
   &quot;connector&quot;: &quot;postgresql&quot;,
   &quot;table&quot;: &quot;orders&quot;,
-  &quot;txId&quot;: 1405,
-  &quot;lsn&quot;: 95321472,
+  &quot;txId&quot;: 1616,
+  &quot;lsn&quot;: 114194736,
   &quot;snapshot&quot;: &quot;false&quot;
  },
  &quot;transaction&quot;: null,
  &quot;op&quot;: &quot;u&quot;,
- &quot;ts_ms&quot;: 1796663024413,
- &quot;ts_us&quot;: 1796663024413142,
- &quot;ts_ns&quot;: 1796663024413142054
+ &quot;ts_ms&quot;: 1796664559424,
+ &quot;ts_us&quot;: 1796664559424138,
+ &quot;ts_ns&quot;: 1796664559424138358
 }</pre></div>
 
 <div class="prose reveal">
-<p>Read it top to bottom. Offsets 0-1 are the snapshot (<code>op=r</code>, read). Then a create (<code>c</code>), an update (<code>u</code>), a delete (<code>d</code>) followed by a <b>tombstone</b> (a record with a key and a <code>null</code> value, so that log compaction can eventually remove the key), and the <code>paid</code> update from the WAL demo above. The <code>lsn</code> is the WAL position in decimal: the <code>paid</code> update at offset 6 carries 95321720, which is <code>0/05AE7E78</code> from the <code>pg_waldump</code> output written in hex. Same change, same position. Every event is keyed by <code>order_id</code>, so all changes to one order land in one partition, in order (§10).</p>
+<p>Read it top to bottom. Offsets 0-1 are the snapshot (<code>op=r</code>, read). Then a create (<code>c</code>), an update (<code>u</code>), a delete (<code>d</code>) followed by a <b>tombstone</b> (a record with a key and a <code>null</code> value, so that log compaction can eventually remove the key), and the <code>paid</code> update from the WAL demo above. The <code>lsn</code> is the WAL position in decimal: the <code>paid</code> update at offset 6 carries 114194984, which is <code>0/06CE7A28</code> from the <code>pg_waldump</code> output written in hex. Same change, same position. Every event is keyed by <code>order_id</code>, so all changes to one order land in one partition, in order (§11).</p>
 <p>Three details from this run come up in real projects. Updates show <code>before=None</code> and the delete shows only the key, because Postgres's default <b>replica identity</b> logs only the primary key of the old row; set <code>REPLICA IDENTITY FULL</code> on the table if downstream needs the old values. The <code>numeric</code> amount arrived as a readable string only because of <code>decimal.handling.mode=string</code>: on a first run without it, the same 40.00 arrived as the base64 bytes <code>"D6A="</code>. And the event carries a full envelope (<code>source</code>, <code>ts_ms</code>, <code>transaction</code>) that a sink must unpack.</p>
 </div>
 
@@ -1534,7 +1659,7 @@ offset 6  key={&quot;order_id&quot;:3}  op=u  before=None  after=paid/99.00  lsn
 <span class="ln">13</span>                  <span class="g">"generate_series((SELECT max(order_id) + 1 FROM orders), "</span>
 <span class="ln">14</span>                  <span class="g">"(SELECT max(order_id) + 500 FROM orders)) g"</span>)
 <span class="ln">15</span>  cur.execute(LAG); print(<span class="g">"after 100k inserts:  "</span>, cur.fetchone())</code></pre>
-<div class="res reveal"><p class="cap">output · PostgreSQL 16.2 + Debezium 3.7.1 · real run</p><pre class="plan">connector stopped:    (&#x27;debezium&#x27;, False, &#x27;136 bytes&#x27;)
+<div class="res reveal"><p class="cap">output · PostgreSQL 16.2 + Debezium 3.7.1 · real run</p><pre class="plan">connector stopped:    (&#x27;debezium&#x27;, False, &#x27;192 bytes&#x27;)
 after 100k inserts:   (&#x27;debezium&#x27;, False, &#x27;14 MB&#x27;)</pre></div>
 
 <pre class="reveal"><code><span class="ln">1</span>  <span class="k">import</span> psycopg2
@@ -1598,13 +1723,49 @@ after 100k inserts:   (&#x27;debezium&#x27;, False, &#x27;14 MB&#x27;)</pre></di
 
 <div class="cx reveal"><span>polling misses <b>deletes</b></span><span>slot + pgoutput + Debezium</span><span>key = primary key</span><span class="w">stopped consumer <b>= WAL fills the disk</b></span></div>
 
-<!-- ============================================================ 14 -->
+<!-- ============================================================ 15 -->
 <p class="promptline">~/spark-streaming <b>❯</b> streaming · a stream is a table that keeps growing</p>
-<h2 id="s14" class="reveal"><span class="hico"><svg class="ico"><use href="#i-recur"/></svg></span><span class="n">14.</span><span>The micro-batch model</span></h2>
+<h2 id="s15" class="reveal"><span class="hico"><svg class="ico"><use href="#i-recur"/></svg></span><span class="n">15.</span><span>The micro-batch model</span></h2>
 <p class="sectionsub reveal">Sources, triggers, output modes, and the checkpoint that makes a restart safe</p>
 
 <div class="prose reveal">
-<p>Structured Streaming treats a stream as an unbounded table and your query as an ordinary DataFrame query over it. Under the hood it runs <b>micro-batches</b>: at each trigger it asks the source for new data (for Kafka, a range of offsets per partition), runs that slice as a normal Spark job with everything from §02-§09, writes the result to a sink, and records progress in a <b>checkpoint</b> directory. Here is a stream from the <code>orders</code> topic of §10 into a Delta bronze table, run twice:</p>
+<p>Structured Streaming treats a stream as an unbounded table and your query as an ordinary DataFrame query over it. Under the hood it runs <b>micro-batches</b>: at each trigger it asks the source for new data (for Kafka, a range of offsets per partition), runs that slice as a normal Spark job with everything from §02-§10, writes the result to a sink, and records progress in a <b>checkpoint</b> directory. Every Kafka source, batch or streaming, returns the same fixed schema, whatever is inside the messages:</p>
+</div>
+
+<pre class="reveal"><code><span class="ln">1</span>  KAFKA = {<span class="g">"kafka.bootstrap.servers"</span>: <span class="g">"localhost:9092"</span>}
+<span class="ln">2</span>  raw = (spark.read.format(<span class="g">"kafka"</span>).options(**KAFKA)     <span class="c"># batch read, same source</span>
+<span class="ln">3</span>         .option(<span class="g">"subscribe"</span>, <span class="g">"orders"</span>).option(<span class="g">"startingOffsets"</span>, <span class="g">"earliest"</span>).load())
+<span class="ln">4</span>  raw.printSchema()                                      <span class="c"># fixed: every Kafka source</span></code></pre>
+<div class="res reveal"><p class="cap">output · Spark 4.0.5 · local[4] + Kafka 4.3.2 · real run</p><pre class="plan">root
+ |-- key: binary (nullable = true)
+ |-- value: binary (nullable = true)
+ |-- topic: string (nullable = true)
+ |-- partition: integer (nullable = true)
+ |-- offset: long (nullable = true)
+ |-- timestamp: timestamp (nullable = true)
+ |-- timestampType: integer (nullable = true)</pre></div>
+
+<div class="prose reveal">
+<p><code>key</code> and <code>value</code> are raw bytes: casting them to strings and parsing them with <code>from_json</code> (or <code>from_avro</code> / <code>from_protobuf</code> when a schema registry is involved, §13) is always your first transformation. <code>partition</code>, <code>offset</code> and <code>timestamp</code> are worth keeping in the bronze table: they make every row traceable back to the exact Kafka record, and <code>timestamp</code> (the producer's send time by default, or the broker's append time if the topic uses <code>LogAppendTime</code>) is how you measure lateness for a watermark (§16). The options that matter:</p>
+</div>
+
+<div class="tablewrap reveal">
+<table>
+<thead><tr><th>Option</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>subscribe</code> / <code>subscribePattern</code> / <code>assign</code></td><td>(one required)</td><td>topics by name, by regex, or exact partitions</td></tr>
+<tr><td><code>startingOffsets</code></td><td>latest (stream), earliest (batch)</td><td>where a <b>new</b> query starts; ignored once a checkpoint exists</td></tr>
+<tr><td><code>maxOffsetsPerTrigger</code></td><td>none</td><td>cap on records per micro-batch: backpressure (§20)</td></tr>
+<tr><td><code>minPartitions</code></td><td>one task per Kafka partition</td><td>split offset ranges into more Spark tasks (§20)</td></tr>
+<tr><td><code>failOnDataLoss</code></td><td>true</td><td>fail if offsets the query needs were deleted by retention; false skips the gap silently</td></tr>
+<tr><td><code>includeHeaders</code></td><td>false</td><td>add the Kafka headers column (trace ids, schema ids)</td></tr>
+<tr><td><code>kafka.group.id</code></td><td>a unique generated id</td><td>rarely set: Spark tracks offsets in its checkpoint, not in the group (§20)</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="prose reveal">
+<p>Here is a stream from the <code>orders</code> topic of §11 into a Delta bronze table, run twice:</p>
 </div>
 
 <pre class="reveal"><code><span class="ln"> 1</span>  <span class="k">import</span> os
@@ -1676,7 +1837,7 @@ chk/orders_bronze/sources/ [&#x27;0&#x27;]
 </figure>
 
 <div class="prose reveal">
-<p>Run 1 split the 13 records into three micro-batches because <code>maxOffsetsPerTrigger</code> capped each at 5 (Spark divides the cap across partitions in proportion to their backlog, so the batches are not exactly 5). Run 2 started from the checkpoint, found nothing new and wrote nothing: <code>startingOffsets</code> only matters the first time a checkpoint is created. The checkpoint holds one <code>offsets/N</code> file written <b>before</b> batch N runs (the planned range; the last line is the end offset per partition) and one <code>commits/N</code> written <b>after</b> it succeeds. A restart that finds <code>offsets/N</code> without <code>commits/N</code> re-runs batch N with exactly the same range, which is the foundation of exactly-once (§18).</p>
+<p>Run 1 split the 13 records into three micro-batches because <code>maxOffsetsPerTrigger</code> capped each at 5 (Spark divides the cap across partitions in proportion to their backlog, so the batches are not exactly 5). Run 2 started from the checkpoint, found nothing new and wrote nothing: <code>startingOffsets</code> only matters the first time a checkpoint is created. The checkpoint holds one <code>offsets/N</code> file written <b>before</b> batch N runs (the planned range; the last line is the end offset per partition) and one <code>commits/N</code> written <b>after</b> it succeeds. A restart that finds <code>offsets/N</code> without <code>commits/N</code> re-runs batch N with exactly the same range, which is the foundation of exactly-once (§19).</p>
 </div>
 
 <div class="tablewrap reveal">
@@ -1686,7 +1847,7 @@ chk/orders_bronze/sources/ [&#x27;0&#x27;]
 <tr><td>default (none set)</td><td>next micro-batch as soon as the previous one finishes</td><td>lowest latency with micro-batches</td></tr>
 <tr><td><code style="white-space:nowrap">processingTime="1 minute"</code></td><td>one batch per interval</td><td>steady pipelines; fewer, bigger files</td></tr>
 <tr><td><code>availableNow=True</code></td><td>process everything available in several batches, then stop</td><td>incremental batch jobs on a schedule: the stream's code, a batch job's cost</td></tr>
-<tr><td><code style="white-space:nowrap">continuous="1 second"</code></td><td>experimental, record-at-a-time, ~ms latency, few operators</td><td>rarely; consider Flink instead (§20)</td></tr>
+<tr><td><code style="white-space:nowrap">continuous="1 second"</code></td><td>experimental, record-at-a-time, ~ms latency, few operators</td><td>rarely; consider Flink instead (§21)</td></tr>
 </tbody>
 </table>
 </div>
@@ -1695,7 +1856,7 @@ chk/orders_bronze/sources/ [&#x27;0&#x27;]
 <table>
 <thead><tr><th>Output mode</th><th>Writes each batch</th><th>Allowed with</th></tr></thead>
 <tbody>
-<tr><td>append (default)</td><td>only new rows that will never change</td><td>no aggregation, or an aggregation with a watermark (§15)</td></tr>
+<tr><td>append (default)</td><td>only new rows that will never change</td><td>no aggregation, or an aggregation with a watermark (§16)</td></tr>
 <tr><td>update</td><td>rows that changed in this batch</td><td>aggregations; the sink must upsert</td></tr>
 <tr><td>complete</td><td>the whole result table every batch</td><td>small aggregations only</td></tr>
 </tbody>
@@ -1709,9 +1870,9 @@ chk/orders_bronze/sources/ [&#x27;0&#x27;]
 
 <div class="cx reveal"><span>offsets/N before · commits/N after</span><span>availableNow = incremental batch</span><span class="w">shuffle partitions <b>frozen in the checkpoint</b></span></div>
 
-<!-- ============================================================ 15 -->
+<!-- ============================================================ 16 -->
 <p class="promptline">~/spark-streaming <b>❯</b> streaming · when did it happen, not when did it arrive</p>
-<h2 id="s15" class="reveal"><span class="hico"><svg class="ico"><use href="#i-clock"/></svg></span><span class="n">15.</span><span>Event time and watermarks</span></h2>
+<h2 id="s16" class="reveal"><span class="hico"><svg class="ico"><use href="#i-clock"/></svg></span><span class="n">16.</span><span>Event time and watermarks</span></h2>
 <p class="sectionsub reveal">Windows over event time, late data, and the watermark that decides when a window is final</p>
 
 <div class="prose reveal">
@@ -1825,9 +1986,9 @@ send 10:20, late 10:02         watermark 10:15  emitted [&#x27;10:00=3&#x27;, &#
 
 <div class="cx reveal"><span>watermark = max event time − delay</span><span>append emits <b>once, when final</b></span><span class="w">too late <b>= silently dropped</b></span></div>
 
-<!-- ============================================================ 16 -->
+<!-- ============================================================ 17 -->
 <p class="promptline">~/spark-streaming <b>❯</b> streaming · the memory a stream carries between batches</p>
-<h2 id="s16" class="reveal"><span class="hico"><svg class="ico"><use href="#i-stack"/></svg></span><span class="n">16.</span><span>State</span></h2>
+<h2 id="s17" class="reveal"><span class="hico"><svg class="ico"><use href="#i-stack"/></svg></span><span class="n">17.</span><span>State</span></h2>
 <p class="sectionsub reveal">Aggregations, deduplication and joins keep state between batches. Without a bound, it grows forever</p>
 
 <div class="prose reveal">
@@ -1923,7 +2084,7 @@ after round 5   state rows  no watermark: 10,000   watermark:  2,000</pre></div>
 <tbody>
 <tr><td>windowed aggregation</td><td>watermark on the event-time column</td></tr>
 <tr><td>dedup</td><td><code>dropDuplicatesWithinWatermark</code>, or dedup on (id, event time) with a watermark</td></tr>
-<tr><td>stream-stream join</td><td>watermarks on both sides plus a time-range condition (§17)</td></tr>
+<tr><td>stream-stream join</td><td>watermarks on both sides plus a time-range condition (§18)</td></tr>
 <tr><td>custom logic per key</td><td><code>transformWithState</code> (Spark 4.0) with timers and TTL, or <code>applyInPandasWithState</code></td></tr>
 </tbody>
 </table>
@@ -1931,14 +2092,14 @@ after round 5   state rows  no watermark: 10,000   watermark:  2,000</pre></div>
 
 <div class="def reveal">
 <p class="t">They will ask: "State is too big for memory. What now?"</p>
-<p style="margin:0">First bound it (a watermark, a TTL). Then move it off the heap: the <b>RocksDB state store</b> (<code>spark.sql.streaming.stateStore.providerClass</code> set to the RocksDB provider) keeps state on local disk with a memory cache, and changelog checkpointing uploads only the changes per batch. Watch <code>numRowsTotal</code> and <code>memoryUsedBytes</code> in each batch's progress (§19).</p>
+<p style="margin:0">First bound it (a watermark, a TTL). Then move it off the heap: the <b>RocksDB state store</b> (<code>spark.sql.streaming.stateStore.providerClass</code> set to the RocksDB provider) keeps state on local disk with a memory cache, and changelog checkpointing uploads only the changes per batch. Watch <code>numRowsTotal</code> and <code>memoryUsedBytes</code> in each batch's progress (§20).</p>
 </div>
 
 <div class="cx reveal"><span>stateful = agg · dedup · join</span><span>watermark lets state <b>shrink</b></span><span>RocksDB for big state</span><span class="w">dropDuplicates <b>alone grows forever</b></span></div>
 
-<!-- ============================================================ 17 -->
+<!-- ============================================================ 18 -->
 <p class="promptline">~/spark-streaming <b>❯</b> streaming · enriching a stream</p>
-<h2 id="s17" class="reveal"><span class="hico"><svg class="ico"><use href="#i-graph"/></svg></span><span class="n">17.</span><span>Streaming joins</span></h2>
+<h2 id="s18" class="reveal"><span class="hico"><svg class="ico"><use href="#i-graph"/></svg></span><span class="n">18.</span><span>Streaming joins</span></h2>
 <p class="sectionsub reveal">Stream-static joins are cheap and look up the latest dimension; stream-stream joins need watermarks on both sides</p>
 
 <div class="prose reveal">
@@ -1986,14 +2147,14 @@ ana orders tagged FR: 1</pre></div>
 
 <div class="cx reveal"><span>stream-static: <b>no state</b></span><span>dimension re-read each batch</span><span class="w">stream-stream <b>needs watermarks + a time range</b></span></div>
 
-<!-- ============================================================ 18 -->
+<!-- ============================================================ 19 -->
 <p class="promptline">~/spark-streaming <b>❯</b> streaming · the exactly-once answer, end to end</p>
-<h2 id="s18" class="reveal"><span class="hico"><svg class="ico"><use href="#i-sort"/></svg></span><span class="n">18.</span><span>Exactly-once into Delta</span></h2>
-<p class="sectionsub reveal">foreachBatch plus an idempotent MERGE: apply the CDC stream of §13 to a Delta table, then replay it and prove nothing changes</p>
+<h2 id="s19" class="reveal"><span class="hico"><svg class="ico"><use href="#i-sort"/></svg></span><span class="n">19.</span><span>Exactly-once into Delta</span></h2>
+<p class="sectionsub reveal">foreachBatch plus an idempotent MERGE: apply the CDC stream of §14 to a Delta table, then replay it and prove nothing changes</p>
 
 <div class="prose reveal">
 <p>Spark's guarantee is: the source can be replayed (Kafka offsets), the checkpoint records which range each batch covered, and a failed batch is re-run with the same range. So every batch is delivered <b>at least once</b>. Exactly-once results then depend on the sink. The built-in Delta and file sinks are idempotent on their own: they record the batch id in their log and skip a batch they already committed. For anything custom (an upsert, a write to two tables, a JDBC sink), you use <code>foreachBatch</code>, and making it idempotent is your job.</p>
-<p>Here is the CDC topic from §13, 100,007 change events, applied to a Delta table with <code>MERGE</code>. Three rules make it correct: keep only the <b>latest change per key</b> inside each batch (a key can change several times in one batch), apply deletes as deletes, and only update when the incoming <b>LSN is newer</b> than the one stored, so an old event replayed later cannot overwrite a newer row:</p>
+<p>Here is the CDC topic from §14, 100,007 change events, applied to a Delta table with <code>MERGE</code>. Three rules make it correct: keep only the <b>latest change per key</b> inside each batch (a key can change several times in one batch), apply deletes as deletes, and only update when the incoming <b>LSN is newer</b> than the one stored, so an old event replayed later cannot overwrite a newer row:</p>
 </div>
 
 <pre class="reveal"><code><span class="ln"> 1</span>  <span class="k">import</span> psycopg2
@@ -2076,9 +2237,9 @@ after replaying everything:  delta 100,002 rows, 100139.00   postgres 100,002 ro
 
 <div class="cx reveal"><span>source replayable + checkpoint + idempotent sink</span><span>latest per key · deletes · lsn guard</span><span>replay test <b>= the proof</b></span></div>
 
-<!-- ============================================================ 19 -->
+<!-- ============================================================ 20 -->
 <p class="promptline">~/spark-streaming <b>❯</b> streaming · keeping it alive after go-live</p>
-<h2 id="s19" class="reveal"><span class="hico"><svg class="ico"><use href="#i-hash"/></svg></span><span class="n">19.</span><span>Running a stream in production</span></h2>
+<h2 id="s20" class="reveal"><span class="hico"><svg class="ico"><use href="#i-hash"/></svg></span><span class="n">20.</span><span>Running a stream in production</span></h2>
 <p class="sectionsub reveal">Progress metrics, lag, backpressure, restarts and schema changes</p>
 
 <div class="prose reveal">
@@ -2107,13 +2268,13 @@ after replaying everything:  delta 100,002 rows, 100139.00   postgres 100,002 ro
 <span class="ln">20</span>  admin = AdminClient({<span class="g">"bootstrap.servers"</span>: <span class="g">"localhost:9092"</span>})
 <span class="ln">21</span>  groups = sorted(g.group_id <span class="k">for</span> g <span class="k">in</span> admin.list_consumer_groups().result().valid)
 <span class="ln">22</span>  print(<span class="g">"consumer groups in Kafka:"</span>, groups)</code></pre>
-<div class="res reveal"><p class="cap">output · Spark 4.0.5 · local[4] + Kafka 4.3.2 · real run</p><pre class="plan">batch 0: 4,000 rows, 560 rows/s processed, 6,000 offsets still behind
-batch 1: 4,000 rows, 1,389 rows/s processed, 2,000 offsets still behind
-batch 2: 2,000 rows, 735 rows/s processed, 0 offsets still behind
+<div class="res reveal"><p class="cap">output · Spark 4.0.5 · local[4] + Kafka 4.3.2 · real run</p><pre class="plan">batch 0: 4,000 rows, 667 rows/s processed, 6,000 offsets still behind
+batch 1: 4,000 rows, 1,361 rows/s processed, 2,000 offsets still behind
+batch 2: 2,000 rows, 622 rows/s processed, 0 offsets still behind
 consumer groups in Kafka: [&#x27;billing&#x27;, &#x27;peek&#x27;, &#x27;read_committed&#x27;, &#x27;read_uncommitted&#x27;]</pre></div>
 
 <div class="prose reveal">
-<p>The backlog started at 10,000 offsets; after the first capped batch the stream was still 6,000 behind, and two batches later it had caught up. The last line is the trap: the Spark Kafka source does not join a consumer group and does not commit offsets to Kafka, because its offsets live in the checkpoint. So <code style="white-space:nowrap">kafka-consumer-groups.sh</code> (§11) shows nothing for a Spark stream, and lag must come from Spark's own metrics (<code>maxOffsetsBehindLatest</code>) or from comparing checkpoint offsets with the log end.</p>
+<p>The backlog started at 10,000 offsets; after the first capped batch the stream was still 6,000 behind, and two batches later it had caught up. The last line is the trap: the Spark Kafka source does not join a consumer group and does not commit offsets to Kafka, because its offsets live in the checkpoint. So <code style="white-space:nowrap">kafka-consumer-groups.sh</code> (§12) shows nothing for a Spark stream, and lag must come from Spark's own metrics (<code>maxOffsetsBehindLatest</code>) or from comparing checkpoint offsets with the log end.</p>
 </div>
 
 <div class="tablewrap reveal">
@@ -2123,7 +2284,7 @@ consumer groups in Kafka: [&#x27;billing&#x27;, &#x27;peek&#x27;, &#x27;read_com
 <tr><td><code>processedRowsPerSecond</code> vs <code>inputRowsPerSecond</code></td><td>processed ≥ input</td><td>the stream falls behind: more partitions/cores, cheaper logic</td></tr>
 <tr><td>batch duration vs trigger interval</td><td>duration &lt; interval</td><td>batches queue up; latency grows every batch</td></tr>
 <tr><td><code>maxOffsetsBehindLatest</code></td><td>flat or falling</td><td>growing lag, same causes</td></tr>
-<tr><td>state <code>numRowsTotal</code>, <code>memoryUsedBytes</code></td><td>flat over days</td><td>missing watermark (§16)</td></tr>
+<tr><td>state <code>numRowsTotal</code>, <code>memoryUsedBytes</code></td><td>flat over days</td><td>missing watermark (§17)</td></tr>
 <tr><td>files per sink partition</td><td>hundreds, not millions</td><td>longer trigger, compaction (§08)</td></tr>
 </tbody>
 </table>
@@ -2133,11 +2294,55 @@ consumer groups in Kafka: [&#x27;billing&#x27;, &#x27;peek&#x27;, &#x27;read_com
 <p><b>Backpressure</b> in Structured Streaming means capping input per batch: <code>maxOffsetsPerTrigger</code> for Kafka (and <code>maxFilesPerTrigger</code> for files), so that a big backlog after downtime is drained in bounded batches instead of one batch that runs out of memory. <b>Restarts</b> are routine (deploys, cluster upgrades): stop gracefully, deploy, restart on the same checkpoint. <b>Upstream schema changes</b> (a new field) are absorbed by parsing JSON with an explicit schema (new fields are ignored until you add them) or by Delta's schema evolution in bronze; a removed or retyped field should fail loudly or go to a dead-letter path, never become silent NULLs.</p>
 </div>
 
-<div class="cx reveal"><span>processed ≥ input</span><span>duration &lt; trigger</span><span class="w">Spark lag is <b>not in consumer groups</b></span></div>
+<h3 class="reveal">Scaling: the chain from partitions to cores</h3>
+<div class="prose reveal">
+<p>If Kafka receives 100,000 events per second and the stream processes 50,000, the gap does not go away: it becomes lag that grows every second. Scaling a stream means walking one chain, where each link caps the next. <b>Kafka partitions</b> set how many Spark tasks read in parallel by default (one task per partition). <b>Executor cores</b> set how many of those tasks run at once. The <b>batch size</b> (<code>maxOffsetsPerTrigger</code>) keeps each micro-batch bounded. And the <b>batch duration</b> must stay below the trigger interval, or batches queue up. One option loosens the first link without touching Kafka:</p>
+</div>
 
-<!-- ============================================================ 20 -->
+<pre class="reveal"><code><span class="ln"> 1</span>  KAFKA = {<span class="g">"kafka.bootstrap.servers"</span>: <span class="g">"localhost:9092"</span>,
+<span class="ln"> 2</span>           <span class="g">"subscribe"</span>: <span class="g">"orders"</span>, <span class="g">"startingOffsets"</span>: <span class="g">"earliest"</span>}
+<span class="ln"> 3</span>  
+<span class="ln"> 4</span>  default = spark.read.format(<span class="g">"kafka"</span>).options(**KAFKA).load()
+<span class="ln"> 5</span>  split = (spark.read.format(<span class="g">"kafka"</span>).options(**KAFKA)
+<span class="ln"> 6</span>           .option(<span class="g">"minPartitions"</span>, 12).load())          <span class="c"># split offset ranges</span>
+<span class="ln"> 7</span>  
+<span class="ln"> 8</span>  print(<span class="g">"Kafka partitions:              3"</span>)
+<span class="ln"> 9</span>  print(<span class="g">"Spark tasks, default:         "</span>, default.rdd.getNumPartitions())
+<span class="ln">10</span>  print(<span class="g">"Spark tasks, minPartitions=12:"</span>, split.rdd.getNumPartitions())
+<span class="ln">11</span>  print(<span class="g">"same records:"</span>, default.count() == split.count())</code></pre>
+<div class="res reveal"><p class="cap">output · Spark 4.0.5 · local[4] + Kafka 4.3.2 · real run</p><pre class="plan">Kafka partitions:              3
+Spark tasks, default:          3
+Spark tasks, minPartitions=12: 12
+same records: True</pre></div>
+
+<div class="prose reveal">
+<p>The topic has 3 partitions, so by default only 3 tasks read it, however many cores the cluster has. <code>minPartitions=12</code> split the same offset ranges into 12 tasks that read the same records. That helps when reading and parsing is the bottleneck and partitions are large; it does not help a hot key, because order within a Kafka partition still has to be respected downstream.</p>
+</div>
+
+<div class="tablewrap reveal">
+<table>
+<thead><tr><th>Lever</th><th>What it changes</th><th>Reach for it when</th></tr></thead>
+<tbody>
+<tr><td>Kafka partitions</td><td>the ceiling on default read parallelism</td><td>sustained lag with idle cores; add partitions early, since adding later remaps keys (§11)</td></tr>
+<tr><td><code>minPartitions</code></td><td>more read tasks per Kafka partition</td><td>few, large partitions and a parse-heavy first stage</td></tr>
+<tr><td>Executors and cores</td><td>how many tasks run at once</td><td>tasks waiting in the Spark UI while executors are busy</td></tr>
+<tr><td><code>spark.sql.shuffle.partitions</code></td><td>parallelism after the first shuffle (aggregations, joins, state)</td><td>only before the first run: it is frozen in the checkpoint (§15)</td></tr>
+<tr><td><code>maxOffsetsPerTrigger</code></td><td>records per micro-batch</td><td>a backlog after downtime makes one giant batch run out of memory</td></tr>
+<tr><td>Trigger interval</td><td>how often a batch starts</td><td>batch duration close to the interval: lengthen it, or make the batch cheaper</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="def reveal">
+<p class="t">They will ask: "Lag keeps growing. You have 40 cores and the topic has 8 partitions. What do you do?"</p>
+<p style="margin:0">Only 8 tasks read at a time, so 32 cores are idle in the read stage. Check the Spark UI first: if the read-and-parse stage dominates, set <code>minPartitions</code> (fast, no Kafka change) or add Kafka partitions (lasting, but plan for the key remapping). If a later shuffle stage dominates, the bottleneck is the shuffle partitions or the logic, not Kafka, and adding partitions will not help.</p>
+</div>
+
+<div class="cx reveal"><span>processed ≥ input</span><span>partitions → tasks → cores</span><span>duration &lt; trigger</span><span class="w">Spark lag is <b>not in consumer groups</b></span></div>
+
+<!-- ============================================================ 21 -->
 <p class="promptline">~/spark-streaming <b>❯</b> the day itself · forty-five minutes, one whiteboard</p>
-<h2 id="s20" class="reveal"><span class="hico"><svg class="ico"><use href="#i-map"/></svg></span><span class="n">20.</span><span>The design round</span></h2>
+<h2 id="s21" class="reveal"><span class="hico"><svg class="ico"><use href="#i-map"/></svg></span><span class="n">21.</span><span>The design round</span></h2>
 <p class="sectionsub reveal">"Keep the lakehouse in sync with our orders database, and show revenue live." Every section above, used in one answer</p>
 
 <h3 class="reveal">1 · Ask before you draw</h3>
@@ -2192,7 +2397,7 @@ consumer groups in Kafka: [&#x27;billing&#x27;, &#x27;peek&#x27;, &#x27;read_com
 </figure>
 
 <div class="prose reveal">
-<p>Walk it left to right, and at every arrow say what happens on failure. <b>Postgres → Debezium</b>: log-based CDC, no load on the tables, deletes included; the slot holds WAL while Debezium is down, so alert on slot lag and cap it (§13). <b>Debezium → Kafka</b>: one topic per table, keyed by primary key, so per-row order is kept; replication factor 3, <code>min.insync.replicas=2</code>, idempotent producer (§11); retention of 7 days is the replay window. <b>Kafka → Spark</b>: a bronze stream that appends raw events, and a silver stream that applies them with <code>foreachBatch</code> and a <code>MERGE</code> guarded by LSN, which makes replays harmless (§18). Unparseable records go to a dead-letter topic. <b>Gold</b>: windowed revenue with a watermark sized from measured lateness (§15), or a batch job every few minutes if the dashboard allows. Nightly <code>OPTIMIZE</code> and <code>VACUUM</code> keep the tables fast (§08).</p>
+<p>Walk it left to right, and at every arrow say what happens on failure. <b>Postgres → Debezium</b>: log-based CDC, no load on the tables, deletes included; the slot holds WAL while Debezium is down, so alert on slot lag and cap it (§14). <b>Debezium → Kafka</b>: one topic per table, keyed by primary key, so per-row order is kept; replication factor 3, <code>min.insync.replicas=2</code>, idempotent producer (§12); retention of 7 days is the replay window. <b>Kafka → Spark</b>: a bronze stream that appends raw events, and a silver stream that applies them with <code>foreachBatch</code> and a <code>MERGE</code> guarded by LSN, which makes replays harmless (§19). Unparseable records go to a dead-letter topic. <b>Gold</b>: windowed revenue with a watermark sized from measured lateness (§16), or a batch job every few minutes if the dashboard allows. Nightly <code>OPTIMIZE</code> and <code>VACUUM</code> keep the tables fast (§08).</p>
 </div>
 
 <h3 class="reveal">3 · Capacity, in one breath</h3>
@@ -2216,9 +2421,9 @@ consumer groups in Kafka: [&#x27;billing&#x27;, &#x27;peek&#x27;, &#x27;read_com
 
 <div class="cx reveal"><span>freshness first</span><span>failure story at <b>every arrow</b></span><span>numbers out loud</span></div>
 
-<!-- ============================================================ 21 -->
+<!-- ============================================================ 22 -->
 <p class="promptline">~/spark-streaming <b>❯</b> the day itself · how answers go wrong</p>
-<h2 id="s21" class="reveal"><span class="hico"><svg class="ico"><use href="#i-warn"/></svg></span><span class="n">21.</span><span>Pitfalls</span></h2>
+<h2 id="s22" class="reveal"><span class="hico"><svg class="ico"><use href="#i-warn"/></svg></span><span class="n">22.</span><span>Pitfalls</span></h2>
 <p class="sectionsub reveal">The mistakes that turn a good answer into a weak one, each with its fix</p>
 
 <div class="pain reveal">
@@ -2227,7 +2432,7 @@ consumer groups in Kafka: [&#x27;billing&#x27;, &#x27;peek&#x27;, &#x27;read_com
 </div>
 <div class="fix reveal">
 <h4>Fix</h4>
-<p style="margin:0;font-size:14.5px">Answer every concept as a chain: what happens, what it costs, how you see it in the UI, how you fix it. §02-§09 are written in that order for this reason.</p>
+<p style="margin:0;font-size:14.5px">Answer every concept as a chain: what happens, what it costs, how you see it in the UI, how you fix it. §02-§10 are written in that order for this reason.</p>
 </div>
 <div class="pain reveal">
 <h4>"Just add more executors"</h4>
@@ -2243,7 +2448,7 @@ consumer groups in Kafka: [&#x27;billing&#x27;, &#x27;peek&#x27;, &#x27;read_com
 </div>
 <div class="fix reveal">
 <h4>Fix</h4>
-<p style="margin:0;font-size:14.5px">Say "at-least-once delivery plus an idempotent sink", name the key that makes it idempotent, and describe the replay test (§18).</p>
+<p style="margin:0;font-size:14.5px">Say "at-least-once delivery plus an idempotent sink", name the key that makes it idempotent, and describe the replay test (§19).</p>
 </div>
 <div class="pain reveal">
 <h4>Forgetting late data, deletes and the slot</h4>
@@ -2256,9 +2461,9 @@ consumer groups in Kafka: [&#x27;billing&#x27;, &#x27;peek&#x27;, &#x27;read_com
 
 <div class="cx reveal"><span>chain, not definition</span><span>diagnose before scaling</span><span>at-least-once + idempotent</span></div>
 
-<!-- ============================================================ 22 -->
+<!-- ============================================================ 23 -->
 <p class="promptline">~/spark-streaming <b>❯</b> the night before · everything above on one screen</p>
-<h2 id="s22" class="reveal"><span class="hico"><svg class="ico"><use href="#i-list"/></svg></span><span class="n">22.</span><span>Cheat sheet</span></h2>
+<h2 id="s23" class="reveal"><span class="hico"><svg class="ico"><use href="#i-list"/></svg></span><span class="n">23.</span><span>Cheat sheet</span></h2>
 <p class="sectionsub reveal">If you only have ten minutes, read this section and the diagrams</p>
 
 <h3 class="reveal">Spark UI diagnosis, in order</h3>
@@ -2312,7 +2517,7 @@ consumer groups in Kafka: [&#x27;billing&#x27;, &#x27;peek&#x27;, &#x27;read_com
 
 <footer class="reveal">
   <p style="margin-bottom:8px"><a href="../essentials.html">← Back to all articles</a></p>
-  <p style="color:#6b6b78;font-size:13px;margin-bottom:8px">15 generated diagrams · 26 code blocks, run on Spark 4.0.5, Kafka 4.3.2, Debezium 3.7.1 and PostgreSQL 16.2</p>
+  <p style="color:#6b6b78;font-size:13px;margin-bottom:8px">15 generated diagrams · 30 code blocks, run on Spark 4.0.5, Kafka 4.3.2, Debezium 3.7.1 and PostgreSQL 16.2</p>
   <p>© 2026 · Hao Tieu Kim · Built with GitHub Pages</p>
 </footer>
 
