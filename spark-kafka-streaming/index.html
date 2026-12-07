@@ -172,7 +172,7 @@
   <h1>Spark, Kafka and Streaming for Data Engineers</h1>
   <p class="dek">The engine, the log and the stream, as interviews actually test them: how Spark runs a query and why it gets slow, how Kafka stores and delivers events, how a database change becomes a Kafka event, and how Structured Streaming turns all of it into tables, exactly once. Every snippet on this page ran for real, and every output is its real output.</p>
   <div class="herobar"></div>
-  <p class="byline">~1 hr 5 min read · Dec 2026 · a drill book: run every snippet yourself · 23 sections, 15 diagrams, 36 code blocks, all run for real</p>
+  <p class="byline">~1 hr 15 min read · Dec 2026 · a drill book: run every snippet yourself · 23 sections, 15 diagrams, 41 code blocks, all run for real</p>
 </header>
 
 <div class="wrap">
@@ -385,8 +385,8 @@
 <span class="ln">23</span>  <span class="k">for</span> job <span class="k">in</span> sorted(st.getJobIdsForGroup(<span class="g">"demo"</span>)):
 <span class="ln">24</span>      <span class="k">for</span> sid <span class="k">in</span> sorted(st.getJobInfo(job).stageIds):
 <span class="ln">25</span>          print(<span class="g">f"job </span>{job}<span class="g"> · stage </span>{sid}<span class="g">: </span>{st.getStageInfo(sid).numTasks}<span class="g"> tasks"</span>)</code></pre>
-<div class="res reveal"><p class="cap">output · Spark 4.0.5 · local[4] · real run</p><pre class="plan">3 transformations took 0.15s and ran 0 jobs
-count() = 10,000 took 2.43s
+<div class="res reveal"><p class="cap">output · Spark 4.0.5 · local[4] · real run</p><pre class="plan">3 transformations took 0.16s and ran 0 jobs
+count() = 10,000 took 2.52s
 job 0 · stage 0: 4 tasks
 job 0 · stage 1: 200 tasks
 job 0 · stage 2: 1 tasks</pre></div>
@@ -482,6 +482,42 @@ job 0 · stage 2: 1 tasks</pre></div>
 <div class="def reveal">
 <p class="t">They will ask: "What is dynamic allocation, and when would you turn it off?"</p>
 <p style="margin:0">With <code>spark.dynamicAllocation.enabled</code>, Spark asks the cluster manager for more executors while tasks are waiting and releases executors that sit idle (after 60 seconds by default), between a configured minimum and maximum. Releasing an executor would lose the shuffle files it wrote, so it needs either an external shuffle service (the YARN setup) or shuffle tracking (<code>spark.dynamicAllocation.shuffleTracking.enabled</code>, the usual choice on Kubernetes), which keeps executors that still hold shuffle data. It suits shared clusters and jobs whose stages vary a lot in size. Turn it off, or set a high minimum, for steady streaming jobs and for latency-sensitive jobs where waiting for new executors costs more than idle ones.</p>
+</div>
+
+<h3 class="reveal">Spark 4: ANSI mode is on by default</h3>
+<div class="prose reveal">
+<p>For most of its history Spark SQL answered bad input quietly: a string that is not a number cast to <code>NULL</code>, an integer overflow wrapped around, a division by zero returned <code>NULL</code>. Spark 4.0 turned on <code>spark.sql.ansi.enabled</code>, which follows the SQL standard and fails the query instead. The same four expressions under both settings:</p>
+</div>
+
+<pre class="reveal"><code><span class="ln"> 1</span>  <span class="k">from</span> pyspark.errors <span class="k">import</span> ArithmeticException, NumberFormatException
+<span class="ln"> 2</span>  
+<span class="ln"> 3</span>  checks = [(<span class="g">"CAST('12a' AS INT)"</span>, <span class="g">"a bad cast"</span>),
+<span class="ln"> 4</span>            (<span class="g">"2147483647 + 1"</span>, <span class="g">"INT overflow"</span>),
+<span class="ln"> 5</span>            (<span class="g">"10 / 0"</span>, <span class="g">"division by zero"</span>),
+<span class="ln"> 6</span>            (<span class="g">"try_cast('12a' AS INT)"</span>, <span class="g">"try_ functions"</span>)]
+<span class="ln"> 7</span>  
+<span class="ln"> 8</span>  <span class="k">for</span> ansi <span class="k">in</span> (<span class="g">"true"</span>, <span class="g">"false"</span>):                    <span class="c"># true is the Spark 4 default</span>
+<span class="ln"> 9</span>      spark.conf.set(<span class="g">"spark.sql.ansi.enabled"</span>, ansi)
+<span class="ln">10</span>      print(<span class="g">f"spark.sql.ansi.enabled = </span>{ansi}<span class="g">"</span>)
+<span class="ln">11</span>      <span class="k">for</span> expr, label <span class="k">in</span> checks:
+<span class="ln">12</span>          <span class="k">try</span>:
+<span class="ln">13</span>              value = spark.sql(<span class="g">f"SELECT </span>{expr}<span class="g"> AS v"</span>).first().v
+<span class="ln">14</span>              print(<span class="g">f"  </span>{label:<span class="g">18</span>}<span class="g"> </span>{expr:<span class="g">24</span>}<span class="g"> -&gt; </span>{value}<span class="g">"</span>)
+<span class="ln">15</span>          <span class="k">except</span> (ArithmeticException, NumberFormatException) <span class="k">as</span> e:
+<span class="ln">16</span>              print(<span class="g">f"  </span>{label:<span class="g">18</span>}<span class="g"> </span>{expr:<span class="g">24</span>}<span class="g"> -&gt; error </span>{e.getCondition()}<span class="g">"</span>)</code></pre>
+<div class="res reveal"><p class="cap">output · Spark 4.0.5 · local[4] · real run</p><pre class="plan">spark.sql.ansi.enabled = true
+  a bad cast         CAST(&#x27;12a&#x27; AS INT)       -&gt; error CAST_INVALID_INPUT
+  INT overflow       2147483647 + 1           -&gt; error ARITHMETIC_OVERFLOW
+  division by zero   10 / 0                   -&gt; error DIVIDE_BY_ZERO
+  try_ functions     try_cast(&#x27;12a&#x27; AS INT)   -&gt; None
+spark.sql.ansi.enabled = false
+  a bad cast         CAST(&#x27;12a&#x27; AS INT)       -&gt; None
+  INT overflow       2147483647 + 1           -&gt; -2147483648
+  division by zero   10 / 0                   -&gt; None
+  try_ functions     try_cast(&#x27;12a&#x27; AS INT)   -&gt; None</pre></div>
+
+<div class="prose reveal">
+<p>With ANSI on, three of them stop the job with a named error; with it off, the overflow even returns a wrong number with no warning. This is the most common surprise when upgrading jobs to Spark 4: a pipeline that "worked" for years starts failing on dirty rows it used to turn into <code>NULL</code>. The fix is not to switch ANSI off globally, but to say what you mean where data is dirty: <code>try_cast</code>, <code>try_divide</code>, <code>try_add</code> and friends return <code>NULL</code> on bad input in both modes, and everything else fails loudly. "What changed in Spark 4?" is a fair interview question, and this is the answer that affects existing code.</p>
 </div>
 
 <div class="cx reveal"><span>action → job → stages → tasks</span><span>1 task = 1 partition = 1 core</span><span class="w">collect() <b>on big data = driver OOM</b></span></div>
@@ -974,8 +1010,8 @@ AQE      tasks=  9  median=  160,245  max=  613,600</pre></div>
 <span class="ln">22</span>  
 <span class="ln">23</span>  vip.unpersist()</code></pre>
 <div class="res reveal"><p class="cap">output · Spark 4.0.5 · local[4] · real run</p><pre class="plan">after cache():  Disk Memory Deserialized 1x Replicated, 0.0 MB in memory
-count #1: 400,000 rows in 1.97s, 9.0 MB cached
-count #2: 400,000 rows in 0.14s, 9.0 MB cached</pre></div>
+count #1: 400,000 rows in 2.14s, 9.0 MB cached
+count #2: 400,000 rows in 0.16s, 9.0 MB cached</pre></div>
 
 <div class="prose reveal">
 <p><code>cache()</code> is lazy like everything else: right after the call, nothing is stored. The first action computes the join and fills the cache as a side effect; the second action reads the cached copy and took a fraction of the time. For DataFrames, <code>cache()</code> means <code>MEMORY_AND_DISK</code>, which is what <code>Disk Memory Deserialized</code> spells out: partitions that do not fit in memory go to local disk rather than being recomputed.</p>
@@ -1016,6 +1052,57 @@ count #2: 400,000 rows in 0.14s, 9.0 MB cached</pre></div>
 <p class="promptline">~/spark-streaming <b>❯</b> the engine · the fastest data is the data you never read</p>
 <h2 id="s08" class="reveal"><span class="hico"><svg class="ico"><use href="#i-layers"/></svg></span><span class="n">08.</span><span>File layout and Delta</span></h2>
 <p class="sectionsub reveal">Parquet, the three kinds of pruning, small files, and what Delta adds on top</p>
+
+<h3 class="reveal">Choosing a file format</h3>
+<div class="prose reveal">
+<p>The first layout decision is the format. Row-based text formats (CSV, JSON) store each record as a line; columnar formats (Parquet, ORC) store each column's values together, compressed, with statistics. The same 1 million orders written four ways, then read back to sum one column:</p>
+</div>
+
+<pre class="reveal"><code><span class="ln"> 1</span>  <span class="k">import</span> os, time
+<span class="ln"> 2</span>  <span class="k">from</span> pyspark.sql <span class="k">import</span> functions <span class="k">as</span> F
+<span class="ln"> 3</span>  
+<span class="ln"> 4</span>  orders = spark.read.parquet(<span class="g">"orders"</span>).limit(1_000_000).cache()
+<span class="ln"> 5</span>  orders.count()
+<span class="ln"> 6</span>  
+<span class="ln"> 7</span>  <span class="k">def</span> size_mb(path):
+<span class="ln"> 8</span>      files = [os.path.join(d, f) <span class="k">for</span> d, _, fs <span class="k">in</span> os.walk(path)
+<span class="ln"> 9</span>               <span class="k">for</span> f <span class="k">in</span> fs <span class="k">if</span> <span class="k">not</span> f.startswith((<span class="g">"."</span>, <span class="g">"_"</span>))]
+<span class="ln">10</span>      <span class="k">return</span> sum(os.path.getsize(f) <span class="k">for</span> f <span class="k">in</span> files) / 1e6
+<span class="ln">11</span>  
+<span class="ln">12</span>  print(<span class="g">f"</span>{<span class="g">'format'</span>:<span class="g">8</span>}<span class="g"> </span>{<span class="g">'size'</span>:<span class="g">&gt;9</span>}<span class="g">   sum(amount)"</span>)
+<span class="ln">13</span>  <span class="k">for</span> fmt <span class="k">in</span> (<span class="g">"csv"</span>, <span class="g">"json"</span>, <span class="g">"orc"</span>, <span class="g">"parquet"</span>):
+<span class="ln">14</span>      (orders.write.format(fmt).mode(<span class="g">"overwrite"</span>)
+<span class="ln">15</span>             .option(<span class="g">"header"</span>, <span class="k">True</span>).save(<span class="g">f"fmt_</span>{fmt}<span class="g">"</span>))
+<span class="ln">16</span>      reader = spark.read.format(fmt).option(<span class="g">"header"</span>, <span class="k">True</span>)
+<span class="ln">17</span>      <span class="k">if</span> fmt <span class="k">in</span> (<span class="g">"csv"</span>, <span class="g">"json"</span>):
+<span class="ln">18</span>          reader = reader.schema(orders.schema)             <span class="c"># no inference pass</span>
+<span class="ln">19</span>      times = []
+<span class="ln">20</span>      <span class="k">for</span> _ <span class="k">in</span> range(3):
+<span class="ln">21</span>          t = time.time()
+<span class="ln">22</span>          reader.load(<span class="g">f"fmt_</span>{fmt}<span class="g">"</span>).agg(F.sum(<span class="g">"amount"</span>)).collect()
+<span class="ln">23</span>          times.append(time.time() - t)
+<span class="ln">24</span>      print(<span class="g">f"</span>{fmt:<span class="g">8</span>}<span class="g"> </span>{size_mb(<span class="g">f'fmt_</span>{fmt}<span class="g">'</span>):<span class="g">6.1f</span>}<span class="g"> MB   </span>{min(times):<span class="g">.2f</span>}<span class="g">s"</span>)</code></pre>
+<div class="res reveal"><p class="cap">output · Spark 4.0.5 · local[4] · real run</p><pre class="plan">format        size   sum(amount)
+csv        33.9 MB   0.41s
+json       96.9 MB   0.46s
+orc         9.0 MB   0.15s
+parquet    14.4 MB   0.13s</pre></div>
+
+<div class="prose reveal">
+<p>JSON repeats every field name in every row, so it was the largest; the columnar formats were several times smaller and the fastest to read, because summing <code>amount</code> touched only that column. CSV and JSON also had to be given a schema here: without one, Spark reads the data an extra time to infer types, and gets them wrong as often as not.</p>
+</div>
+
+<div class="tablewrap reveal">
+<table>
+<thead><tr><th>Format</th><th>Layout</th><th>Splittable</th><th>Use for</th></tr></thead>
+<tbody>
+<tr><td>Parquet</td><td>columnar, compressed, statistics</td><td>yes, by row group</td><td>the default for analytics; the files under Delta, Iceberg and Hudi</td></tr>
+<tr><td>ORC</td><td>columnar, compressed, statistics</td><td>yes, by stripe</td><td>Hive-centric platforms; same trade-offs as Parquet</td></tr>
+<tr><td>Avro</td><td>row-based binary, schema stored with the data</td><td>yes, by block</td><td>Kafka messages with a schema registry (§13), row-at-a-time writes</td></tr>
+<tr><td>CSV, JSON</td><td>row-based text, no types</td><td>only uncompressed (or with splittable codecs)</td><td>exchange with other systems, landing raw data; convert on ingest</td></tr>
+</tbody>
+</table>
+</div>
 
 <div class="prose reveal">
 <p><b>Parquet</b> stores a file as row groups (default up to 128 MB), and inside each row group, one chunk per column with min/max statistics in the footer. That layout gives Spark three ways to skip data, and one measurement shows all three. The table is 4 million orders, written once with <code>partitionBy("country")</code> (one folder per country) and once sorted by <code>order_id</code>:</p>
@@ -1182,6 +1269,92 @@ time travel: version 2 had 3,000 rows; now 10,000</pre></div>
 <p style="margin:0">Stop making them: <code>coalesce</code> or repartition before the write, larger trigger intervals for streams, Delta's optimized writes or auto-compaction where available. Then fix what exists: <code>OPTIMIZE</code> (compaction, optionally with <code>ZORDER BY</code> or liquid clustering), then <code>VACUUM</code> once readers no longer need the old files.</p>
 </div>
 
+<h3 class="reveal">Schema enforcement and evolution</h3>
+<div class="prose reveal">
+<p>Plain Parquet folders accept whatever you write, so a job that adds a column, or writes <code>id</code> as a string by mistake, silently produces files that disagree with each other. Delta checks every write against the table's schema (<b>schema enforcement</b>) and changes the schema only when you ask (<b>schema evolution</b>):</p>
+</div>
+
+<pre class="reveal"><code><span class="ln"> 1</span>  <span class="k">import</span> re, shutil
+<span class="ln"> 2</span>  <span class="k">from</span> pyspark.errors <span class="k">import</span> AnalysisException
+<span class="ln"> 3</span>  
+<span class="ln"> 4</span>  shutil.rmtree(<span class="g">"people"</span>, ignore_errors=<span class="k">True</span>)
+<span class="ln"> 5</span>  spark.createDataFrame([(1, <span class="g">"ana"</span>)], <span class="g">"id INT, name STRING"</span>) \
+<span class="ln"> 6</span>       .write.format(<span class="g">"delta"</span>).save(<span class="g">"people"</span>)
+<span class="ln"> 7</span>  
+<span class="ln"> 8</span>  <span class="k">def</span> attempt(label, df, mode=<span class="g">"append"</span>, **options):
+<span class="ln"> 9</span>      <span class="k">try</span>:
+<span class="ln">10</span>          df.write.format(<span class="g">"delta"</span>).mode(mode).options(**options).save(<span class="g">"people"</span>)
+<span class="ln">11</span>          cols = <span class="g">", "</span>.join(spark.read.format(<span class="g">"delta"</span>).load(<span class="g">"people"</span>).columns)
+<span class="ln">12</span>          print(<span class="g">f"</span>{label:<span class="g">34</span>}<span class="g"> ok      columns: </span>{cols}<span class="g">"</span>)
+<span class="ln">13</span>      <span class="k">except</span> AnalysisException <span class="k">as</span> e:
+<span class="ln">14</span>          reason = re.sub(<span class="g">r"^\[\w+\] "</span>, <span class="g">""</span>, str(e).splitlines()[0])   <span class="c"># drop the code</span>
+<span class="ln">15</span>          print(<span class="g">f"</span>{label:<span class="g">34</span>}<span class="g"> FAILED  </span>{reason[:38]}<span class="g">..."</span>)
+<span class="ln">16</span>  
+<span class="ln">17</span>  with_email = spark.createDataFrame([(2, <span class="g">"bo"</span>, <span class="g">"bo@x.io"</span>)],
+<span class="ln">18</span>                                     <span class="g">"id INT, name STRING, email STRING"</span>)
+<span class="ln">19</span>  attempt(<span class="g">"new column, plain append"</span>, with_email)
+<span class="ln">20</span>  attempt(<span class="g">"new column, mergeSchema"</span>, with_email, mergeSchema=<span class="g">"true"</span>)
+<span class="ln">21</span>  
+<span class="ln">22</span>  id_as_text = spark.createDataFrame([(<span class="g">"3"</span>, <span class="g">"cy"</span>)], <span class="g">"id STRING, name STRING"</span>)
+<span class="ln">23</span>  attempt(<span class="g">"id INT -&gt; STRING, mergeSchema"</span>, id_as_text, mergeSchema=<span class="g">"true"</span>)
+<span class="ln">24</span>  attempt(<span class="g">"id INT -&gt; STRING, overwriteSchema"</span>, id_as_text, mode=<span class="g">"overwrite"</span>,
+<span class="ln">25</span>          overwriteSchema=<span class="g">"true"</span>)</code></pre>
+<div class="res reveal"><p class="cap">output · Spark 4.0.5 · local[4] · real run</p><pre class="plan">new column, plain append           FAILED  A schema mismatch detected when writin...
+new column, mergeSchema            ok      columns: id, name, email
+id INT -&gt; STRING, mergeSchema      FAILED  Failed to merge fields &#x27;id&#x27; and &#x27;id&#x27;...
+id INT -&gt; STRING, overwriteSchema  ok      columns: id, name</pre></div>
+
+<div class="prose reveal">
+<p>A new column is rejected by default and accepted with <code>mergeSchema</code>, which adds it and leaves it <code>NULL</code> for existing rows. A changed type is rejected even with <code>mergeSchema</code>, because old files cannot be reinterpreted; replacing the schema takes an <code>overwrite</code> with <code>overwriteSchema</code>, which rewrites the table. In a pipeline, let bronze evolve (new upstream fields should not stop ingestion), and keep silver and gold strict, so a schema change there is a decision rather than an accident.</p>
+</div>
+
+<h3 class="reveal">Rerunning a batch job safely</h3>
+<div class="prose reveal">
+<p>Batch jobs get rerun: a bug fix, a late source file, a backfill. A rerun must replace the day it computed, not add to it and not touch other days. A table partitioned by day, rerun for 2026-12-02 with corrected data (1,200 rows instead of 1,000):</p>
+</div>
+
+<pre class="reveal"><code><span class="ln"> 1</span>  <span class="k">import</span> shutil
+<span class="ln"> 2</span>  <span class="k">from</span> pyspark.sql <span class="k">import</span> functions <span class="k">as</span> F
+<span class="ln"> 3</span>  
+<span class="ln"> 4</span>  <span class="k">def</span> day(d, n):                                 <span class="c"># one day of rows</span>
+<span class="ln"> 5</span>      <span class="k">return</span> spark.range(n).select(F.lit(d).cast(<span class="g">"date"</span>).alias(<span class="g">"day"</span>), <span class="g">"id"</span>)
+<span class="ln"> 6</span>  
+<span class="ln"> 7</span>  <span class="k">def</span> build(fmt):                                <span class="c"># 3 days, 1,000 rows each</span>
+<span class="ln"> 8</span>      shutil.rmtree(<span class="g">"daily"</span>, ignore_errors=<span class="k">True</span>)
+<span class="ln"> 9</span>      <span class="k">for</span> d <span class="k">in</span> (<span class="g">"2026-12-01"</span>, <span class="g">"2026-12-02"</span>, <span class="g">"2026-12-03"</span>):
+<span class="ln">10</span>          (day(d, 1000).write.format(fmt).mode(<span class="g">"append"</span>)
+<span class="ln">11</span>                       .partitionBy(<span class="g">"day"</span>).save(<span class="g">"daily"</span>))
+<span class="ln">12</span>  
+<span class="ln">13</span>  <span class="k">def</span> show(label, fmt):
+<span class="ln">14</span>      rows = spark.read.format(fmt).load(<span class="g">"daily"</span>).groupBy(<span class="g">"day"</span>).count().collect()
+<span class="ln">15</span>      print(<span class="g">f"</span>{label:<span class="g">34</span>}<span class="g">"</span>, {str(r.day)[-5:]: r[<span class="g">"count"</span>] <span class="k">for</span> r <span class="k">in</span> sorted(rows)})
+<span class="ln">16</span>  
+<span class="ln">17</span>  fixed = day(<span class="g">"2026-12-02"</span>, 1200)                <span class="c"># yesterday's job, rerun with a fix</span>
+<span class="ln">18</span>  
+<span class="ln">19</span>  build(<span class="g">"parquet"</span>); fixed.write.mode(<span class="g">"append"</span>).partitionBy(<span class="g">"day"</span>).parquet(<span class="g">"daily"</span>)
+<span class="ln">20</span>  show(<span class="g">"append (the naive rerun)"</span>, <span class="g">"parquet"</span>)
+<span class="ln">21</span>  
+<span class="ln">22</span>  build(<span class="g">"parquet"</span>); fixed.write.mode(<span class="g">"overwrite"</span>).partitionBy(<span class="g">"day"</span>).parquet(<span class="g">"daily"</span>)
+<span class="ln">23</span>  show(<span class="g">"overwrite, static (default)"</span>, <span class="g">"parquet"</span>)
+<span class="ln">24</span>  
+<span class="ln">25</span>  build(<span class="g">"parquet"</span>)
+<span class="ln">26</span>  spark.conf.set(<span class="g">"spark.sql.sources.partitionOverwriteMode"</span>, <span class="g">"dynamic"</span>)
+<span class="ln">27</span>  fixed.write.mode(<span class="g">"overwrite"</span>).partitionBy(<span class="g">"day"</span>).parquet(<span class="g">"daily"</span>)
+<span class="ln">28</span>  show(<span class="g">"overwrite, dynamic"</span>, <span class="g">"parquet"</span>)
+<span class="ln">29</span>  
+<span class="ln">30</span>  build(<span class="g">"delta"</span>)
+<span class="ln">31</span>  (fixed.write.format(<span class="g">"delta"</span>).mode(<span class="g">"overwrite"</span>)
+<span class="ln">32</span>        .option(<span class="g">"replaceWhere"</span>, <span class="g">"day = '2026-12-02'"</span>).save(<span class="g">"daily"</span>))
+<span class="ln">33</span>  show(<span class="g">"Delta replaceWhere"</span>, <span class="g">"delta"</span>)</code></pre>
+<div class="res reveal"><p class="cap">output · Spark 4.0.5 · local[4] · real run</p><pre class="plan">append (the naive rerun)           {&#x27;12-01&#x27;: 1000, &#x27;12-02&#x27;: 2200, &#x27;12-03&#x27;: 1000}
+overwrite, static (default)        {&#x27;12-02&#x27;: 1200}
+overwrite, dynamic                 {&#x27;12-01&#x27;: 1000, &#x27;12-02&#x27;: 1200, &#x27;12-03&#x27;: 1000}
+Delta replaceWhere                 {&#x27;12-01&#x27;: 1000, &#x27;12-02&#x27;: 1200, &#x27;12-03&#x27;: 1000}</pre></div>
+
+<div class="prose reveal">
+<p><b>Append</b> doubled the day. <b>Overwrite</b> in the default <code>static</code> mode is worse: it replaced the <b>whole table</b> with the one day the job wrote, which is how a backfill quietly deletes history. With <code>spark.sql.sources.partitionOverwriteMode=dynamic</code>, overwrite replaces only the partitions present in the new data. On Delta, <code>replaceWhere</code> states the replaced range explicitly, works on any column rather than only partition columns, and fails the write if the new data falls outside the range. Either makes the job <b>idempotent</b>: running it twice for the same day gives the same table, which is what lets an orchestrator retry it safely.</p>
+</div>
+
 <div class="cx reveal"><span>column · partition · statistics</span><span>stats need <b>clustered data</b></span><span>Delta = Parquet + a log</span><span class="w">VACUUM <b>ends time travel</b></span></div>
 
 <!-- ============================================================ 09 -->
@@ -1221,12 +1394,12 @@ time travel: version 2 had 3,000 rows; now 10,000</pre></div>
 <span class="ln">26</span>  run(<span class="g">"built-in"</span>, F.col(<span class="g">"amount"</span>) * 1.19)
 <span class="ln">27</span>  run(<span class="g">"pandas UDF"</span>, gross_pandas(<span class="g">"amount"</span>))
 <span class="ln">28</span>  run(<span class="g">"plain UDF"</span>, gross_plain(<span class="g">"amount"</span>))</code></pre>
-<div class="res reveal"><p class="cap">output · Spark 4.0.5 · local[4] · real run</p><pre class="plan">built-in       0.11s   python operator: none
-pandas UDF     0.46s   python operator: [&#x27;ArrowEvalPython&#x27;]
-plain UDF      1.43s   python operator: [&#x27;BatchEvalPython&#x27;]</pre></div>
+<div class="res reveal"><p class="cap">output · Spark 4.0.5 · local[4] · real run</p><pre class="plan">built-in       0.10s   python operator: none
+pandas UDF     0.55s   python operator: [&#x27;ArrowEvalPython&#x27;]
+plain UDF      1.41s   python operator: [&#x27;BatchEvalPython&#x27;]</pre></div>
 
 <div class="prose reveal">
-<p>The plain UDF was about 1.43 s against 0.11 s for the built-in expression, and the pandas UDF sat in between. The plan shows which one you have: <code>BatchEvalPython</code> is a plain UDF, <code>ArrowEvalPython</code> a pandas UDF (§03). Python UDFs also hide the column from the optimizer, so a filter on a UDF result cannot be pushed into the scan, and the Python workers use memory outside the JVM heap, which is the <code>memoryOverhead</code> trap of §07.</p>
+<p>The plain UDF was about 1.41 s against 0.10 s for the built-in expression, and the pandas UDF sat in between. The plan shows which one you have: <code>BatchEvalPython</code> is a plain UDF, <code>ArrowEvalPython</code> a pandas UDF (§03). Python UDFs also hide the column from the optimizer, so a filter on a UDF result cannot be pushed into the scan, and the Python workers use memory outside the JVM heap, which is the <code>memoryOverhead</code> trap of §07.</p>
 </div>
 
 <div class="tablewrap reveal">
@@ -1281,7 +1454,7 @@ plain UDF      1.43s   python operator: [&#x27;BatchEvalPython&#x27;]</pre></div
 <div class="res reveal"><p class="cap">output · Spark 4.0.5 · local[4] · real run</p><pre class="plan">+- Window [row_number() windowspecdefinition(customer_id#1L, order_dat ...
 +- Sort [customer_id#1L ASC NULLS FIRST, order_date#4 DESC NULLS LAST, ...
 +- Exchange hashpartitioning(customer_id#1L, 200), ENSURE_REQUIREMENTS ...
-latest per customer, row_number = 1:  1.48s
+latest per customer, row_number = 1:  1.43s
 latest per customer, max_by:          0.86s
 same rows: True</pre></div>
 
@@ -1358,12 +1531,12 @@ same rows: True</pre></div>
 <span class="ln">23</span>  
 <span class="ln">24</span>  spark.conf.set(<span class="g">"spark.sql.autoBroadcastJoinThreshold"</span>, 10 * 1024 * 1024)
 <span class="ln">25</span>  best_of_3(<span class="g">"+ broadcast the 50k-row dimension"</span>)</code></pre>
-<div class="res reveal"><p class="cap">output · Spark 4.0.5 · local[4] · real run</p><pre class="plan">before: sort-merge join, skewed, 200 partitions  1.25s
-+ AQE (coalesce + skew split)                   0.70s
-+ broadcast the 50k-row dimension               0.20s</pre></div>
+<div class="res reveal"><p class="cap">output · Spark 4.0.5 · local[4] · real run</p><pre class="plan">before: sort-merge join, skewed, 200 partitions  1.29s
++ AQE (coalesce + skew split)                   0.73s
++ broadcast the 50k-row dimension               0.24s</pre></div>
 
 <div class="prose reveal">
-<p>From 1.25 s to 0.20 s, on 4 local cores. AQE alone took out the empty partitions and split the hot key; broadcasting the dimension removed the shuffle of the big side entirely, which also made the skew irrelevant. On a real cluster the absolute numbers are minutes instead of seconds, and the order of the fixes is the same: <b>measure, change one thing, measure again</b>.</p>
+<p>From 1.29 s to 0.24 s, on 4 local cores. AQE alone took out the empty partitions and split the hot key; broadcasting the dimension removed the shuffle of the big side entirely, which also made the skew irrelevant. On a real cluster the absolute numbers are minutes instead of seconds, and the order of the fixes is the same: <b>measure, change one thing, measure again</b>.</p>
 </div>
 
 <div class="cx reveal"><span>slowest stage first</span><span>one change at a time</span><span>broadcast beats tuning the shuffle</span></div>
@@ -1381,7 +1554,7 @@ same rows: True</pre></div>
 <span class="ln">2</span>    --partitions 3 --replication-factor 1
 <span class="ln">3</span>  <span class="k">kafka-topics.sh</span> --bootstrap-server localhost:9092 --describe --topic orders</code></pre>
 <div class="res reveal"><p class="cap">output · Kafka 4.3.2 · real run</p><pre class="plan">Created topic orders.
-Topic: orders	TopicId: b6pf4l5qTk2R9rRGtdTSbg	PartitionCount: 3	ReplicationFactor: 1	Configs: min.insync.replicas=1,segment.bytes=1073741824
+Topic: orders	TopicId: 0B0dL1rkTXy8gi8ggMx1hw	PartitionCount: 3	ReplicationFactor: 1	Configs: min.insync.replicas=1,segment.bytes=1073741824
 	Topic: orders	Partition: 0	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
 	Topic: orders	Partition: 1	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
 	Topic: orders	Partition: 2	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: </pre></div>
@@ -1454,7 +1627,7 @@ Topic: orders	TopicId: b6pf4l5qTk2R9rRGtdTSbg	PartitionCount: 3	ReplicationFacto
 <div class="res reveal"><p class="cap">output · Kafka 4.3.2 · real run</p><pre class="plan">ClusterId:              B7j82OSVTf-BzQpM0_Z9Sg
 LeaderId:               1
 LeaderEpoch:            2
-HighWatermark:          14114
+HighWatermark:          16648
 MaxFollowerLag:         0
 MaxFollowerLagTimeMs:   0
 CurrentVoters:          [{&quot;id&quot;: 1, &quot;directoryId&quot;: &quot;kg-Gv7vwRm2vYV46aoxjlg&quot;, &quot;endpoints&quot;: [&quot;CONTROLLER://localhost:9093&quot;]}]
@@ -1562,8 +1735,7 @@ cy   -&gt; p2@1, p2@3</pre></div>
 leader-epoch-checkpoint
 partition.metadata
 baseOffset: 0 lastOffset: 3 count: 4 position: 0
-baseOffset: 4 lastOffset: 4 count: 1 position: 197
-baseOffset: 5 lastOffset: 5 count: 1 position: 284</pre></div>
+baseOffset: 4 lastOffset: 4 count: 1 position: 197</pre></div>
 
 <div class="prose reveal">
 <p>The <code>.log</code> file holds record batches back to back, named after the first offset it contains. The <code>.index</code> file maps offsets to byte positions, sparsely (one entry roughly every 4 KB of log), and <code>.timeindex</code> maps timestamps to offsets. So "read from offset 5" is a binary search in a small index plus one disk seek, and "rewind to 09:00" uses the time index. ana's first four orders arrived in one batch because the producer waited 5 ms to fill it (<code>linger.ms</code>, §12); the late orders came one at a time. The layout also explains three interview answers. Kafka is fast because it only appends sequentially and lets the operating system's page cache serve recent reads, sending file data to the network without copying it through the JVM (zero-copy). Retention is cheap because it deletes whole closed segments rather than individual records, so the oldest data can outlive <code>retention.ms</code> by up to one segment. And compaction (§13) rewrites closed segments, never the active one.</p>
@@ -1621,11 +1793,11 @@ baseOffset: 5 lastOffset: 5 count: 1 position: 284</pre></div>
 <span class="ln">21</span>  <span class="k">for</span> t <span class="k">in</span> ts: t.join()
 <span class="ln">22</span>  <span class="k">for</span> name, (parts, n) <span class="k">in</span> sorted(out.items()):
 <span class="ln">23</span>      print(<span class="g">f"</span>{name}<span class="g">: partitions </span>{parts}<span class="g">, read </span>{n}<span class="g"> messages"</span>)</code></pre>
-<div class="res reveal"><p class="cap">output · Kafka 4.3.2 · real run</p><pre class="plan">consumer-1: partitions [0, 1], read 4 messages
-consumer-2: partitions [2], read 4 messages</pre></div>
+<div class="res reveal"><p class="cap">output · Kafka 4.3.2 · real run</p><pre class="plan">consumer-1: partitions [2], read 4 messages
+consumer-2: partitions [0, 1], read 4 messages</pre></div>
 
 <figure class="diagram reveal">
-<svg viewBox="0 0 880 262" role="img" aria-label="Three partitions on the left, two consumers on the right. consumer-1 owns partitions 0, 1; consumer-2 owns partitions 2. A third consumer would take one partition; a fourth would sit idle." font-family="JetBrains Mono, ui-monospace, monospace">
+<svg viewBox="0 0 880 262" role="img" aria-label="Three partitions on the left, two consumers on the right. consumer-1 owns partitions 2; consumer-2 owns partitions 0, 1. A third consumer would take one partition; a fourth would sit idle." font-family="JetBrains Mono, ui-monospace, monospace">
   <defs><marker id="a11" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9AA0B4"/></marker><marker id="c11" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28B9FF"/></marker><marker id="b11" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5C78FF"/></marker><marker id="m11" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#FFB454"/></marker></defs>
   <text x="440.0" y="26.0" font-size="11" fill="#E7E7EE" text-anchor="middle" letter-spacing="1.6">CONSUMER GROUP &#x27;billing&#x27;: EACH PARTITION HAS ONE OWNER</text>
   <rect x="60.0" y="60.0" width="170.0" height="40.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
@@ -1636,11 +1808,11 @@ consumer-2: partitions [2], read 4 messages</pre></div>
   <text x="145.0" y="206.0" font-size="12.5" fill="#E7E7EE" text-anchor="middle">orders · partition 2</text>
   <rect x="560.0" y="78.0" width="200.0" height="46.0" rx="8" fill="#16324d" stroke="#28B9FF" stroke-width="1.5"/>
   <text x="660.0" y="107.0" font-size="13" fill="#E7E7EE" text-anchor="middle" font-weight="800">consumer-1</text>
-  <line x1="230.0" y1="80.0" x2="560.0" y2="101.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c11)"/>
-  <line x1="230.0" y1="140.0" x2="560.0" y2="101.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c11)"/>
+  <line x1="230.0" y1="200.0" x2="560.0" y2="101.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c11)"/>
   <rect x="560.0" y="174.0" width="200.0" height="46.0" rx="8" fill="#16324d" stroke="#28B9FF" stroke-width="1.5"/>
   <text x="660.0" y="203.0" font-size="13" fill="#E7E7EE" text-anchor="middle" font-weight="800">consumer-2</text>
-  <line x1="230.0" y1="200.0" x2="560.0" y2="197.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c11)"/>
+  <line x1="230.0" y1="80.0" x2="560.0" y2="197.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c11)"/>
+  <line x1="230.0" y1="140.0" x2="560.0" y2="197.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c11)"/>
   <text x="440.0" y="246.0" font-size="12.5" fill="#FFB454" text-anchor="middle">more consumers than partitions = idle consumers; partitions cap parallelism</text>
 </svg>
 <figcaption>The assignment from the run above. When a consumer joins or dies, the group rebalances and partitions move; anything processed but not yet committed is processed again by the new owner.</figcaption>
@@ -1648,6 +1820,66 @@ consumer-2: partitions [2], read 4 messages</pre></div>
 
 <div class="prose reveal">
 <p>Partitions are the unit of parallelism. A third consumer would get one partition; a fourth would get nothing and sit idle. When a member joins, leaves or stops polling for longer than <code>max.poll.interval.ms</code>, the group <b>rebalances</b> and partitions move. Anything a consumer processed but had not committed is processed again by the new owner. Kafka 4.0 made a new rebalance protocol (KIP-848) generally available, in which the broker computes assignments incrementally so the whole group no longer stops on every change.</p>
+<p>How does the group know a member is gone? Two separate timers, and confusing them is a classic interview slip:</p>
+</div>
+
+<div class="tablewrap reveal">
+<table>
+<thead><tr><th>Setting</th><th>Default</th><th>Detects</th></tr></thead>
+<tbody>
+<tr><td><code>session.timeout.ms</code> with <code>heartbeat.interval.ms</code></td><td style="white-space:nowrap">45 s, 3 s</td><td>a dead process: heartbeats come from a background thread, so they stop only when the consumer crashes or the network fails</td></tr>
+<tr><td><code>max.poll.interval.ms</code></td><td>5 min</td><td>a stuck consumer: alive and heartbeating, but not calling <code>poll()</code> because processing one batch takes too long</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="prose reveal">
+<p>Consumer <code>a</code> below keeps heartbeating but stops polling, as if one record took 15 seconds to process, with the poll limit lowered to 7 seconds:</p>
+</div>
+
+<pre class="reveal"><code><span class="ln"> 1</span>  <span class="k">import</span> time
+<span class="ln"> 2</span>  <span class="k">from</span> confluent_kafka <span class="k">import</span> Consumer
+<span class="ln"> 3</span>  
+<span class="ln"> 4</span>  <span class="k">def</span> member(name):
+<span class="ln"> 5</span>      <span class="k">return</span> Consumer({<span class="g">"bootstrap.servers"</span>: <span class="g">"localhost:9092"</span>,
+<span class="ln"> 6</span>                       <span class="g">"group.id"</span>: <span class="g">"liveness"</span>,
+<span class="ln"> 7</span>                       <span class="g">"session.timeout.ms"</span>: 6000,      <span class="c"># no heartbeat for 6 s = dead</span>
+<span class="ln"> 8</span>                       <span class="g">"heartbeat.interval.ms"</span>: 1000,   <span class="c"># sent by a background thread</span>
+<span class="ln"> 9</span>                       <span class="g">"max.poll.interval.ms"</span>: 7000,    <span class="c"># no poll() for 7 s = stuck</span>
+<span class="ln">10</span>                       <span class="g">"auto.offset.reset"</span>: <span class="g">"earliest"</span>})
+<span class="ln">11</span>  
+<span class="ln">12</span>  a, b = member(<span class="g">"a"</span>), member(<span class="g">"b"</span>)
+<span class="ln">13</span>  a.subscribe([<span class="g">"orders"</span>]); b.subscribe([<span class="g">"orders"</span>])
+<span class="ln">14</span>  
+<span class="ln">15</span>  <span class="k">def</span> poll_both(seconds):
+<span class="ln">16</span>      end = time.time() + seconds
+<span class="ln">17</span>      <span class="k">while</span> time.time() &lt; end:
+<span class="ln">18</span>          a.poll(0.2); b.poll(0.2)
+<span class="ln">19</span>  
+<span class="ln">20</span>  <span class="k">def</span> owners():
+<span class="ln">21</span>      parts = <span class="k">lambda</span> c: sorted(p.partition <span class="k">for</span> p <span class="k">in</span> c.assignment())
+<span class="ln">22</span>      <span class="k">return</span> <span class="g">f"a=</span>{parts(a)}<span class="g">  b=</span>{parts(b)}<span class="g">"</span>
+<span class="ln">23</span>  
+<span class="ln">24</span>  poll_both(12)
+<span class="ln">25</span>  print(<span class="g">"both polling:           "</span>, owners())
+<span class="ln">26</span>  
+<span class="ln">27</span>  end = time.time() + 15            <span class="c"># a is "processing" a slow record: no poll()</span>
+<span class="ln">28</span>  <span class="k">while</span> time.time() &lt; end:
+<span class="ln">29</span>      b.poll(0.2)                         <span class="c"># (its heartbeat thread keeps running)</span>
+<span class="ln">30</span>  print(<span class="g">"a stalled for 15 s:     "</span>, owners().split(<span class="g">"  "</span>)[1])
+<span class="ln">31</span>  
+<span class="ln">32</span>  m = a.poll(1)
+<span class="ln">33</span>  print(<span class="g">"a polls again and gets: "</span>, m.error().name() <span class="k">if</span> m <span class="k">and</span> m.error() <span class="k">else</span> m)
+<span class="ln">34</span>  a.close(); b.close()</code></pre>
+<div class="res reveal"><p class="cap">output · Kafka 4.3.2 · real run</p><pre class="plan">both polling:            a=[2]  b=[0, 1]
+a stalled for 15 s:      b=[0, 1, 2]
+a polls again and gets:  _MAX_POLL_EXCEEDED</pre></div>
+
+<div class="prose reveal">
+<p>After 7 seconds without a poll, <code>a</code> left the group and <code>b</code> took all three partitions, although <code>a</code> never crashed. When <code>a</code> finally polled again it was told so, and the offsets it had not committed were processed again by <code>b</code>. The fix for slow processing is never a huge <code>max.poll.interval.ms</code>: fetch fewer records per poll (<code>max.poll.records</code>) or hand the slow work to another thread and keep polling. With the new consumer protocol of Kafka 4 (KIP-848), the session timeout is set on the broker for the whole group rather than by each client.</p>
+</div>
+
+<div class="prose reveal">
 <p><b>Lag</b> is the number of records written but not yet consumed: log-end offset minus committed offset, per partition. Five more orders arrive while <code>billing</code> is stopped:</p>
 </div>
 
@@ -1807,9 +2039,9 @@ log end offset 5: 3 messages + 2 transaction markers</pre></div>
 <span class="ln">7</span>  <span class="k">pg_waldump</span> -p <span class="g">"$PGDATA/pg_wal"</span> -s <span class="g">"$START"</span> -e <span class="g">"$END"</span> |
 <span class="ln">8</span>    <span class="k">sed</span> -E 's/rmgr: (\S+) .*tx: +(\w+), lsn: (\S+),.*desc: (\S+).*/\1 \2 \3 \4/' |
 <span class="ln">9</span>    <span class="k">awk</span> '{printf <span class="g">"%-12s tx %s  lsn %s  %s\n"</span>, $1, $2, $3, $4}' </code></pre>
-<div class="res reveal"><p class="cap">output · PostgreSQL 16.2 · real run</p><pre class="plan">LSN 0/90E75E0 -&gt; 0/90E7668
-Heap         tx 2040  lsn 0/090E75E0  HOT_UPDATE
-Transaction  tx 2040  lsn 0/090E7638  COMMIT</pre></div>
+<div class="res reveal"><p class="cap">output · PostgreSQL 16.2 · real run</p><pre class="plan">LSN 0/A2E7540 -&gt; 0/A2E75C8
+Heap         tx 2251  lsn 0/0A2E7540  HOT_UPDATE
+Transaction  tx 2251  lsn 0/0A2E7598  COMMIT</pre></div>
 
 <div class="prose reveal">
 <p>Two records: the row change (a <code>HOT_UPDATE</code>, an update that fit in the same page) and the transaction's <code>COMMIT</code>. Logical decoding emits changes only at commit, in commit order, so a CDC consumer never sees a transaction that later rolled back.</p>
@@ -1876,13 +2108,13 @@ Transaction  tx 2040  lsn 0/090E7638  COMMIT</pre></div>
 <span class="ln">30</span>  keep = (<span class="g">"connector"</span>, <span class="g">"table"</span>, <span class="g">"txId"</span>, <span class="g">"lsn"</span>, <span class="g">"snapshot"</span>)
 <span class="ln">31</span>  update[<span class="g">"source"</span>] = {k: update[<span class="g">"source"</span>][k] <span class="k">for</span> k <span class="k">in</span> keep}    <span class="c"># trimmed for the page</span>
 <span class="ln">32</span>  print(json.dumps(update, indent=1))</code></pre>
-<div class="res reveal"><p class="cap">output · PostgreSQL 16.2 + Debezium 3.7.1 · real run</p><pre class="plan">offset 0  key={&quot;order_id&quot;:1}  op=r  before=None  after=placed/40.00  lsn=151942144
-offset 1  key={&quot;order_id&quot;:2}  op=r  before=None  after=placed/15.50  lsn=151942144
-offset 2  key={&quot;order_id&quot;:3}  op=c  before=None  after=placed/99.00  lsn=151942184
-offset 3  key={&quot;order_id&quot;:1}  op=u  before=None  after=shipped/40.00  lsn=151942376
-offset 4  key={&quot;order_id&quot;:2}  op=d  before=key only  after=None  lsn=151942512
+<div class="res reveal"><p class="cap">output · PostgreSQL 16.2 + Debezium 3.7.1 · real run</p><pre class="plan">offset 0  key={&quot;order_id&quot;:1}  op=r  before=None  after=placed/40.00  lsn=170816352
+offset 1  key={&quot;order_id&quot;:2}  op=r  before=None  after=placed/15.50  lsn=170816352
+offset 2  key={&quot;order_id&quot;:3}  op=c  before=None  after=placed/99.00  lsn=170816392
+offset 3  key={&quot;order_id&quot;:1}  op=u  before=None  after=shipped/40.00  lsn=170816584
+offset 4  key={&quot;order_id&quot;:2}  op=d  before=key only  after=None  lsn=170816720
 offset 5  key={&quot;order_id&quot;:2}  (tombstone)
-offset 6  key={&quot;order_id&quot;:3}  op=u  before=None  after=paid/99.00  lsn=151942624
+offset 6  key={&quot;order_id&quot;:3}  op=u  before=None  after=paid/99.00  lsn=170816832
 {
  &quot;before&quot;: null,
  &quot;after&quot;: {
@@ -1894,19 +2126,19 @@ offset 6  key={&quot;order_id&quot;:3}  op=u  before=None  after=paid/99.00  lsn
  &quot;source&quot;: {
   &quot;connector&quot;: &quot;postgresql&quot;,
   &quot;table&quot;: &quot;orders&quot;,
-  &quot;txId&quot;: 2038,
-  &quot;lsn&quot;: 151942376,
+  &quot;txId&quot;: 2249,
+  &quot;lsn&quot;: 170816584,
   &quot;snapshot&quot;: &quot;false&quot;
  },
  &quot;transaction&quot;: null,
  &quot;op&quot;: &quot;u&quot;,
- &quot;ts_ms&quot;: 1796667307894,
- &quot;ts_us&quot;: 1796667307894174,
- &quot;ts_ns&quot;: 1796667307894174790
+ &quot;ts_ms&quot;: 1796668593302,
+ &quot;ts_us&quot;: 1796668593302459,
+ &quot;ts_ns&quot;: 1796668593302459401
 }</pre></div>
 
 <div class="prose reveal">
-<p>Read it top to bottom. Offsets 0-1 are the snapshot (<code>op=r</code>, read). Then a create (<code>c</code>), an update (<code>u</code>), a delete (<code>d</code>) followed by a <b>tombstone</b> (a record with a key and a <code>null</code> value, so that log compaction can eventually remove the key), and the <code>paid</code> update from the WAL demo above. The <code>lsn</code> is the WAL position in decimal: the <code>paid</code> update at offset 6 carries 151942624, which is <code>0/090E75E0</code> from the <code>pg_waldump</code> output written in hex. Same change, same position. Every event is keyed by <code>order_id</code>, so all changes to one order land in one partition, in order (§11).</p>
+<p>Read it top to bottom. Offsets 0-1 are the snapshot (<code>op=r</code>, read). Then a create (<code>c</code>), an update (<code>u</code>), a delete (<code>d</code>) followed by a <b>tombstone</b> (a record with a key and a <code>null</code> value, so that log compaction can eventually remove the key), and the <code>paid</code> update from the WAL demo above. The <code>lsn</code> is the WAL position in decimal: the <code>paid</code> update at offset 6 carries 170816832, which is <code>0/0A2E7540</code> from the <code>pg_waldump</code> output written in hex. Same change, same position. Every event is keyed by <code>order_id</code>, so all changes to one order land in one partition, in order (§11).</p>
 <p>Three details from this run come up in real projects. Updates show <code>before=None</code> and the delete shows only the key, because Postgres's default <b>replica identity</b> logs only the primary key of the old row; set <code>REPLICA IDENTITY FULL</code> on the table if downstream needs the old values. The <code>numeric</code> amount arrived as a readable string only because of <code>decimal.handling.mode=string</code>: on a first run without it, the same 40.00 arrived as the base64 bytes <code>"D6A="</code>. And the event carries a full envelope (<code>source</code>, <code>ts_ms</code>, <code>transaction</code>) that a sink must unpack.</p>
 </div>
 
@@ -2645,10 +2877,10 @@ rows after replaying the whole feed: 4</pre></div>
 <span class="ln">20</span>  admin = AdminClient({<span class="g">"bootstrap.servers"</span>: <span class="g">"localhost:9092"</span>})
 <span class="ln">21</span>  groups = sorted(g.group_id <span class="k">for</span> g <span class="k">in</span> admin.list_consumer_groups().result().valid)
 <span class="ln">22</span>  print(<span class="g">"consumer groups in Kafka:"</span>, groups)</code></pre>
-<div class="res reveal"><p class="cap">output · Spark 4.0.5 · local[4] + Kafka 4.3.2 · real run</p><pre class="plan">batch 0: 4,000 rows, 632 rows/s processed, 6,000 offsets still behind
-batch 1: 4,000 rows, 1,278 rows/s processed, 2,000 offsets still behind
-batch 2: 2,000 rows, 654 rows/s processed, 0 offsets still behind
-consumer groups in Kafka: [&#x27;billing&#x27;, &#x27;peek&#x27;, &#x27;read_committed&#x27;, &#x27;read_uncommitted&#x27;]</pre></div>
+<div class="res reveal"><p class="cap">output · Spark 4.0.5 · local[4] + Kafka 4.3.2 · real run</p><pre class="plan">batch 0: 4,000 rows, 661 rows/s processed, 6,000 offsets still behind
+batch 1: 4,000 rows, 1,395 rows/s processed, 2,000 offsets still behind
+batch 2: 2,000 rows, 736 rows/s processed, 0 offsets still behind
+consumer groups in Kafka: [&#x27;billing&#x27;, &#x27;liveness&#x27;, &#x27;peek&#x27;, &#x27;read_committed&#x27;, &#x27;read_uncommitted&#x27;]</pre></div>
 
 <div class="prose reveal">
 <p>The backlog started at 10,000 offsets; after the first capped batch the stream was still 6,000 behind, and two batches later it had caught up. The last line is the trap: the Spark Kafka source does not join a consumer group and does not commit offsets to Kafka, because its offsets live in the checkpoint. So <code style="white-space:nowrap">kafka-consumer-groups.sh</code> (§12) shows nothing for a Spark stream, and lag must come from Spark's own metrics (<code>maxOffsetsBehindLatest</code>) or from comparing checkpoint offsets with the log end.</p>
@@ -2866,12 +3098,15 @@ same records: True</pre></div>
 <tr><td><code>spark.sql.shuffle.partitions</code></td><td>200</td><td>wrong for most jobs; AQE coalesces; frozen in a streaming checkpoint</td></tr>
 <tr><td><code>spark.sql.autoBroadcastJoinThreshold</code></td><td>10 MB</td><td>-1 disables; <code>broadcast()</code> hint overrides</td></tr>
 <tr><td><code>spark.sql.adaptive.enabled</code></td><td>true</td><td>coalesce, skew join, join switch; not in streaming</td></tr>
+<tr><td><code>spark.sql.ansi.enabled</code></td><td>true (Spark 4)</td><td>bad casts and overflows fail; use <code>try_cast</code> where data is dirty</td></tr>
+<tr><td><code>spark.sql.sources.partitionOverwriteMode</code></td><td>static</td><td>dynamic, or Delta <code>replaceWhere</code>, for idempotent reruns</td></tr>
 <tr><td><code>spark.sql.files.maxPartitionBytes</code></td><td>128 MB</td><td>caps read splits; small inputs get one task per core instead</td></tr>
 <tr><td><code>spark.sql.optimizer.dynamicPartitionPruning.enabled</code></td><td>true</td><td>prunes fact partitions through a filtered dimension</td></tr>
 <tr><td><code>spark.dynamicAllocation.enabled</code></td><td>false</td><td>needs shuffle tracking or an external shuffle service</td></tr>
 <tr><td><code>spark.executor.memoryOverhead</code></td><td>10%, ≥ 384 MB</td><td>exit 137 → raise this</td></tr>
 <tr><td><code>acks</code> / <code>min.insync.replicas</code></td><td>all / 1</td><td>use all / 2 with RF 3</td></tr>
 <tr><td><code>enable.idempotence</code></td><td>true (Java)</td><td>retries without duplicates</td></tr>
+<tr><td><code>session.timeout.ms</code> / <code>max.poll.interval.ms</code></td><td>45 s / 5 min</td><td>dead process / stuck processing loop</td></tr>
 <tr><td><code>isolation.level</code></td><td>read_uncommitted</td><td>read_committed to hide aborted transactions</td></tr>
 <tr><td><code>retention.ms</code></td><td>7 days</td><td>your replay window</td></tr>
 <tr><td><code>maxOffsetsPerTrigger</code></td><td>none</td><td>backpressure for Kafka sources</td></tr>
@@ -2897,7 +3132,7 @@ same records: True</pre></div>
 
 <footer class="reveal">
   <p style="margin-bottom:8px"><a href="../essentials.html">← Back to all articles</a></p>
-  <p style="color:#6b6b78;font-size:13px;margin-bottom:8px">17 generated diagrams · 36 code blocks, run on Spark 4.0.5, Kafka 4.3.2, Debezium 3.7.1 and PostgreSQL 16.2</p>
+  <p style="color:#6b6b78;font-size:13px;margin-bottom:8px">17 generated diagrams · 41 code blocks, run on Spark 4.0.5, Kafka 4.3.2, Debezium 3.7.1 and PostgreSQL 16.2</p>
   <p>© 2026 · Hao Tieu Kim · Built with GitHub Pages</p>
 </footer>
 
