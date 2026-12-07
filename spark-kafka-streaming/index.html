@@ -172,7 +172,7 @@
   <h1>Spark, Kafka and Streaming for Data Engineers</h1>
   <p class="dek">The engine, the log and the stream, as interviews actually test them: how Spark runs a query and why it gets slow, how Kafka stores and delivers events, how a database change becomes a Kafka event, and how Structured Streaming turns all of it into tables, exactly once. Every snippet on this page ran for real, and every output is its real output.</p>
   <div class="herobar"></div>
-  <p class="byline">~45 min read · Dec 2026 · a drill book: run every snippet yourself · 23 sections, 15 diagrams, 34 code blocks, all run for real</p>
+  <p class="byline">~1 hr 5 min read · Dec 2026 · a drill book: run every snippet yourself · 23 sections, 15 diagrams, 34 code blocks, all run for real</p>
 </header>
 
 <div class="wrap">
@@ -692,7 +692,7 @@ AQE on : tasks per stage [4, 1]</pre></div>
 <h3 class="reveal">Input partitions: how many tasks a read creates</h3>
 <div class="prose reveal">
 <p>Shuffle partitions decide parallelism after a shuffle; the first stage's parallelism comes from the files. For Parquet, ORC and CSV, Spark cuts files into splits of at most</p>
-<p style="text-align:center"><code style="white-space:nowrap">maxSplitBytes = min(maxPartitionBytes, max(openCostInBytes, bytesPerCore))</code></p>
+<p style="text-align:center"><code>maxSplitBytes = min(maxPartitionBytes, max(openCostInBytes, bytesPerCore))</code></p>
 <p>where <code>maxPartitionBytes</code> is 128 MB by default, <code>openCostInBytes</code> is 4 MB (an estimate of the cost of opening one file, also added per file when packing small files together), and <code>bytesPerCore</code> is the total size, plus that open cost per file, divided by the number of cores. Then it packs splits into tasks:</p>
 </div>
 
