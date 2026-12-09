@@ -178,7 +178,7 @@ table.fit{min-width:0}</style>
   <h1>Data Engineering Fundamentals for Interviews</h1>
   <p class="dek">The concepts behind every data engineering design and modeling round in 2026: the lifecycle, lakehouse tables and catalogs, ingestion and CDC, idempotency and late data, contracts, grain, semantic layers, quality, privacy, cost, and data for AI. Each concept is shown the way an interviewer probes it, and wherever a number can be measured, a small real run measures it.</p>
   <div class="herobar"></div>
-  <p class="byline">~47 min read · Dec 2026 · a drill book: run every snippet yourself · 22 sections, 14 diagrams, 12 code blocks</p>
+  <p class="byline">~48 min read · Dec 2026 · a drill book: run every snippet yourself · 22 sections, 14 diagrams, 12 code blocks</p>
 </header>
 
 <div class="wrap">
@@ -289,7 +289,7 @@ table.fit{min-width:0}</style>
 </div>
 
 <div class="tablewrap reveal">
-<table class="fit">
+<table>
 <thead><tr><th>The follow-up</th><th>The fundamental behind it</th><th>Here</th></tr></thead>
 <tbody>
 <tr><td>"Lake or warehouse?"</td><td>architecture patterns, open tables, who owns the catalog</td><td>§04-§05</td></tr>
@@ -333,7 +333,7 @@ table.fit{min-width:0}</style>
 </div>
 
 <div class="tablewrap reveal">
-<table class="fit">
+<table>
 <thead><tr><th>Stage</th><th>The question it answers</th><th>Where it goes wrong</th></tr></thead>
 <tbody>
 <tr><td>Generation</td><td>what the source can give: schema, volume, change pattern, deletes</td><td>you assumed a column is maintained, or rows are never deleted</td></tr>
@@ -414,7 +414,7 @@ Parquet, 2 columns        16.0 MB  3.5% of the CSV bytes</pre></div>
 </figure>
 
 <div class="prose reveal">
-<p>The CSV must be read whole: 463.6 MB to answer a question about two columns. The Parquet file is smaller to begin with, 217.9 MB, because each column compresses on its own, and the two columns the query needs are only 16.0 MB, 3.5% of the row-wise bytes. Engines that bill by bytes scanned (Athena, BigQuery on-demand) bill that ratio directly; engines that bill by time spend proportionally less of it.</p>
+<p>The CSV must be read whole: 463.6 MB to answer a question about two columns. The Parquet file is smaller to begin with, 217.9 MB, because each column compresses on its own, and the two columns the query needs are only 16.0 MB, 3.5% of the row-wise bytes. Engines that bill by bytes scanned (Athena, BigQuery on-demand) bill that ratio directly; engines that bill by time spend proportionally less of it. The <a href="/airflow-dbt-aws/#s05">Airflow, dbt and AWS page, §05</a> measures what Athena would bill for five queries once partition and row-group pruning are added.</p>
 <p>The reverse also holds, and interviewers like it as a trap: columnar files are poor at single-row lookups and at updating one row in place, because one logical row is spread across every column chunk and files are immutable. That is why the operational system stays row-oriented, why updates to lake tables are handled by table formats that rewrite files or record deletes (§05), and why "just run analytics on the production database" works only until the first big query slows checkout.</p>
 </div>
 
@@ -823,7 +823,7 @@ run 2  merge_t    rows 3  revenue 67.75</pre></div>
 
 <div class="prose reveal">
 <p><b>Append</b> doubles on the retry, from 80.00 to 160.00, and it had already counted the duplicate once. The two idempotent patterns both hold at 67.75. <b>Replace the window</b> (delete the day, insert the day, in one transaction; or overwrite the partition) suits facts that belong to a time window. <b>Merge by key</b> (MERGE or upsert on the business key) suits entities that change, such as the latest state of each order. Both deduplicate before writing, which is what absorbs the redelivered row. The rest of idempotency is hygiene: derive the window from the run's logical date, never from "now"; name output files by the window, not the run time; write to a staging location and swap atomically, so a half-finished run leaves nothing visible; and keep a run id for audit.</p>
-<p>A <b>backfill</b> reruns past windows, after a bug fix or a new column. With idempotent steps it is just the same job over a range of dates, limited in parallelism so it does not starve the daily runs. Without them, every backfill is a manual cleanup.</p>
+<p>A <b>backfill</b> reruns past windows, after a bug fix or a new column. With idempotent steps it is just the same job over a range of dates, limited in parallelism so it does not starve the daily runs. Without them, every backfill is a manual cleanup. The same patterns in tools, a dbt incremental merge rerun twice and an Airflow backfill that ends where it started, are on the <a href="/airflow-dbt-aws/#s11">Airflow, dbt and AWS page, §11 and §19</a>.</p>
 <p><b>Late data</b> is the other half. An event's <b>event time</b> (when it happened) and its <b>load time</b> (when it reached you) differ: phones go offline, partners resend, queues back up. A daily run that selects by event time finishes before late events arrive, and the next day's run does not look back:</p>
 </div>
 
@@ -1341,7 +1341,7 @@ dashboard filters one partition  $     16.44 a month
 the WHERE clause is worth        $ 11,983.56 a month</pre></div>
 
 <div class="prose reveal">
-<p>Storing two terabytes costs $46.00 a month. Letting a dashboard scan the whole table 40 times a day costs $12,000.00; filtering to one day's partition costs $16.44. The levers are the same everywhere: read less (columnar formats, partitioning and clustering on the filter columns, pruning, compaction, materialized aggregates for hot dashboards), run less (incremental instead of full refresh, auto-suspend, right-sized and spot compute), keep less (retention and lifecycle tiers), and move less. Then make it visible: tag resources by team and pipeline, show each team its cost, set budgets and alerts, and add cost per run to the pipeline's own metrics. That practice is <b>FinOps</b>, and it is what Reis suggests may deserve to be the seventh undercurrent.</p>
+<p>Storing two terabytes costs $46.00 a month. Letting a dashboard scan the whole table 40 times a day costs $12,000.00; filtering to one day's partition costs $16.44. The levers are the same everywhere: read less (columnar formats, partitioning and clustering on the filter columns, pruning, compaction, materialized aggregates for hot dashboards), run less (incremental instead of full refresh, auto-suspend, right-sized and spot compute), keep less (retention and lifecycle tiers), and move less. Then make it visible: tag resources by team and pipeline, show each team its cost, set budgets and alerts, and add cost per run to the pipeline's own metrics. That practice is <b>FinOps</b>, and it is what Reis suggests may deserve to be the seventh undercurrent. A full month of one project priced service by service is on the <a href="/airflow-dbt-aws/#s20">Airflow, dbt and AWS page, §20</a>.</p>
 </div>
 
 <div class="def reveal">
@@ -1549,7 +1549,7 @@ prompt changed to v2: model calls 6, valid 5, dead-lettered [4]</pre></div>
 </figure>
 
 <div class="tablewrap reveal">
-<table class="fit">
+<table>
 <thead><tr><th>Question</th><th>A strong short answer</th></tr></thead>
 <tbody>
 <tr><td>ETL or ELT?</td><td>ELT by default: land raw, transform in the lakehouse, so anything can be rebuilt. Transform before loading only for masking PII or when the target cannot do the work.</td></tr>
@@ -1645,7 +1645,7 @@ prompt changed to v2: model calls 6, valid 5, dead-lettered [4]</pre></div>
 <p class="sectionsub reveal">Definitions to have ready; the how-would-you answers are in §20</p>
 
 <div class="tablewrap reveal">
-<table class="fit">
+<table>
 <thead><tr><th>Concept</th><th>Remember</th></tr></thead>
 <tbody>
 <tr><td>Lifecycle</td><td>generate, store, ingest, transform, serve; undercurrents: security, data management, DataOps, architecture, orchestration, software engineering, and cost</td></tr>
@@ -1698,5 +1698,6 @@ prompt changed to v2: model calls 6, valid 5, dead-lettered [4]</pre></div>
   document.querySelectorAll('.reveal').forEach(function(el){ io.observe(el); });
 })();
 </script>
+<script>(()=>{const fit=()=>document.querySelectorAll("table").forEach(t=>{const h=t.tHead&&t.tHead.rows[0];if(!h||h.cells.length>3)return;t.classList.add("fit");if(t.scrollWidth>t.parentElement.clientWidth+1)t.classList.remove("fit")});addEventListener("load",fit);addEventListener("resize",fit)})()</script>
 </body>
 </html>
