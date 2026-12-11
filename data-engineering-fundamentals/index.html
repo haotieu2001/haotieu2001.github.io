@@ -735,7 +735,9 @@ a full snapshot diff finds the delete: [(3,)]</pre></div>
 
 <div class="prose reveal">
 <p>The upgrade arrives; the delete never does, because a deleted row has no <code>updated_at</code> to compare. The lake still shows customer 3, forever. Fixes, in order of preference: <b>CDC</b>, which reads inserts, updates and deletes from the database log in commit order (Debezium or AWS DMS reading the Postgres WAL; see <a href="/postgres-internals/#s18">Postgres Internals §18</a> and <a href="/airflow-dbt-aws/#s09">AWS DMS and MSK</a>); <b>soft deletes</b> in the source (a <code>deleted_at</code> column), if you can ask for them; or a periodic <b>full snapshot diff</b> of keys, which is what the demo's last line does.</p>
-<p>Two decisions follow the extraction. <b>ETL vs ELT</b>: transform before loading (ETL, common when compute was expensive and storage scarce), or load raw first and transform inside the warehouse or lakehouse (ELT, the default today because storage is cheap and raw data lets you rebuild anything). In practice it is "EtLT": light cleanup and PII masking on the way in, the real modeling after. And <b>push vs pull</b>: you pull from databases and APIs on your schedule; producers push events to a queue or a log such as Kafka, where your consumers read at their own pace. Keep the raw landing zone immutable, partitioned by arrival date, so any later step can be replayed from it.</p>
+<p>Two decisions follow the extraction. <b>ETL vs ELT</b>: transform before loading (ETL, common when compute was expensive and storage scarce), or load raw first and transform inside the warehouse or lakehouse (ELT, the default today because storage is cheap and raw data lets you rebuild anything). In practice it is "EtLT": light cleanup and PII masking on the way in, the real modeling after. Keep the raw landing zone immutable, partitioned by arrival date, so any later step can be replayed from it.</p>
+<p>The other decision is <b>push vs pull</b>, which settles who controls the timing. You <b>pull</b> from databases, APIs and file drops on your own schedule: you choose the rate, and a missed run catches up by pulling again from the last high-water mark. The source <b>pushes</b> when it sends data the moment something happens. That means events into a queue or a log such as Kafka, where your consumers read at their own pace, or a <b>webhook</b>: an HTTP POST from a SaaS tool (a payment succeeded, a ticket changed) to an endpoint you run. Push gives low latency and no wasted polling calls, but the sender decides when data arrives and how hard it retries.</p>
+<p>Webhooks are the push pattern interviewers probe, because the sender controls everything except your endpoint. A sound receiver does four things. It <b>verifies the signature</b> on each request (usually an HMAC of the body with a shared secret), so nobody else can post fake events. It <b>stores the raw body first and answers fast</b>: write it to a queue or the raw landing zone and return a 2xx within seconds, then process asynchronously, because a slow response counts as a failure and triggers a retry. It <b>deduplicates by event id</b>, because senders retry and deliver at least once, sometimes out of order, so the merge must be idempotent (§10). And it <b>reconciles with a periodic pull</b> from the provider's API, because events sent while your endpoint was down longer than the sender's retry window are gone. In production the common answer is both: the webhook for speed, a nightly pull by <code>updated_at</code> to fill the gaps, merged by the provider's id.</p>
 </div>
 
 <div class="def reveal">
@@ -977,6 +979,65 @@ d3 REJECT {&#x27;amount&#x27;: (&#x27;DECIMAL(10,2)&#x27;, &#x27;VARCHAR&#x27;)}
 <div class="def reveal">
 <p class="t">They will ask: "An upstream team renamed a column and broke your dashboards. How do you stop it happening again?"</p>
 <p style="margin:0">Make the interface explicit: a contract for the dataset the dashboards depend on, owned by the producing team, checked in their CI so breaking changes fail before they ship, and checked again at ingestion so anything that slips through is quarantined instead of loaded. Additive changes pass; breaking ones need a new version and a migration window. Then add lineage, so the producer can see who depends on each column.</p>
+</div>
+
+<div class="prose reveal">
+<p>On a stream, the same idea is enforced per message by the <b>schema registry</b>, and its rules have names that interviewers ask for. Each rule answers one question: when the schema a message was written with differs from the schema its reader expects, can the reader still decode it? Avro resolves the two schemas field by field. A field the reader does not know is skipped. A field the reader expects but the message lacks is filled from the reader's <b>default</b>, and the read fails if there is no default. Three reads show the whole mechanism:</p>
+</div>
+
+<pre class="reveal"><code><span class="ln"> 1</span>  <span class="c"># one Avro record, written with one schema and read with another</span>
+<span class="ln"> 2</span>  <span class="k">import</span> io
+<span class="ln"> 3</span>  <span class="k">from</span> fastavro <span class="k">import</span> parse_schema, schemaless_writer, schemaless_reader
+<span class="ln"> 4</span>
+<span class="ln"> 5</span>  <span class="k">def</span> schema(*extra):
+<span class="ln"> 6</span>      fields = [{<span class="g">"name"</span>: <span class="g">"order_id"</span>, <span class="g">"type"</span>: <span class="g">"int"</span>}, {<span class="g">"name"</span>: <span class="g">"amount"</span>, <span class="g">"type"</span>: <span class="g">"double"</span>}]
+<span class="ln"> 7</span>      <span class="k">return</span> parse_schema({<span class="g">"type"</span>: <span class="g">"record"</span>, <span class="g">"name"</span>: <span class="g">"Order"</span>, <span class="g">"fields"</span>: fields + list(extra)})
+<span class="ln"> 8</span>
+<span class="ln"> 9</span>  v1 = schema()
+<span class="ln">10</span>  v2_default = schema({<span class="g">"name"</span>: <span class="g">"coupon"</span>, <span class="g">"type"</span>: <span class="g">"string"</span>, <span class="g">"default"</span>: <span class="g">""</span>})
+<span class="ln">11</span>  v2_no_default = schema({<span class="g">"name"</span>: <span class="g">"coupon"</span>, <span class="g">"type"</span>: <span class="g">"string"</span>})
+<span class="ln">12</span>
+<span class="ln">13</span>  <span class="k">def</span> read(writer, reader, record):
+<span class="ln">14</span>      buf = io.BytesIO()
+<span class="ln">15</span>      schemaless_writer(buf, writer, record)
+<span class="ln">16</span>      buf.seek(0)
+<span class="ln">17</span>      <span class="k">try</span>:
+<span class="ln">18</span>          <span class="k">return</span> schemaless_reader(buf, writer, reader)
+<span class="ln">19</span>      <span class="k">except</span> Exception <span class="k">as</span> e:
+<span class="ln">20</span>          <span class="k">return</span> type(e).__name__
+<span class="ln">21</span>
+<span class="ln">22</span>  old = {<span class="g">"order_id"</span>: 1, <span class="g">"amount"</span>: 20.0}
+<span class="ln">23</span>  new = {<span class="g">"order_id"</span>: 2, <span class="g">"amount"</span>: 35.5, <span class="g">"coupon"</span>: <span class="g">"XMAS"</span>}
+<span class="ln">24</span>  print(<span class="g">"new reader, old data, field has a default:"</span>, read(v1, v2_default, old))
+<span class="ln">25</span>  print(<span class="g">"new reader, old data, no default         :"</span>, read(v1, v2_no_default, old))
+<span class="ln">26</span>  print(<span class="g">"old reader, new data                     :"</span>, read(v2_default, v1, new))</code></pre>
+<div class="res reveal"><p class="cap">output · fastavro 1.14 · real run</p><pre class="plan">new reader, old data, field has a default: {&#x27;order_id&#x27;: 1, &#x27;amount&#x27;: 20.0, &#x27;coupon&#x27;: &#x27;&#x27;}
+new reader, old data, no default         : SchemaResolutionError
+old reader, new data                     : {&#x27;order_id&#x27;: 2, &#x27;amount&#x27;: 35.5}</pre></div>
+
+<div class="prose reveal">
+<p>Those three outcomes define the <b>compatibility modes</b> a registry checks before it accepts a new schema version. Confluent Schema Registry and AWS Glue Schema Registry use the same names, and both default to BACKWARD:</p>
+</div>
+
+<div class="tablewrap reveal">
+<table>
+<thead><tr><th>Mode</th><th>Guarantee</th><th>Allowed changes</th><th>Deploy first</th></tr></thead>
+<tbody>
+<tr><td>BACKWARD</td><td>a reader on the new schema reads data written with the previous one</td><td>delete fields; add fields that have a default</td><td>consumers</td></tr>
+<tr><td>FORWARD</td><td>a reader still on the previous schema reads data written with the new one</td><td>add fields; delete fields that had a default</td><td>producers</td></tr>
+<tr><td>FULL</td><td>both directions</td><td>add or delete only fields that have a default</td><td>either, in any order</td></tr>
+<tr><td>NONE</td><td>no check</td><td>anything</td><td>coordinate by hand</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="prose reveal">
+<p>Two details separate a good answer. First, checking only against the previous version is not enough when consumers replay history. A Kafka topic with long retention, or a reprocess from the start, puts version 1 messages in front of a version 5 reader. The <b>transitive</b> variants check a new version against every earlier one (Confluent calls them <code>BACKWARD_TRANSITIVE</code> and so on; Glue calls them <code>BACKWARD_ALL</code>). Second, no mode allows a <b>rename</b> or an incompatible type change, because to a reader a rename is a deleted field plus a new one without a default. Do it in steps: add the new field with a default, move producers and consumers over, then drop the old field in a later version. Avro allows only a few type widenings, such as <code>int</code> to <code>long</code> or <code>float</code> to <code>double</code>. Decimal to string, the change in the contract demo above, is never compatible.</p>
+</div>
+
+<div class="def reveal">
+<p class="t">They will ask: "A producer wants to add a field to an Avro topic. What happens to the consumers?"</p>
+<p style="margin:0">Under BACKWARD, the default, the new field needs a default, and consumers upgrade first: a new consumer fills the default when it reads older messages. Under FORWARD, the producer can upgrade first, because old consumers skip the field they do not know. FULL allows either order but only fields with defaults. If consumers ever replay the topic from the start, choose a transitive mode so every old version stays readable. Renames and incompatible type changes break every mode: add, migrate, then drop.</p>
 </div>
 
 <div class="cx reveal"><span>additive <b>flows</b></span><span>breaking <b>stops at the boundary</b></span><span>contract checked <b>in producer CI</b></span></div>
@@ -1656,7 +1717,9 @@ prompt changed to v2: model calls 6, valid 5, dead-lettered [4]</pre></div>
 <tr><td>Partitioning</td><td>partition by the common filter, low cardinality; cluster high-cardinality columns; large files, compact small ones</td></tr>
 <tr><td>Stream windows</td><td>tumbling: fixed, no overlap; sliding: fixed, overlapping; session: closes after an idle gap; all close on the watermark</td></tr>
 <tr><td>Right-sizing</td><td>one machine until data, time window or sharing force a cluster</td></tr>
+<tr><td>Push vs pull</td><td>pull on your schedule from a high-water mark; push (queue, log, webhook) on the source's; webhooks: verify, store raw, 2xx fast, dedupe by event id, reconcile with a pull</td></tr>
 <tr><td>Contracts</td><td>schema, semantics, SLAs, owner; additive passes, breaking is quarantined</td></tr>
+<tr><td>Schema compatibility</td><td>BACKWARD (default): new reader, old data, upgrade consumers first; FORWARD: old reader, new data, producers first; FULL: both; transitive = against every version; renames break all</td></tr>
 <tr><td>Semantic layer</td><td>each metric defined once, for dashboards, notebooks and agents</td></tr>
 <tr><td>Quality</td><td>dimensions: accuracy, completeness, consistency, timeliness, validity, uniqueness</td></tr>
 <tr><td>Privacy</td><td>least privilege, mask early; erasure = delete + expire + remove files, raw included</td></tr>
@@ -1669,7 +1732,7 @@ prompt changed to v2: model calls 6, valid 5, dead-lettered [4]</pre></div>
 <div class="cx reveal"><span>one window, <b>one result</b></span><span>grain <b>first</b></span><span>every arrow <b>can fail</b></span></div>
 
 <hr/>
-<p class="end reveal">Every demo on this page ran on one laptop with DuckDB 2.0, PyArrow 26 and PyIceberg 0.12, on data generated in place so the numbers reproduce. Prices in §17 are AWS us-east-1 list prices. Every output is the real output of that run, cached at build time; the build refuses an output whose code changed after it ran. Every diagram is generated from computed geometry, the data diagrams from those same outputs, and checked automatically for clipped text, overlapping labels and lines crossing text. The page started from <em>Fundamentals of Data Engineering</em> by Joe Reis and Matt Housley, whose lifecycle and undercurrents remain its frame. <span style="color:#5AC8FF">∎</span></p>
+<p class="end reveal">Every demo on this page ran on one laptop with DuckDB 2.0, PyArrow 26, PyIceberg 0.12 and fastavro 1.14, on data generated in place so the numbers reproduce. Prices in §17 are AWS us-east-1 list prices. Every output is the real output of that run, cached at build time; the build refuses an output whose code changed after it ran. Every diagram is generated from computed geometry, the data diagrams from those same outputs, and checked automatically for clipped text, overlapping labels and lines crossing text. The page started from <em>Fundamentals of Data Engineering</em> by Joe Reis and Matt Housley, whose lifecycle and undercurrents remain its frame. <span style="color:#5AC8FF">∎</span></p>
 
 </div>
 
