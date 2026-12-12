@@ -4,10 +4,10 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>CI/CD Essentials for Data Engineers</title>
-<meta name="description" content="A complete, beginner-friendly reference to CI/CD — what continuous integration, delivery and deployment really are, the anatomy of a pipeline, how it all maps onto GitHub Actions (with runnable YAML), environments and promotion, deployment strategies, and how CI/CD is actually used in data engineering: dbt, Airflow, Databricks, data-quality gates and IaC."/>
+<meta name="description" content="A complete, beginner-friendly reference to CI/CD - what continuous integration, delivery and deployment really are, the anatomy of a pipeline, how it all maps onto GitHub Actions (with runnable YAML), environments and promotion, deployment strategies, and how CI/CD is actually used in data engineering: dbt, Airflow, Databricks, data-quality gates and IaC."/>
 <meta property="og:type" content="article"/>
 <meta property="og:title" content="CI/CD Essentials for Data Engineers"/>
-<meta property="og:description" content="From zero to confident: what CI/CD is, the anatomy of a pipeline, GitHub Actions end to end, environments &amp; promotion, deployment strategies, and the data-engineering specifics — dbt, Airflow, Databricks, data-quality gates, IaC."/>
+<meta property="og:description" content="From zero to confident: what CI/CD is, the anatomy of a pipeline, GitHub Actions end to end, environments &amp; promotion, deployment strategies, and the data-engineering specifics - dbt, Airflow, Databricks, data-quality gates, IaC."/>
 <meta property="og:url" content="https://haotieu2001.github.io/cicd-essentials/"/>
 <meta property="og:image" content="https://haotieu2001.github.io/og-cover.png"/>
 <meta property="og:image:width" content="1200"/>
@@ -33,7 +33,7 @@
   #bar{position:fixed;top:0;left:0;height:3px;width:0;z-index:50;background:var(--grad);box-shadow:0 0 12px #58A6FF99;transition:width .1s linear}
   .page{max-width:880px;margin:0 auto;padding:0 24px}
   header{padding:30px 0 6px}
-  .kicker{font-size:13px;color:var(--dim)}
+  .kicker{font-size:13px;color:var(--dim);margin-bottom:6px}
   .back{color:var(--cyan2);text-decoration:none;font-size:13px;border-bottom:1px dotted #58A6FF66}
   h1{font-size:clamp(28px,4.6vw,46px);line-height:1.12;margin:12px 0 12px;font-weight:800;
      color:#5AC8FF}
@@ -119,6 +119,22 @@
   :focus-visible{outline:2px solid #5AC8FF;outline-offset:3px;border-radius:6px}
   @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none !important;transition:none !important}.js .reveal{opacity:1 !important;transform:none !important}}
   figure[class]{box-shadow:0 0 30px -14px #28B9FF55}
+
+  /* shared with the Essentials pages */
+  .promptline{color:var(--dim);font-size:13px;margin:54px 0 -6px}
+  .promptline b{color:var(--cyan2)}
+  .sectionsub{color:var(--muted);margin-top:0}
+  .cx{display:flex;flex-wrap:wrap;gap:8px;margin:22px auto 8px;max-width:820px;justify-content:center}
+  .cx span{font-size:12px;border:1px solid var(--line);background:#1D1D26;border-radius:999px;padding:4px 13px;color:#cdd0dd}
+  .cx span b{color:#5AC8FF;font-weight:700}
+  .cx span.w b{color:#FFC978}
+  .godeeper{font-size:13.5px;color:var(--muted);border-left:2px solid var(--blue);padding:2px 0 2px 14px;margin:18px 0 8px}
+  .godeeper b{color:var(--cyan2);margin-right:10px}
+  .godeeper a{color:var(--cyan2)}
+  .godeeper .sep{color:var(--dim);margin:0 8px}
+  .kicker b{color:var(--cyan2)}
+  @media (max-width:720px){table{display:block;overflow-x:auto;max-width:100%}}
+  @media (max-width:720px){:not(pre)>code{overflow-wrap:anywhere}p,li,td{overflow-wrap:break-word}}
 </style>
 
 <script>document.documentElement.classList.add('js');</script>
@@ -165,10 +181,10 @@
 <div class="page">
 
 <header>
-  <div class="kicker"><a class="back" href="../adjacent-skills.html">❮ Adjacent Skills</a></div>
+  <div class="kicker">~/adjacent <b>❯</b> ci/cd for data engineers</div>
   <h1>CI/CD Essentials for Data Engineers</h1>
-  <p class="dek"><strong>CI/CD</strong> is the automation that takes the code you just committed and — with nobody clicking through a checklist by hand — tests it, packages it and ships it safely to production. Starts with what <strong>continuous integration</strong>, <strong>delivery</strong> and <strong>deployment</strong> each really mean, makes it concrete with runnable <strong>GitHub Actions</strong> workflows, then covers <strong>environments</strong>, <strong>deployment strategies</strong>, and what matters specifically for <strong>data engineering</strong>: dbt, Airflow, Databricks, data-quality gates and infrastructure-as-code. Every company wires CI/CD up with a different tool; the <em>concepts</em> transfer to all of them.</p>
-  <div class="byline">~24 min read · Essentials · Reference</div>
+  <p class="dek"><strong>CI/CD</strong> is the automation that takes the code you just committed and - with nobody clicking through a checklist by hand - tests it, packages it and ships it safely to production. Starts with what <strong>continuous integration</strong>, <strong>delivery</strong> and <strong>deployment</strong> each really mean, makes it concrete with runnable <strong>GitHub Actions</strong> workflows, then covers <strong>environments</strong>, <strong>deployment strategies</strong>, and what matters specifically for <strong>data engineering</strong>: dbt, Airflow, Databricks, data-quality gates and infrastructure-as-code. Every company wires CI/CD up with a different tool; the <em>concepts</em> transfer to all of them.</p>
+  <div class="byline">~25 min read · Dec 2026 · reference, scoped to the data engineer role · 13 sections, 6 diagrams</div>
 </header>
 
 <figure class="reveal" style="margin:18px 0 6px;background:#141826;border:1px solid #3C4356;border-radius:16px;padding:10px 10px;overflow:hidden">
@@ -217,7 +233,7 @@
     <animate attributeName="cx" values="84;711;711" dur="4.6s" repeatCount="indefinite"/>
     <animate attributeName="opacity" values="0;.95;.95;0;0" keyTimes="0;.06;.72;.82;1" dur="4.6s" repeatCount="indefinite"/>
   </circle>
-  <text x="440" y="170" font-size="12" fill="#E7E7EE" text-anchor="middle">one push triggers the whole assembly line — build, test, ship — with no human hand-offs</text>
+  <text x="440" y="170" font-size="12" fill="#E7E7EE" text-anchor="middle">one push triggers the whole assembly line - build, test, ship - with no human hand-offs</text>
 </svg>
 </figure>
 
@@ -235,39 +251,45 @@
   <a href="#de"><svg class="ico"><use href="#i-database"/></svg>10 · CI/CD for data engineers</a>
   <a href="#security"><svg class="ico"><use href="#i-shield"/></svg>11 · Security &amp; best practices</a>
   <a href="#cheatsheet"><svg class="ico"><use href="#i-list"/></svg>12 · Quick-reference cheat sheet</a>
-  <a href="#glossary"><svg class="ico"><use href="#i-book"/></svg>＊ · Glossary</a>
+  <a href="#glossary"><svg class="ico"><use href="#i-book"/></svg>Glossary</a>
 </div>
 
 <!-- 01 -->
-<h2 id="why" class="reveal"><span class="hico"><svg class="ico"><use href="#i-question"/></svg></span><span class="n">01.</span> What CI/CD is &amp; why it exists</h2>
-<p class="reveal lead">Picture shipping software the old way. Everyone works in isolation for weeks, then on release day someone merges all the branches together (the dreaded "integration"), manually runs the tests, copies files to a server, edits a few configs, restarts the service, and prays. It's slow, it's stressful, and it's where most bugs are born — because every step is done by a tired human, slightly differently each time. <strong>CI/CD replaces that ritual with automation that runs the same way, every single time.</strong></p>
+<p class="promptline">~/cicd <b>❯</b> the problem · release day</p>
+<h2 id="why" class="reveal"><span class="hico"><svg class="ico"><use href="#i-question"/></svg></span><span class="n">01.</span><span>What CI/CD is &amp; why it exists</span></h2>
+<p class="sectionsub reveal">Build and test every change automatically, and release it the same way every time</p>
+<p class="reveal lead">Picture shipping software the old way. Everyone works in isolation for weeks, then on release day someone merges all the branches together (the dreaded "integration"), manually runs the tests, copies files to a server, edits a few configs, restarts the service, and prays. It's slow, it's stressful, and it's where most bugs are born - because every step is done by a tired human, slightly differently each time. <strong>CI/CD replaces that ritual with automation that runs the same way, every single time.</strong></p>
 
 <p class="reveal">The name bundles two related practices:</p>
 <ul class="reveal">
-  <li><strong>CI — Continuous Integration:</strong> developers merge their work into the shared branch <em>frequently</em> (many times a day), and every merge automatically triggers a build and a test run. Integration stops being a scary once-a-month event and becomes a quiet, constant background hum.</li>
-  <li><strong>CD — Continuous Delivery / Deployment:</strong> once the code passes CI, automation takes it the rest of the way — packaging it and releasing it to your environments. "Delivery" keeps it one button-press away; "Deployment" presses the button for you.</li>
+  <li><strong>CI - Continuous Integration:</strong> developers merge their work into the shared branch <em>frequently</em> (many times a day), and every merge automatically triggers a build and a test run. Integration stops being a scary once-a-month event and becomes a quiet, constant background hum.</li>
+  <li><strong>CD - Continuous Delivery / Deployment:</strong> once the code passes CI, automation takes it the rest of the way - packaging it and releasing it to your environments. "Delivery" keeps it one button-press away; "Deployment" presses the button for you.</li>
 </ul>
 
 <p class="reveal">Concretely, CI/CD buys you four things a manual process can't:</p>
 <ul class="reveal">
-  <li><strong>Fast feedback</strong> — you learn a change is broken within minutes of pushing it, while the code is still fresh in your head, not days later in a release window.</li>
-  <li><strong>Repeatability</strong> — the steps live in a file, so the 500th deploy is identical to the first. No "it worked on my machine," no forgotten manual step.</li>
-  <li><strong>Safety</strong> — automated tests and gates stand between a bad change and your users. Nothing reaches production without passing the same checks.</li>
-  <li><strong>Speed</strong> — small changes flow to production continuously instead of piling up into risky big-bang releases.</li>
+  <li><strong>Fast feedback</strong> - you learn a change is broken within minutes of pushing it, while the code is still fresh in your head, not days later in a release window.</li>
+  <li><strong>Repeatability</strong> - the steps live in a file, so the 500th deploy is identical to the first. No "it worked on my machine," no forgotten manual step.</li>
+  <li><strong>Safety</strong> - automated tests and gates stand between a bad change and your users. Nothing reaches production without passing the same checks.</li>
+  <li><strong>Speed</strong> - small changes flow to production continuously instead of piling up into risky big-bang releases.</li>
 </ul>
 
 <div class="callout cy reveal">
   <p style="margin:.2em 0"><span class="t"><svg class="ico"><use href="#i-key"/></svg> CI/CD is a <em>practice</em>, not a product</span></p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">"CI/CD" describes <em>how a team works</em> — integrate often, automate the path to production. Many tools <em>implement</em> that practice: <strong>GitHub Actions</strong>, GitLab CI, Jenkins, CircleCI, Azure Pipelines, Argo CD. They differ in syntax and features but share the same concepts — triggers, pipelines, stages, jobs, artifacts, environments. Learn the concepts once and you can read any of them. This guide uses <strong>GitHub Actions</strong> for every example because it's free for public repos, lives right next to your code, and is the most common starting point.</p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">"CI/CD" describes <em>how a team works</em> - integrate often, automate the path to production. Many tools <em>implement</em> that practice: <strong>GitHub Actions</strong>, GitLab CI, Jenkins, CircleCI, Azure Pipelines, Argo CD. They differ in syntax and features but share the same concepts - triggers, pipelines, stages, jobs, artifacts, environments. Learn the concepts once and you can read any of them. This guide uses <strong>GitHub Actions</strong> for every example because it's free for public repos, lives right next to your code, and is the most common starting point.</p>
 </div>
 
 <div class="callout reveal">
   <p style="margin:.2em 0"><span class="t"><svg class="ico"><use href="#i-bulb"/></svg> CI/CD sits on top of Git</span></p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">Every pipeline is triggered by a <em>Git event</em> — a push, a pull request, a tag. CI/CD is the automation layer that reacts to the workflows you read about in <a href="../git-essentials/">Git Essentials</a>: you open a PR, CI runs the checks, and on merge CD deploys. If branches, merges and pull requests feel shaky, skim that guide first — everything here builds on it.</p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">Every pipeline is triggered by a <em>Git event</em> - a push, a pull request, a tag. CI/CD is the automation layer that reacts to the workflows you read about in <a href="../git-essentials/">Git Essentials</a>: you open a PR, CI runs the checks, and on merge CD deploys. If branches, merges and pull requests feel shaky, skim that guide first - everything here builds on it.</p>
 </div>
+<div class="cx reveal"><span>fast <b>feedback</b></span><span><b>repeatable</b> releases</span></div>
+
 
 <!-- 02 -->
-<h2 id="model" class="reveal"><span class="hico"><svg class="ico"><use href="#i-layers"/></svg></span><span class="n">02.</span> The mental model: CI, CD &amp; CD</h2>
+<p class="promptline">~/cicd <b>❯</b> mental model · CI, CD and CD</p>
+<h2 id="model" class="reveal"><span class="hico"><svg class="ico"><use href="#i-layers"/></svg></span><span class="n">02.</span><span>The mental model: CI, CD &amp; CD</span></h2>
+<p class="sectionsub reveal">Integration inside delivery inside deployment</p>
 <p class="reveal lead">The single biggest source of confusion is that "CD" stands for <em>two different things</em> that build on each other. Get this straight and the rest clicks into place. Three <strong>nested</strong> stages, each wrapping the one before: Continuous Deployment contains Continuous Delivery, which contains Continuous Integration. In the diagram below there is only <em>one</em> pipeline, running left to right; the three brackets show how much of it each term covers, each including everything below it and adding one more step.</p>
 
 <figure class="fig reveal">
@@ -279,7 +301,7 @@
   <!-- 3. Continuous Deployment : covers everything -->
   <rect x="128" y="20" width="596" height="30" rx="8" fill="#223650" stroke="#5C78FF" stroke-width="1.6"/>
   <text x="142" y="40" font-size="12" fill="#E7E7EE" font-weight="700">3 · Continuous Deployment</text>
-  <text x="338" y="40" font-size="11" fill="#E7E7EE">= Delivery, minus the gate — the tests ARE the gate</text>
+  <text x="338" y="40" font-size="11" fill="#E7E7EE">= Delivery, minus the gate - the tests ARE the gate</text>
 
   <!-- 2. Continuous Delivery : build → staging, ready to release -->
   <rect x="128" y="58" width="440" height="30" rx="8" fill="#223650" stroke="#2088FF" stroke-width="1.6"/>
@@ -341,12 +363,12 @@
 
   <text x="380" y="262" text-anchor="middle" font-size="11" fill="#E7E7EE">CI stops at &quot;does it work?&quot; · Delivery parks it at prod's door · Deployment opens the door itself</text>
 </svg>
-<figcaption>One pipeline, three names. Each term covers everything the one before it does — and adds one more step.</figcaption>
+<figcaption>One pipeline, three names. Each term covers everything the one before it does - and adds one more step.</figcaption>
 </figure>
 
-<div class="step reveal"><div class="num-bubble">1</div><div class="body"><strong>Continuous Integration (CI)</strong> — the foundation. On every push or pull request, automatically <em>build</em> the code and <em>run the tests</em>. The goal is a fast, honest answer to one question: "does this change break anything?" CI stops here — it doesn't deploy. Its product is <em>confidence</em> (and usually a tested, packaged build called an <em>artifact</em>).</div></div>
-<div class="step reveal"><div class="num-bubble">2</div><div class="body"><strong>Continuous Delivery (CD)</strong> — CI <em>plus</em> automatically getting that tested build <em>ready to release</em>. It's deployed to staging, verified, and parked at the door of production. The very last step — actually releasing to users — stays a <strong>manual button-press</strong> (often gated by an approval). You <em>could</em> ship at any moment; a human decides <em>when</em>.</div></div>
-<div class="step reveal"><div class="num-bubble">3</div><div class="body"><strong>Continuous Deployment (CD)</strong> — the same pipeline with the last manual gate removed. Every change that passes all the automated checks goes <strong>straight to production, automatically</strong>, no human in the loop. This is only safe with excellent automated testing — the tests <em>are</em> the gate now.</div></div>
+<div class="step reveal"><div class="num-bubble">1</div><div class="body"><strong>Continuous Integration (CI)</strong> - the foundation. On every push or pull request, automatically <em>build</em> the code and <em>run the tests</em>. The goal is a fast, honest answer to one question: "does this change break anything?" CI stops here - it doesn't deploy. Its product is <em>confidence</em> (and usually a tested, packaged build called an <em>artifact</em>).</div></div>
+<div class="step reveal"><div class="num-bubble">2</div><div class="body"><strong>Continuous Delivery (CD)</strong> - CI <em>plus</em> automatically getting that tested build <em>ready to release</em>. It's deployed to staging, verified, and parked at the door of production. The very last step - actually releasing to users - stays a <strong>manual button-press</strong> (often gated by an approval). You <em>could</em> ship at any moment; a human decides <em>when</em>.</div></div>
+<div class="step reveal"><div class="num-bubble">3</div><div class="body"><strong>Continuous Deployment (CD)</strong> - the same pipeline with the last manual gate removed. Every change that passes all the automated checks goes <strong>straight to production, automatically</strong>, no human in the loop. This is only safe with excellent automated testing - the tests <em>are</em> the gate now.</div></div>
 
 <div class="callout cy reveal">
   <p style="margin:.2em 0"><span class="t"><svg class="ico"><use href="#i-compass"/></svg> The one-line difference between the two CDs</span></p>
@@ -355,13 +377,17 @@
 
 <table class="reveal">
   <tr><th>Term</th><th>What's automated</th><th>The last step to production is…</th><th>Needs</th></tr>
-  <tr><td><strong>Continuous Integration</strong></td><td>Build + test on every change</td><td>n/a — CI doesn't deploy</td><td>A test suite</td></tr>
+  <tr><td><strong>Continuous Integration</strong></td><td>Build + test on every change</td><td>n/a - CI doesn't deploy</td><td>A test suite</td></tr>
   <tr><td><strong>Continuous Delivery</strong></td><td>CI + deploy to staging, release-ready</td><td>A human clicks "deploy"</td><td>CI + automated deploy + an approval</td></tr>
   <tr><td><strong>Continuous Deployment</strong></td><td>CI + deploy all the way to prod</td><td>Automatic, on green tests</td><td>Strong tests + monitoring + easy rollback</td></tr>
 </table>
+<div class="cx reveal"><span>delivery <b>= a human clicks</b></span><span>deployment <b>= no human</b></span></div>
+
 
 <!-- 03 -->
-<h2 id="anatomy" class="reveal"><span class="hico"><svg class="ico"><use href="#i-workflow"/></svg></span><span class="n">03.</span> Anatomy of a pipeline</h2>
+<p class="promptline">~/cicd <b>❯</b> vocabulary · five nouns</p>
+<h2 id="anatomy" class="reveal"><span class="hico"><svg class="ico"><use href="#i-workflow"/></svg></span><span class="n">03.</span><span>Anatomy of a pipeline</span></h2>
+<p class="sectionsub reveal">Trigger, workflow, job, step and runner, plus the artifacts passed between jobs</p>
 <p class="reveal lead">Every CI/CD tool, whatever its syntax, is built from the same five nouns. Learn this vocabulary once and you can read a GitHub Actions workflow, a GitLab <code>.gitlab-ci.yml</code>, or a Jenkinsfile without re-learning anything.</p>
 
 <figure class="fig reveal">
@@ -381,7 +407,7 @@
   <!-- PIPELINE container -->
   <rect x="22" y="88" width="716" height="300" rx="12" fill="#223650" stroke="#5AC8FF" stroke-width="1.6"/>
   <text x="40" y="112" font-size="11.5" fill="#5AC8FF" font-weight="700">PIPELINE</text>
-  <text x="112" y="112" font-size="10.5" fill="#E7E7EE">one whole run — GitHub Actions calls it a &quot;workflow&quot;</text>
+  <text x="112" y="112" font-size="10.5" fill="#E7E7EE">one whole run - GitHub Actions calls it a &quot;workflow&quot;</text>
 
   <!-- JOB 1 -->
   <rect x="42" y="126" width="300" height="244" rx="10" fill="#223650" stroke="#58A6FF" stroke-width="1.5"/>
@@ -417,49 +443,53 @@
     <rect x="488" y="174" width="214" height="26" rx="6" fill="#242739" stroke="#6E40C9"/><text x="502" y="191" fill="#E7E7EE">STEP · get the artifact</text>
     <rect x="488" y="206" width="214" height="26" rx="6" fill="#242739" stroke="#6E40C9"/><text x="502" y="223" fill="#E7E7EE">STEP · ship it to the server</text>
   </g>
-  <text x="488" y="264" font-size="9.5" fill="#E7E7EE">a different, clean machine —</text>
+  <text x="488" y="264" font-size="9.5" fill="#E7E7EE">a different, clean machine -</text>
   <text x="488" y="280" font-size="9.5" fill="#E7E7EE">nothing from job 1 survives here,</text>
   <text x="488" y="296" font-size="9.5" fill="#E7E7EE">which is exactly why artifacts exist.</text>
   <text x="488" y="352" font-size="9.5" fill="#E7E7EE">waits for job 1 to pass, then runs</text>
 
   <text x="380" y="410" text-anchor="middle" font-size="11" fill="#E7E7EE">a TRIGGER fires a PIPELINE · a pipeline holds JOBS · a job holds STEPS · jobs swap files via ARTIFACTS</text>
 </svg>
-<figcaption>How the pieces nest. Jobs run on separate clean machines — so anything job 1 wants to hand to job 2 must travel as an artifact.</figcaption>
+<figcaption>How the pieces nest. Jobs run on separate clean machines - so anything job 1 wants to hand to job 2 must travel as an artifact.</figcaption>
 </figure>
 
 <div class="gloss reveal">
   <h4>The five nouns of every pipeline</h4>
   <dl>
-    <dt>Trigger (event)</dt><dd>The thing that <em>starts</em> a pipeline — a push, a pull request, a new tag, a schedule (<strong>cron</strong> — the standard "run on a schedule" syntax, whose five fields mean minute / hour / day-of-month / month / day-of-week), or a manual click. "When X happens, run this."</dd>
-    <dt>Pipeline (workflow)</dt><dd>The whole automated process that runs in response to a trigger — the full assembly line from start to finish. GitHub Actions calls one a <strong>workflow</strong>.</dd>
-    <dt>Stage</dt><dd>A logical phase of the pipeline — e.g. <em>build → test → deploy</em>. Stages run in order; everything in one stage must pass before the next begins. Important: a stage is a <em>conceptual</em> phase, not a structural level — that's why it isn't a box in the diagram above. GitHub Actions has no <code>stage</code> keyword between the pipeline and its jobs; you get the same effect by chaining jobs together with <code>needs</code> (some other tools, like GitLab CI, <em>do</em> have an explicit <code>stages</code> keyword).</dd>
+    <dt>Trigger (event)</dt><dd>The thing that <em>starts</em> a pipeline - a push, a pull request, a new tag, a schedule (<strong>cron</strong> - the standard "run on a schedule" syntax, whose five fields mean minute / hour / day-of-month / month / day-of-week), or a manual click. "When X happens, run this."</dd>
+    <dt>Pipeline (workflow)</dt><dd>The whole automated process that runs in response to a trigger - the full assembly line from start to finish. GitHub Actions calls one a <strong>workflow</strong>.</dd>
+    <dt>Stage</dt><dd>A logical phase of the pipeline - e.g. <em>build → test → deploy</em>. Stages run in order; everything in one stage must pass before the next begins. Important: a stage is a <em>conceptual</em> phase, not a structural level - that's why it isn't a box in the diagram above. GitHub Actions has no <code>stage</code> keyword between the pipeline and its jobs; you get the same effect by chaining jobs together with <code>needs</code> (some other tools, like GitLab CI, <em>do</em> have an explicit <code>stages</code> keyword).</dd>
     <dt>Job</dt><dd>A group of steps that runs together on one fresh virtual machine (a <strong>runner</strong>). Jobs in the same pipeline run <em>in parallel</em> by default, unless you declare a dependency between them. Each job starts from a clean slate.</dd>
-    <dt>Step</dt><dd>A single command or pre-packaged action inside a job — "run <code>pytest</code>," "check out the repo." Steps in a job run top-to-bottom on the same machine, sharing its filesystem.</dd>
+    <dt>Step</dt><dd>A single command or pre-packaged action inside a job - "run <code>pytest</code>," "check out the repo." Steps in a job run top-to-bottom on the same machine, sharing its filesystem.</dd>
   </dl>
 </div>
 
 <p class="reveal">Two supporting concepts complete the picture:</p>
 <ul class="reveal">
-  <li><strong>Runner</strong> — the machine a job executes on. GitHub gives you fresh, throwaway cloud VMs (Linux/Windows/macOS) for free; you can also register your own (<em>self-hosted runners</em>) for special hardware or private-network access. Because each job gets a <em>clean</em> machine, nothing leaks between jobs — which is why you need artifacts.</li>
-  <li><strong>Artifact</strong> — a file (or folder) produced by one job and handed to another, or kept for download. Since each job starts fresh, an artifact is how a <em>built</em> thing in the "build" job survives to the "deploy" job. Think compiled bundles, test reports, or a <code>.whl</code> Python package.</li>
+  <li><strong>Runner</strong> - the machine a job executes on. GitHub gives you fresh, throwaway cloud VMs (Linux/Windows/macOS) for free; you can also register your own (<em>self-hosted runners</em>) for special hardware or private-network access. Because each job gets a <em>clean</em> machine, nothing leaks between jobs - which is why you need artifacts.</li>
+  <li><strong>Artifact</strong> - a file (or folder) produced by one job and handed to another, or kept for download. Since each job starts fresh, an artifact is how a <em>built</em> thing in the "build" job survives to the "deploy" job. Think compiled bundles, test reports, or a <code>.whl</code> Python package.</li>
 </ul>
 
 <div class="callout gd reveal">
   <p style="margin:.2em 0"><span class="t"><svg class="ico"><use href="#i-warn"/></svg> Each job is an island</span></p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">A beginner's classic trap: job A installs something or writes a file, and job B can't find it. That's by design — jobs run on <em>separate, clean</em> machines. To pass data between jobs you must <strong>upload it as an artifact</strong> in A and <strong>download it</strong> in B (or use a cache, or job <code>outputs</code> for small values). Within a <em>single</em> job, though, steps share one filesystem, so file X written in step 1 is right there in step 4.</p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">A beginner's classic trap: job A installs something or writes a file, and job B can't find it. That's by design - jobs run on <em>separate, clean</em> machines. To pass data between jobs you must <strong>upload it as an artifact</strong> in A and <strong>download it</strong> in B (or use a cache, or job <code>outputs</code> for small values). Within a <em>single</em> job, though, steps share one filesystem, so file X written in step 1 is right there in step 4.</p>
 </div>
+<div class="cx reveal"><span>jobs <b>run on fresh machines</b></span><span>artifacts <b>carry results</b></span></div>
+
 
 <!-- 04 -->
-<h2 id="ci" class="reveal"><span class="hico"><svg class="ico"><use href="#i-check"/></svg></span><span class="n">04.</span> Continuous Integration in practice</h2>
+<p class="promptline">~/cicd <b>❯</b> CI · is this change safe</p>
+<h2 id="ci" class="reveal"><span class="hico"><svg class="ico"><use href="#i-check"/></svg></span><span class="n">04.</span><span>Continuous Integration in practice</span></h2>
+<p class="sectionsub reveal">Cheap checks first: lint, build, unit tests, then integration and data tests</p>
 <p class="reveal lead">CI is the half you'll set up first and rely on daily. Its job is to answer "is this change safe?" automatically, on every push and every pull request. A good CI run is a stack of cheap-to-expensive checks, ordered so the fastest, most common failures trip first.</p>
 
 <h3 class="reveal">The typical CI stages, fastest first</h3>
-<div class="step reveal"><div class="num-bubble">1</div><div class="body"><strong>Lint &amp; format</strong> — static checks that need no execution: code style, obvious mistakes, formatting. Seconds to run, so they go first and fail fast (<code>ruff</code>, <code>black --check</code>, <code>sqlfluff</code> for SQL).</div></div>
-<div class="step reveal"><div class="num-bubble">2</div><div class="body"><strong>Build / compile</strong> — turn source into a runnable artifact: compile the code, build a <em>Python wheel</em> (a packaged, installable bundle of your Python code) or a <em>Docker image</em> (your code plus everything it needs to run, packed into one portable unit), or <code>dbt compile</code> to confirm every model parses.</div></div>
-<div class="step reveal"><div class="num-bubble">3</div><div class="body"><strong>Unit tests</strong> — fast, isolated tests of individual functions with no external systems. The bulk of your safety net (<code>pytest</code>).</div></div>
-<div class="step reveal"><div class="num-bubble">4</div><div class="body"><strong>Integration / data tests</strong> — slower checks against a real (but disposable) database or a sample dataset: does the whole pipeline run end-to-end? Do the data-quality rules hold?</div></div>
+<div class="step reveal"><div class="num-bubble">1</div><div class="body"><strong>Lint &amp; format</strong> - static checks that need no execution: code style, obvious mistakes, formatting. Seconds to run, so they go first and fail fast (<code>ruff</code>, <code>black --check</code>, <code>sqlfluff</code> for SQL).</div></div>
+<div class="step reveal"><div class="num-bubble">2</div><div class="body"><strong>Build / compile</strong> - turn source into a runnable artifact: compile the code, build a <em>Python wheel</em> (a packaged, installable bundle of your Python code) or a <em>Docker image</em> (your code plus everything it needs to run, packed into one portable unit), or <code>dbt compile</code> to confirm every model parses.</div></div>
+<div class="step reveal"><div class="num-bubble">3</div><div class="body"><strong>Unit tests</strong> - fast, isolated tests of individual functions with no external systems. The bulk of your safety net (<code>pytest</code>).</div></div>
+<div class="step reveal"><div class="num-bubble">4</div><div class="body"><strong>Integration / data tests</strong> - slower checks against a real (but disposable) database or a sample dataset: does the whole pipeline run end-to-end? Do the data-quality rules hold?</div></div>
 
-<p class="reveal">Here's that exact ladder as a real GitHub Actions workflow. Don't worry about the syntax yet — <a href="#gha">§06</a> breaks it down line by line. Read it for the <em>shape</em>: a trigger up top, then a job, then steps.</p>
+<p class="reveal">Here's that exact ladder as a real GitHub Actions workflow. Don't worry about the syntax yet - <a href="#gha">§06</a> breaks it down line by line. Read it for the <em>shape</em>: a trigger up top, then a job, then steps.</p>
 
 <div class="cb reveal"><span class="lang">.github/workflows/ci.yml</span><pre><span class="c"># A minimal but real CI pipeline for a Python data project</span>
 <span class="k">name</span>: CI
@@ -473,10 +503,10 @@
   <span class="k">test</span>:                           <span class="c"># ── one JOB ──</span>
     <span class="k">runs-on</span>: ubuntu-latest         <span class="c"># a fresh Linux RUNNER</span>
     <span class="k">steps</span>:                         <span class="c"># ── the STEPS, top to bottom ──</span>
-      - <span class="k">uses</span>: actions/checkout@v4   <span class="c"># 1. pull the repo onto the runner</span>
-      - <span class="k">uses</span>: actions/setup-python@v5
+      - <span class="k">uses</span>: actions/checkout@v6   <span class="c"># 1. pull the repo onto the runner</span>
+      - <span class="k">uses</span>: actions/setup-python@v6
         <span class="k">with</span>:
-          <span class="k">python-version</span>: <span class="g">"3.13"</span>
+          <span class="k">python-version</span>: <span class="g">"3.14"</span>
       - <span class="k">run</span>: pip install -r requirements.txt -r requirements-dev.txt
       - <span class="k">run</span>: ruff check .            <span class="c"># 2. lint   (fastest, fails first)</span>
       - <span class="k">run</span>: sqlfluff lint models/   <span class="c"># 3. lint the SQL too</span>
@@ -484,19 +514,23 @@
 
 <div class="callout reveal">
   <p style="margin:.2em 0"><span class="t"><svg class="ico"><use href="#i-code"/></svg> Two bits of YAML to know first</span></p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">These files are written in <strong>YAML</strong> — a plain-text format for structured config (indentation shows nesting). Two shorthands trip up beginners: a key with <em>nothing after the colon</em>, like <code>pull_request:</code> above, means "use the defaults" (here: run on any pull request). And a block written over several indented lines is identical to its compact one-line form — <code>with:</code> then an indented <code>python-version: "3.13"</code> means exactly the same as <code>with: { python-version: "3.13" }</code> (you'll see both styles in this guide). Same data, two ways to write it.</p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">These files are written in <strong>YAML</strong> - a plain-text format for structured config (indentation shows nesting). Two shorthands trip up beginners: a key with <em>nothing after the colon</em>, like <code>pull_request:</code> above, means "use the defaults" (here: run on any pull request). And a block written over several indented lines is identical to its compact one-line form - <code>with:</code> then an indented <code>python-version: "3.14"</code> means exactly the same as <code>with: { python-version: "3.14" }</code> (you'll see both styles in this guide). Same data, two ways to write it.</p>
 </div>
 
 <div class="callout gr reveal">
   <p style="margin:.2em 0"><span class="t"><svg class="ico"><use href="#i-check"/></svg> The golden rule of CI: keep <code>main</code> green</span></p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">The whole point of CI is that the shared branch <em>always works</em>. Wire CI to run on pull requests, then turn on <strong>branch protection</strong> (a GitHub setting) so a PR <em>cannot be merged</em> until its checks pass. Now a broken change physically can't reach <code>main</code> — the red − blocks the merge button. A green <code>main</code> means anyone can branch off it with confidence.</p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">The whole point of CI is that the shared branch <em>always works</em>. Wire CI to run on pull requests, then turn on <strong>branch protection</strong> (a GitHub setting) so a PR <em>cannot be merged</em> until its checks pass. Now a broken change physically can't reach <code>main</code> - the red − blocks the merge button. A green <code>main</code> means anyone can branch off it with confidence.</p>
 </div>
 
 <h3 class="reveal">Why "fast" matters more than it sounds</h3>
 <p class="reveal">CI is only useful if people <em>wait</em> for it. A 2-minute pipeline gets watched; a 40-minute one gets ignored and bypassed. So you optimise relentlessly: run the cheap checks first, run independent jobs in <strong>parallel</strong>, and <strong>cache</strong> slow things like dependency downloads (more on both in <a href="#blocks">§07</a>). The target most teams aim for is "PR feedback in under ten minutes."</p>
+<div class="cx reveal"><span>fastest checks <b>first</b></span><span>branch protection <b>blocks merges</b></span></div>
+
 
 <!-- 05 -->
-<h2 id="cd" class="reveal"><span class="hico"><svg class="ico"><use href="#i-rocket"/></svg></span><span class="n">05.</span> Delivery vs Deployment — the back half</h2>
+<p class="promptline">~/cicd <b>❯</b> CD · the environment ladder</p>
+<h2 id="cd" class="reveal"><span class="hico"><svg class="ico"><use href="#i-rocket"/></svg></span><span class="n">05.</span><span>Delivery vs Deployment: the back half</span></h2>
+<p class="sectionsub reveal">Build once, then promote the same artifact through dev, staging and prod</p>
 <p class="reveal lead">Once CI says "this change is good," CD takes over and moves it toward users. The mechanics are the same for both flavours of CD; the only difference is whether a human stands at the final gate. The key new idea here is the <strong>environment ladder</strong>.</p>
 
 <h3 class="reveal">The environment ladder: dev → staging → prod</h3>
@@ -513,8 +547,8 @@
   <text x="116" y="48" font-size="11.5" fill="#5AC8FF" font-weight="700" text-anchor="middle">CI builds it ONCE</text>
   <use href="#i-package" x="52" y="57" width="12" height="12" fill="none" stroke="#5C78FF" stroke-width="2.2"/>
   <text x="124" y="66" font-size="10.5" fill="#E7E7EE" text-anchor="middle">app-1.4.0.whl</text>
-  <text x="222" y="50" font-size="11" fill="#E7E7EE">…and that exact package —</text>
-  <text x="222" y="68" font-size="11" fill="#E7E7EE">never a rebuild — climbs the ladder.</text>
+  <text x="222" y="50" font-size="11" fill="#E7E7EE">…and that exact package -</text>
+  <text x="222" y="68" font-size="11" fill="#E7E7EE">never a rebuild - climbs the ladder.</text>
 
   <!-- drop into dev -->
   <path d="M116 78 V 196" fill="none" stroke="#2088FF" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#a5)"/>
@@ -546,25 +580,25 @@
   <text x="632" y="149" font-size="10" fill="#E7E7EE" text-anchor="middle">approval gate + monitoring</text>
 
   <!-- what changes between rungs -->
-  <text x="380" y="292" text-anchor="middle" font-size="10.5" fill="#E7E7EE">the <tspan fill="#5AC8FF">artifact</tspan> is identical at every rung — only the <tspan fill="#E7E7EE">config</tspan> changes</text>
+  <text x="380" y="292" text-anchor="middle" font-size="10.5" fill="#E7E7EE">the <tspan fill="#5AC8FF">artifact</tspan> is identical at every rung - only the <tspan fill="#E7E7EE">config</tspan> changes</text>
   <text x="380" y="308" text-anchor="middle" font-size="10.5" fill="#E7E7EE">(db URL, secrets, scale), injected at deploy time</text>
 </svg>
-<figcaption>&quot;Build once, deploy many&quot;: rebuilding per environment can quietly pull in a different dependency — so the thing you tested in staging is no longer the thing that lands in prod.</figcaption>
+<figcaption>&quot;Build once, deploy many&quot;: rebuilding per environment can quietly pull in a different dependency - so the thing you tested in staging is no longer the thing that lands in prod.</figcaption>
 </figure>
 
 <ul class="reveal">
-  <li><strong>Dev</strong> — where you and your changes live first. Cheap, disposable, expected to break.</li>
-  <li><strong>Staging</strong> (a.k.a. pre-prod, or UAT — <em>User Acceptance Testing</em>) — a faithful copy of production: same infrastructure, same config shape, ideally a realistic slice of data. The dress rehearsal. If it works here, it should work in prod.</li>
-  <li><strong>Production</strong> — the real thing your users (or downstream data consumers) depend on. Changes arrive here only after passing the lower rungs, and usually behind an approval gate.</li>
+  <li><strong>Dev</strong> - where you and your changes live first. Cheap, disposable, expected to break.</li>
+  <li><strong>Staging</strong> (a.k.a. pre-prod, or UAT - <em>User Acceptance Testing</em>) - a faithful copy of production: same infrastructure, same config shape, ideally a realistic slice of data. The dress rehearsal. If it works here, it should work in prod.</li>
+  <li><strong>Production</strong> - the real thing your users (or downstream data consumers) depend on. Changes arrive here only after passing the lower rungs, and usually behind an approval gate.</li>
 </ul>
 
 <div class="callout cy reveal">
   <p style="margin:.2em 0"><span class="t"><svg class="ico"><use href="#i-key"/></svg> Build once, deploy many</span></p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">A cornerstone principle: produce the deployable <strong>artifact a single time</strong> in CI, then promote <em>that exact artifact</em> through dev → staging → prod. Don't rebuild it for each environment — a rebuild can pull in a newer dependency or a different commit, so the thing you tested in staging isn't the thing that lands in prod. What differs between environments should be <em>configuration</em> (database URLs, credentials, scale), injected at deploy time — never the build itself.</p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">A cornerstone principle: produce the deployable <strong>artifact a single time</strong> in CI, then promote <em>that exact artifact</em> through dev → staging → prod. Don't rebuild it for each environment - a rebuild can pull in a newer dependency or a different commit, so the thing you tested in staging isn't the thing that lands in prod. What differs between environments should be <em>configuration</em> (database URLs, credentials, scale), injected at deploy time - never the build itself.</p>
 </div>
 
 <h3 class="reveal">A delivery pipeline, in GitHub Actions</h3>
-<p class="reveal">This workflow shows the back half: after tests pass, deploy to staging automatically, then deploy to production <em>only after a human approves</em> (that's the <code>environment:</code> line, which we'll wire to a required reviewer in <a href="#environments">§08</a>). This is <strong>Continuous Delivery</strong> — auto to staging, human-gated to prod.</p>
+<p class="reveal">This workflow shows the back half: after tests pass, deploy to staging automatically, then deploy to production <em>only after a human approves</em> (that's the <code>environment:</code> line, which we'll wire to a required reviewer in <a href="#environments">§08</a>). This is <strong>Continuous Delivery</strong> - auto to staging, human-gated to prod.</p>
 
 <div class="cb reveal"><span class="lang">.github/workflows/deploy.yml</span><pre><span class="k">name</span>: Deploy
 <span class="k">on</span>:
@@ -576,7 +610,7 @@
     <span class="k">runs-on</span>: ubuntu-latest
     <span class="k">environment</span>: staging         <span class="c"># auto-deploys, no gate</span>
     <span class="k">steps</span>:
-      - <span class="k">uses</span>: actions/checkout@v4
+      - <span class="k">uses</span>: actions/checkout@v6
       - <span class="k">run</span>: ./scripts/deploy.sh staging
 
   <span class="k">deploy-prod</span>:
@@ -584,17 +618,21 @@
     <span class="k">runs-on</span>: ubuntu-latest
     <span class="k">environment</span>: production      <span class="c"># ← this one REQUIRES a human approval</span>
     <span class="k">steps</span>:
-      - <span class="k">uses</span>: actions/checkout@v4
+      - <span class="k">uses</span>: actions/checkout@v6
       - <span class="k">run</span>: ./scripts/deploy.sh production</pre></div>
 
-<p class="reveal">To turn this into <strong>Continuous Deployment</strong>, you'd simply remove the approval requirement on the <code>production</code> environment — then a green pipeline ships to prod with no human in the loop. Same file, one setting different. That's how close the two practices really are.</p>
+<p class="reveal">To turn this into <strong>Continuous Deployment</strong>, you'd simply remove the approval requirement on the <code>production</code> environment - then a green pipeline ships to prod with no human in the loop. Same file, one setting different. That's how close the two practices really are.</p>
+<div class="cx reveal"><span><b>build once</b>, deploy many</span><span>dev → staging → <b>prod</b></span></div>
+
 
 <!-- 06 -->
-<h2 id="gha" class="reveal"><span class="hico"><svg class="ico"><use href="#i-terminal"/></svg></span><span class="n">06.</span> GitHub Actions, concretely</h2>
+<p class="promptline">~/cicd <b>❯</b> GitHub Actions · concretely</p>
+<h2 id="gha" class="reveal"><span class="hico"><svg class="ico"><use href="#i-terminal"/></svg></span><span class="n">06.</span><span>GitHub Actions, concretely</span></h2>
+<p class="sectionsub reveal">A workflow file, its triggers, jobs, steps and actions</p>
 <p class="reveal lead">Time to make it real. GitHub Actions is GitHub's built-in CI/CD: you drop YAML files in a special folder, and GitHub runs them in response to repo events. Everything in §§02–05 maps onto a handful of keywords. Here's the whole vocabulary in one place.</p>
 
 <h3 class="reveal">Where workflows live, and the key words</h3>
-<p class="reveal">A <strong>workflow</strong> is a <code>.yml</code> file in <code>.github/workflows/</code>. You can have many — one for CI, one for deploys, one for nightly jobs. Each maps onto the pipeline anatomy from §03:</p>
+<p class="reveal">A <strong>workflow</strong> is a <code>.yml</code> file in <code>.github/workflows/</code>. You can have many - one for CI, one for deploys, one for nightly jobs. Each maps onto the pipeline anatomy from §03:</p>
 
 <table class="reveal">
   <tr><th>Keyword</th><th>Means</th><th>Maps to (§03)</th></tr>
@@ -609,12 +647,12 @@
 </table>
 
 <div class="callout cy reveal">
-  <p style="margin:.2em 0"><span class="t"><svg class="ico"><use href="#i-blocks"/></svg> <code>uses</code> vs <code>run</code> — the two kinds of step</span></p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">A step either runs a shell command (<code>run: pytest</code>) or pulls in a reusable, community-published building block (<code>uses: actions/checkout@v4</code>). An <strong>action</strong> is packaged automation someone already wrote — checking out code, setting up Python, uploading artifacts, logging into a cloud. They live in the <strong>Marketplace</strong>, and you pin a version with <code>@v4</code>. Think of <code>uses</code> as importing a library and <code>run</code> as writing the code yourself.</p>
+  <p style="margin:.2em 0"><span class="t"><svg class="ico"><use href="#i-blocks"/></svg> <code>uses</code> vs <code>run</code> - the two kinds of step</span></p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">A step either runs a shell command (<code>run: pytest</code>) or pulls in a reusable, community-published building block (<code>uses: actions/checkout@v6</code>). An <strong>action</strong> is packaged automation someone already wrote - checking out code, setting up Python, uploading artifacts, logging into a cloud. They live in the <strong>Marketplace</strong>, and you pin a version with <code>@v4</code>. Think of <code>uses</code> as importing a library and <code>run</code> as writing the code yourself.</p>
 </div>
 
 <h3 class="reveal">A fully annotated workflow</h3>
-<p class="reveal">This one example exercises most of what you'll use day to day — triggers, a build job, a dependent deploy job, an artifact handed between them, and a manual-run option. Read the comments; this is the Rosetta Stone for the rest of the guide.</p>
+<p class="reveal">This one example exercises most of what you'll use day to day - triggers, a build job, a dependent deploy job, an artifact handed between them, and a manual-run option. Read the comments; this is the Rosetta Stone for the rest of the guide.</p>
 
 <div class="cb reveal"><span class="lang">.github/workflows/pipeline.yml</span><pre><span class="k">name</span>: Build, Test &amp; Deploy
 
@@ -629,9 +667,9 @@
   <span class="k">build</span>:
     <span class="k">runs-on</span>: ubuntu-latest
     <span class="k">steps</span>:
-      - <span class="k">uses</span>: actions/checkout@v4         <span class="c"># clone the repo onto the runner</span>
-      - <span class="k">uses</span>: actions/setup-python@v5
-        <span class="k">with</span>: { <span class="k">python-version</span>: <span class="g">"3.13"</span> }
+      - <span class="k">uses</span>: actions/checkout@v6         <span class="c"># clone the repo onto the runner</span>
+      - <span class="k">uses</span>: actions/setup-python@v6
+        <span class="k">with</span>: { <span class="k">python-version</span>: <span class="g">"3.14"</span> }
       - <span class="k">run</span>: pip install -r requirements.txt
       - <span class="k">run</span>: pytest -q                      <span class="c"># test</span>
       - <span class="k">run</span>: python -m build                 <span class="c"># produce dist/*.whl</span>
@@ -655,69 +693,77 @@
 
 <div class="callout reveal">
   <p style="margin:.2em 0"><span class="t"><svg class="ico"><use href="#i-bulb"/></svg> Reading <code>${{ ... }}</code></span></p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">The <code>${{ }}</code> braces are GitHub Actions <strong>expressions</strong> — values filled in at run time. <code>${{ secrets.PROD_API_TOKEN }}</code> pulls a stored secret; <code>${{ github.ref }}</code> is the branch/tag that triggered the run; <code>${{ matrix.python }}</code> (next section) is the current matrix value. Anywhere you see them, read "look this up when the pipeline runs."</p>
-  <p style="margin:.6em 0 0;font-size:14.5px;color:#cdd0dd">One exception that looks like a typo but isn't: inside an <code>if:</code> you'll see the value written <em>without</em> braces — <code>if: github.ref == 'refs/heads/main'</code> above. That's because <code>if:</code> is <em>always</em> evaluated as an expression, so the <code>${{ }}</code> is optional there. Everywhere else, keep the braces.</p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">The <code>${{ }}</code> braces are GitHub Actions <strong>expressions</strong> - values filled in at run time. <code>${{ secrets.PROD_API_TOKEN }}</code> pulls a stored secret; <code>${{ github.ref }}</code> is the branch/tag that triggered the run; <code>${{ matrix.python }}</code> (next section) is the current matrix value. Anywhere you see them, read "look this up when the pipeline runs."</p>
+  <p style="margin:.6em 0 0;font-size:14.5px;color:#cdd0dd">One exception that looks like a typo but isn't: inside an <code>if:</code> you'll see the value written <em>without</em> braces - <code>if: github.ref == 'refs/heads/main'</code> above. That's because <code>if:</code> is <em>always</em> evaluated as an expression, so the <code>${{ }}</code> is optional there. Everywhere else, keep the braces.</p>
 </div>
+<div class="cx reveal"><span>.github/<b>workflows</b></span><span>on: <b>push, pull_request</b></span><span>uses: <b>reuse an action</b></span></div>
+
 
 <!-- 07 -->
-<h2 id="blocks" class="reveal"><span class="hico"><svg class="ico"><use href="#i-package"/></svg></span><span class="n">07.</span> Core building blocks</h2>
-<p class="reveal lead">Beyond the basic shape, a handful of features turn a toy workflow into a real one: secrets, variables, the build matrix, caching, artifacts, and reusable workflows. These same ideas exist in every CI/CD tool under different names — learn them here, recognise them everywhere.</p>
+<p class="promptline">~/cicd <b>❯</b> building blocks · beyond the basics</p>
+<h2 id="blocks" class="reveal"><span class="hico"><svg class="ico"><use href="#i-package"/></svg></span><span class="n">07.</span><span>Core building blocks</span></h2>
+<p class="sectionsub reveal">Secrets, variables, matrices, caching, artifacts and reusable workflows</p>
+<p class="reveal lead">Beyond the basic shape, a handful of features turn a toy workflow into a real one: secrets, variables, the build matrix, caching, artifacts, and reusable workflows. These same ideas exist in every CI/CD tool under different names - learn them here, recognise them everywhere.</p>
 
-<h3 class="reveal">Secrets &amp; variables — never hard-code credentials</h3>
-<p class="reveal">Pipelines need passwords, API tokens, and cloud keys — but those must <strong>never</strong> appear in your YAML (it's in Git, readable by all). Instead you store them in the repo's encrypted <strong>Secrets</strong> store (Settings → Secrets and variables) and reference them by name. GitHub masks them in logs automatically. Non-secret config (a region, a warehouse name) goes in <strong>Variables</strong> alongside.</p>
+<h3 class="reveal">Secrets &amp; variables - never hard-code credentials</h3>
+<p class="reveal">Pipelines need passwords, API tokens, and cloud keys - but those must <strong>never</strong> appear in your YAML (it's in Git, readable by all). Instead you store them in the repo's encrypted <strong>Secrets</strong> store (Settings → Secrets and variables) and reference them by name. GitHub masks them in logs automatically. Non-secret config (a region, a warehouse name) goes in <strong>Variables</strong> alongside.</p>
 <div class="cb reveal"><span class="lang">using secrets &amp; variables</span><pre><span class="k">steps</span>:
   - <span class="k">run</span>: dbt run --target prod
     <span class="k">env</span>:
       <span class="k">DBT_PASSWORD</span>: ${{ secrets.DBT_PROD_PASSWORD }}   <span class="c"># encrypted secret</span>
       <span class="k">SNOWFLAKE_ACCOUNT</span>: ${{ vars.SNOWFLAKE_ACCOUNT }}  <span class="c"># non-secret variable</span></pre></div>
 
-<h3 class="reveal">The build matrix — test many versions at once</h3>
-<p class="reveal">A <strong>matrix</strong> runs the same job across a grid of values — Python 3.12 <em>and</em> 3.13, on Linux <em>and</em> macOS — all in parallel, each on its own runner. One block of YAML fans out into many runs.</p>
+<h3 class="reveal">The build matrix - test many versions at once</h3>
+<p class="reveal">A <strong>matrix</strong> runs the same job across a grid of values - Python 3.13 <em>and</em> 3.14, on Linux <em>and</em> macOS - all in parallel, each on its own runner. One block of YAML fans out into many runs.</p>
 <div class="cb reveal"><span class="lang">matrix strategy</span><pre><span class="k">jobs</span>:
   <span class="k">test</span>:
     <span class="k">runs-on</span>: ${{ matrix.os }}
     <span class="k">strategy</span>:
       <span class="k">matrix</span>:
         <span class="k">os</span>: [ubuntu-latest, macos-latest]
-        <span class="k">python</span>: [<span class="g">"3.12"</span>, <span class="g">"3.13"</span>]      <span class="c"># 2 × 2 = 4 parallel runs</span>
+        <span class="k">python</span>: [<span class="g">"3.13"</span>, <span class="g">"3.14"</span>]      <span class="c"># 2 × 2 = 4 parallel runs</span>
     <span class="k">steps</span>:
-      - <span class="k">uses</span>: actions/checkout@v4
-      - <span class="k">uses</span>: actions/setup-python@v5
+      - <span class="k">uses</span>: actions/checkout@v6
+      - <span class="k">uses</span>: actions/setup-python@v6
         <span class="k">with</span>: { <span class="k">python-version</span>: ${{ matrix.python }} }
       - <span class="k">run</span>: pytest -q</pre></div>
 
-<h3 class="reveal">Caching — don't re-download the world every run</h3>
-<p class="reveal">Installing dependencies from scratch on every run is slow. A <strong>cache</strong> saves a folder (your package downloads) keyed by a <em>fingerprint</em> (a "hash") of your dependency file, and restores it next time — cutting minutes off each run. The key is the clever bit: when <code>requirements.txt</code> changes, its fingerprint changes, so the cache misses and rebuilds; otherwise it's a fast hit. (Many teams skip this hand-rolled step and use <code>setup-python</code>'s built-in <code>cache: pip</code> instead — same idea, less YAML.)</p>
-<div class="cb reveal"><span class="lang">dependency caching</span><pre>- <span class="k">uses</span>: actions/cache@v4
+<h3 class="reveal">Caching - don't re-download the world every run</h3>
+<p class="reveal">Installing dependencies from scratch on every run is slow. A <strong>cache</strong> saves a folder (your package downloads) keyed by a <em>fingerprint</em> (a "hash") of your dependency file, and restores it next time - cutting minutes off each run. The key is the clever bit: when <code>requirements.txt</code> changes, its fingerprint changes, so the cache misses and rebuilds; otherwise it's a fast hit. (Many teams skip this hand-rolled step and use <code>setup-python</code>'s built-in <code>cache: pip</code> instead - same idea, less YAML.)</p>
+<div class="cb reveal"><span class="lang">dependency caching</span><pre>- <span class="k">uses</span>: actions/cache@v5
   <span class="k">with</span>:
     <span class="k">path</span>: ~/.cache/pip
     <span class="k">key</span>: pip-${{ hashFiles('requirements.txt') }}   <span class="c"># changes only when deps change</span></pre></div>
 
-<h3 class="reveal">Reusable workflows — write the pipeline once</h3>
-<p class="reveal">When ten repos need the same deploy steps, you don't copy-paste YAML ten times. A <strong>reusable workflow</strong> is a pipeline that other workflows <em>call</em>, passing in parameters — the same don't-repeat-yourself (<strong>DRY</strong>) instinct as a function. Define it once with <code>workflow_call</code>, then <code>uses:</code> it from anywhere.</p>
+<h3 class="reveal">Reusable workflows - write the pipeline once</h3>
+<p class="reveal">When ten repos need the same deploy steps, you don't copy-paste YAML ten times. A <strong>reusable workflow</strong> is a pipeline that other workflows <em>call</em>, passing in parameters - the same don't-repeat-yourself (<strong>DRY</strong>) instinct as a function. Define it once with <code>workflow_call</code>, then <code>uses:</code> it from anywhere.</p>
 <div class="cb reveal"><span class="lang">calling a reusable workflow</span><pre><span class="k">jobs</span>:
   <span class="k">deploy</span>:
     <span class="k">uses</span>: my-org/ci-templates/.github/workflows/deploy.yml@v1
     <span class="k">with</span>:
       <span class="k">environment</span>: production
     <span class="k">secrets</span>: inherit</pre></div>
-<p class="reveal">Notice this <code>deploy</code> job has <em>no</em> <code>runs-on</code> and <em>no</em> <code>steps</code> — that's the one case where a job breaks the usual shape. When a job <code>uses:</code> a whole reusable workflow, that called workflow <em>becomes</em> the job's body (it brings its own jobs and runners). <code>with:</code> passes parameters into it, and <code>secrets: inherit</code> forwards your secrets so the called workflow can use them. So <code>uses:</code> works at two levels: on a <em>step</em> (run one action) and, as here, on a <em>job</em> (run an entire workflow).</p>
+<p class="reveal">Notice this <code>deploy</code> job has <em>no</em> <code>runs-on</code> and <em>no</em> <code>steps</code> - that's the one case where a job breaks the usual shape. When a job <code>uses:</code> a whole reusable workflow, that called workflow <em>becomes</em> the job's body (it brings its own jobs and runners). <code>with:</code> passes parameters into it, and <code>secrets: inherit</code> forwards your secrets so the called workflow can use them. So <code>uses:</code> works at two levels: on a <em>step</em> (run one action) and, as here, on a <em>job</em> (run an entire workflow).</p>
 
 <div class="callout gr reveal">
   <p style="margin:.2em 0"><span class="t"><svg class="ico"><use href="#i-check"/></svg> These map onto any CI/CD tool</span></p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">Secrets, matrices, caching and reusable templates aren't GitHub inventions — GitLab CI has <code>variables</code>, <code>parallel:matrix</code>, <code>cache:</code> and <code>include:</code>; Jenkins has Credentials, matrix builds, and shared libraries. The keywords change; the concepts are identical. That's why understanding <em>these blocks</em> matters more than memorising one tool's syntax.</p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">Secrets, matrices, caching and reusable templates aren't GitHub inventions - GitLab CI has <code>variables</code>, <code>parallel:matrix</code>, <code>cache:</code> and <code>include:</code>; Jenkins has Credentials, matrix builds, and shared libraries. The keywords change; the concepts are identical. That's why understanding <em>these blocks</em> matters more than memorising one tool's syntax.</p>
 </div>
+<div class="cx reveal"><span>secrets <b>never in YAML</b></span><span>matrix <b>= parallel grid</b></span><span>cache <b>keyed on lockfiles</b></span></div>
+
 
 <!-- 08 -->
-<h2 id="environments" class="reveal"><span class="hico"><svg class="ico"><use href="#i-globe"/></svg></span><span class="n">08.</span> Environments, approvals &amp; promotion</h2>
-<p class="reveal lead">§05 introduced the dev → staging → prod ladder as a concept. Here's how you actually <em>enforce</em> it — so that production can't be touched without the right checks and the right people signing off.</p>
+<p class="promptline">~/cicd <b>❯</b> gates · environments and approvals</p>
+<h2 id="environments" class="reveal"><span class="hico"><svg class="ico"><use href="#i-globe"/></svg></span><span class="n">08.</span><span>Environments, approvals &amp; promotion</span></h2>
+<p class="sectionsub reveal">Required reviewers and environment secrets around production</p>
+<p class="reveal lead">§05 introduced the dev → staging → prod ladder as a concept. Here's how you actually <em>enforce</em> it - so that production can't be touched without the right checks and the right people signing off.</p>
 
-<h3 class="reveal">GitHub Environments — gates around the dangerous steps</h3>
-<p class="reveal">A GitHub <strong>Environment</strong> (Settings → Environments) is a named target — <code>staging</code>, <code>production</code> — that you attach to a job with <code>environment:</code>. Attaching it unlocks three powerful guardrails:</p>
+<h3 class="reveal">GitHub Environments - gates around the dangerous steps</h3>
+<p class="reveal">A GitHub <strong>Environment</strong> (Settings → Environments) is a named target - <code>staging</code>, <code>production</code> - that you attach to a job with <code>environment:</code>. Attaching it unlocks three powerful guardrails:</p>
 <ul class="reveal">
-  <li><strong>Required reviewers</strong> — the job <em>pauses</em> and waits for a named person/team to click "Approve" before it runs. This is the manual gate that makes Continuous <em>Delivery</em> what it is.</li>
-  <li><strong>Environment secrets</strong> — secrets scoped to just that environment. Your <code>production</code> database password is only readable by jobs targeting <code>production</code>, so a staging job can't accidentally (or maliciously) touch prod.</li>
-  <li><strong>Protection rules</strong> — extra conditions like "only the <code>main</code> branch may deploy here" or a wait timer before deploy.</li>
+  <li><strong>Required reviewers</strong> - the job <em>pauses</em> and waits for a named person/team to click "Approve" before it runs. This is the manual gate that makes Continuous <em>Delivery</em> what it is.</li>
+  <li><strong>Environment secrets</strong> - secrets scoped to just that environment. Your <code>production</code> database password is only readable by jobs targeting <code>production</code>, so a staging job can't accidentally (or maliciously) touch prod.</li>
+  <li><strong>Protection rules</strong> - extra conditions like "only the <code>main</code> branch may deploy here" or a wait timer before deploy.</li>
 </ul>
 
 <figure class="fig reveal">
@@ -776,24 +822,28 @@
 </svg>
 <figcaption>The approval gate is what makes this Continuous <em>Delivery</em>. Delete the required reviewer and the same pipeline becomes Continuous <em>Deployment</em>.</figcaption>
 </figure>
-<p class="reveal">("Smoke test staging" above means a quick sanity check that the deployment is alive and basically working — a query returns, the job starts — <em>not</em> the full test suite. The name comes from electronics: power it on and see if it smokes.)</p>
+<p class="reveal">("Smoke test staging" above means a quick sanity check that the deployment is alive and basically working - a query returns, the job starts - <em>not</em> the full test suite. The name comes from electronics: power it on and see if it smokes.)</p>
 
 <div class="callout cy reveal">
   <p style="margin:.2em 0"><span class="t"><svg class="ico"><use href="#i-search"/></svg> Promotion = redeploy the <em>same</em> artifact, higher up</span></p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">"Promoting" a build means taking the artifact that already passed in staging and deploying that <em>identical</em> artifact to production — only the configuration (which database, which secrets) changes. You're not rebuilding or re-testing the code; you're re-pointing the proven package at a higher environment. This is the practical payoff of "build once, deploy many" from §05.</p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">"Promoting" a build means taking the artifact that already passed in staging and deploying that <em>identical</em> artifact to production - only the configuration (which database, which secrets) changes. You're not rebuilding or re-testing the code; you're re-pointing the proven package at a higher environment. This is the practical payoff of "build once, deploy many" from §05.</p>
 </div>
 
 <h3 class="reveal">Mapping branches to environments</h3>
-<p class="reveal">Most teams tie <em>which branch you merge into</em> to <em>which environment gets the deploy</em> — exactly the GitLab-Flow idea from <a href="../git-essentials/#workflows">Git Essentials §08</a>. A common shape:</p>
+<p class="reveal">Most teams tie <em>which branch you merge into</em> to <em>which environment gets the deploy</em> - exactly the GitLab-Flow idea from <a href="../git-essentials/#workflows">Git Essentials §08</a>. A common shape:</p>
 <table class="reveal">
   <tr><th>Branch / event</th><th>Triggers</th><th>Deploys to</th></tr>
   <tr><td>open / update a PR</td><td>CI: lint + test (no deploy)</td><td>nothing (or a temporary throwaway "preview" environment spun up just for that PR)</td></tr>
   <tr><td>merge to <code>main</code></td><td>CD: build → staging → (approval) → prod</td><td>staging, then production</td></tr>
   <tr><td>push a tag <code>v1.4.0</code></td><td>release pipeline</td><td>production, tagged release</td></tr>
 </table>
+<div class="cx reveal"><span>reviewers <b>on prod</b></span><span>secrets <b>per environment</b></span></div>
+
 
 <!-- 09 -->
-<h2 id="strategies" class="reveal"><span class="hico"><svg class="ico"><use href="#i-repeat"/></svg></span><span class="n">09.</span> Deployment strategies &amp; rollback</h2>
+<p class="promptline">~/cicd <b>❯</b> releases · deployment strategies</p>
+<h2 id="strategies" class="reveal"><span class="hico"><svg class="ico"><use href="#i-repeat"/></svg></span><span class="n">09.</span><span>Deployment strategies &amp; rollback</span></h2>
+<p class="sectionsub reveal">Recreate, rolling, blue-green and canary, and how to roll back</p>
 <p class="reveal lead">"Deploy to production" hides a choice: <em>how</em> do you swap the old version for the new one without breaking things for users mid-request? These strategies trade simplicity against safety. They matter most for always-on services and APIs; data pipelines borrow the same ideas (see §10).</p>
 <div class="callout cy reveal">
   <p style="margin:.2em 0"><span class="t"><svg class="ico"><use href="#i-book"/></svg> Quick vocab for this section</span></p>
@@ -805,7 +855,7 @@
   <tr><td><strong>Recreate</strong></td><td>Stop the old version entirely, then start the new one</td><td>Simplest, but causes <em>downtime</em> during the swap</td></tr>
   <tr><td><strong>Rolling</strong></td><td>Replace instances a few at a time until all run the new version</td><td>No downtime; but old &amp; new run side-by-side briefly</td></tr>
   <tr><td><strong>Blue-green</strong></td><td>Stand up a full <em>second</em> copy (green), switch all traffic at once, keep the old (blue) as instant rollback</td><td>Zero-downtime &amp; instant rollback; costs double infra during the switch</td></tr>
-  <tr><td><strong>Canary</strong></td><td>Send a small % of traffic to the new version, watch metrics, then ramp to 100%</td><td>Safest — limits the "blast radius" (how many users a bad change can hurt); needs good monitoring &amp; traffic routing</td></tr>
+  <tr><td><strong>Canary</strong></td><td>Send a small % of traffic to the new version, watch metrics, then ramp to 100%</td><td>Safest - limits the "blast radius" (how many users a bad change can hurt); needs good monitoring &amp; traffic routing</td></tr>
 </table>
 
 <figure class="fig reveal">
@@ -839,7 +889,7 @@
   <path d="M428 98 L 462 86" fill="none" stroke="#58A6FF" stroke-width="1.5" marker-end="url(#a9)"/>
   <rect x="466" y="62" width="120" height="32" rx="7" fill="#242739" stroke="#5AC8FF" stroke-width="1.6"/>
   <text x="526" y="83" font-size="11.5" fill="#5AC8FF" text-anchor="middle">GREEN · v2</text>
-  <text x="594" y="83" font-size="10" fill="#5AC8FF">◀ now live — all traffic</text>
+  <text x="594" y="83" font-size="10" fill="#5AC8FF">◀ now live - all traffic</text>
   <rect x="466" y="106" width="120" height="32" rx="7" fill="#223650" stroke="#58A6FF" stroke-width="1.6" stroke-dasharray="4 3"/>
   <text x="526" y="127" font-size="11.5" fill="#58A6FF" text-anchor="middle">BLUE · v1</text>
   <text x="594" y="127" font-size="9.5" fill="#E7E7EE">◀ standby = instant undo</text>
@@ -877,26 +927,30 @@
 
   <!-- rollback note -->
   <text x="540" y="248" font-size="10.5" fill="#E7E7EE">if the metrics dip at any point:</text>
-  <text x="540" y="266" font-size="10.5" fill="#E7E7EE">send 100% straight back to v1 —</text>
+  <text x="540" y="266" font-size="10.5" fill="#E7E7EE">send 100% straight back to v1 -</text>
   <text x="540" y="282" font-size="10.5" fill="#E7E7EE">only a few users ever saw v2.</text>
 </svg>
-<figcaption>Blue-green trades double infrastructure for an instant undo. Canary trades a slower rollout for a smaller blast radius — but only works if you're watching the metrics.</figcaption>
+<figcaption>Blue-green trades double infrastructure for an instant undo. Canary trades a slower rollout for a smaller blast radius - but only works if you're watching the metrics.</figcaption>
 </figure>
 
 <div class="callout gd reveal">
   <p style="margin:.2em 0"><span class="t"><svg class="ico"><use href="#i-warn"/></svg> The deploy isn't done until you can undo it</span></p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">Every deploy strategy is really about one thing: <strong>making a bad release reversible, fast</strong>. Always know your <strong>rollback</strong> path <em>before</em> you ship — redeploy the previous artifact, flip blue-green back, or drain the canary (stop sending live traffic to the new version). Pair it with <strong>monitoring</strong> (error rates, latency, data-freshness) so you <em>notice</em> a bad release in minutes. A deploy you can't cleanly undo is a gamble, not a process.</p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">Every deploy strategy is really about one thing: <strong>making a bad release reversible, fast</strong>. Always know your <strong>rollback</strong> path <em>before</em> you ship - redeploy the previous artifact, flip blue-green back, or drain the canary (stop sending live traffic to the new version). Pair it with <strong>monitoring</strong> (error rates, latency, data-freshness) so you <em>notice</em> a bad release in minutes. A deploy you can't cleanly undo is a gamble, not a process.</p>
 </div>
+<div class="cx reveal"><span>canary <b>= a small slice first</b></span><span>rollback <b>must be fast</b></span></div>
+
 
 <!-- 10 -->
-<h2 id="de" class="reveal"><span class="hico"><svg class="ico"><use href="#i-database"/></svg></span><span class="n">10.</span> CI/CD for data engineers</h2>
-<p class="reveal lead">Everything so far applies to any software. But data work has its own shape — SQL and transformation logic instead of an app, <em>data</em> that can be wrong even when the <em>code</em> is right, orchestrators to deploy, and stateful schemas that can't just be "replaced." This section covers what's different, with the tools you'll actually meet.</p>
+<p class="promptline">~/cicd <b>❯</b> data work · CI/CD for data engineers</p>
+<h2 id="de" class="reveal"><span class="hico"><svg class="ico"><use href="#i-database"/></svg></span><span class="n">10.</span><span>CI/CD for data engineers</span></h2>
+<p class="sectionsub reveal">dbt, Airflow, Databricks and data-quality gates</p>
+<p class="reveal lead">Everything so far applies to any software. But data work has its own shape - SQL and transformation logic instead of an app, <em>data</em> that can be wrong even when the <em>code</em> is right, orchestrators to deploy, and stateful schemas that can't just be "replaced." This section covers what's different, with the tools you'll actually meet.</p>
 
 <h3 class="reveal">What you're really deploying in a data project</h3>
-<p class="reveal">Not a web server — but plenty that benefits from a pipeline: <strong>dbt models</strong> and SQL, <strong>Airflow/Dagster DAGs</strong>, <strong>Spark/Python jobs</strong>, <strong>Databricks notebooks &amp; jobs</strong>, pipeline <strong>config (YAML)</strong>, and the <strong>infrastructure</strong> itself (Terraform). CI tests that this code is correct; CD ships it to your orchestrator or warehouse.</p>
+<p class="reveal">Not a web server - but plenty that benefits from a pipeline: <strong>dbt models</strong> and SQL, <strong>Airflow/Dagster DAGs</strong>, <strong>Spark/Python jobs</strong>, <strong>Databricks notebooks &amp; jobs</strong>, pipeline <strong>config (YAML)</strong>, and the <strong>infrastructure</strong> itself (Terraform). CI tests that this code is correct; CD ships it to your orchestrator or warehouse.</p>
 
 <h3 class="reveal">The extra gate data adds: data-quality checks</h3>
-<p class="reveal">Here's the twist unique to data: <strong>your code can be flawless and your output still wrong</strong> — because the <em>data</em> changed. A schema drifted, a source went stale, nulls crept into a key column. So data CI/CD adds a gate ordinary software doesn't have: <strong>data-quality (DQ) tests</strong> that assert things about the <em>data</em>, not just the code (row counts, uniqueness, freshness, accepted values). Tools: <strong>dbt tests</strong>, <strong>Great Expectations</strong>, <strong>Soda</strong>.</p>
+<p class="reveal">Here's the twist unique to data: <strong>your code can be flawless and your output still wrong</strong> - because the <em>data</em> changed. A schema drifted, a source went stale, nulls crept into a key column. So data CI/CD adds a gate ordinary software doesn't have: <strong>data-quality (DQ) tests</strong> that assert things about the <em>data</em>, not just the code (row counts, uniqueness, freshness, accepted values). Tools: <strong>dbt tests</strong>, <strong>Great Expectations</strong>, <strong>Soda</strong>.</p>
 
 <div class="callout cy reveal">
   <p style="margin:.2em 0"><span class="t"><svg class="ico"><use href="#i-key"/></svg> Two questions, two kinds of test</span></p>
@@ -904,7 +958,7 @@
 </div>
 
 <h3 class="reveal">dbt: the model citizen of data CI/CD</h3>
-<p class="reveal"><strong>dbt</strong> was built for this workflow. On a PR, CI builds your changed models into a <em>temporary schema</em> and runs their tests; on merge, CD deploys to production. What keeps CI fast on a big project is dbt's <strong>state comparison</strong>, usually called <strong>Slim CI</strong>: hand dbt the <code>manifest.json</code> (a metadata file describing all your models) from the last <em>production</em> run via <code>--state</code>, and <code>state:modified+</code> selects only the models that changed since, <em>plus</em> their downstream children. <code>--defer</code> points any <em>unchanged</em> upstream <code>ref()</code>s at the existing production tables, so it doesn't rebuild the whole project. The catch: fetch that production manifest <em>before</em> the run — without it, <code>state:</code> has nothing to compare against and dbt errors out.</p>
+<p class="reveal"><strong>dbt</strong> was built for this workflow. On a PR, CI builds your changed models into a <em>temporary schema</em> and runs their tests; on merge, CD deploys to production. What keeps CI fast on a big project is dbt's <strong>state comparison</strong>, usually called <strong>Slim CI</strong>: hand dbt the <code>manifest.json</code> (a metadata file describing all your models) from the last <em>production</em> run via <code>--state</code>, and <code>state:modified+</code> selects only the models that changed since, <em>plus</em> their downstream children. <code>--defer</code> points any <em>unchanged</em> upstream <code>ref()</code>s at the existing production tables, so it doesn't rebuild the whole project. The catch: fetch that production manifest <em>before</em> the run - without it, <code>state:</code> has nothing to compare against and dbt errors out.</p>
 <div class="cb reveal"><span class="lang">.github/workflows/dbt-ci.yml</span><pre><span class="k">name</span>: dbt CI
 <span class="k">on</span>: { <span class="k">pull_request</span>: {} }       <span class="c"># `{}` = "with default settings"</span>
 
@@ -912,7 +966,7 @@
   <span class="k">build</span>:
     <span class="k">runs-on</span>: ubuntu-latest
     <span class="k">steps</span>:
-      - <span class="k">uses</span>: actions/checkout@v4
+      - <span class="k">uses</span>: actions/checkout@v6
       - <span class="k">run</span>: pip install dbt-snowflake
       - <span class="k">run</span>: dbt deps
       - <span class="k">run</span>: dbt parse                  <span class="c"># fast syntax/ref check, builds this branch's manifest</span>
@@ -924,22 +978,22 @@
           --defer --state prod-state/      <span class="c"># run + TEST only changed models &amp; children</span>
         <span class="k">env</span>:
           <span class="k">DBT_PASSWORD</span>: ${{ secrets.DBT_CI_PASSWORD }}</pre></div>
-<p class="reveal"><code>dbt build</code> runs models <em>and</em> their tests together, so a uniqueness or not-null test failing turns the PR red — a data bug caught before merge. (The throwaway per-PR schema is configured in your <code>profiles.yml</code> target, not by a magic environment variable; many teams also drop that schema automatically when the PR closes.)</p>
+<p class="reveal"><code>dbt build</code> runs models <em>and</em> their tests together, so a uniqueness or not-null test failing turns the PR red - a data bug caught before merge. (The throwaway per-PR schema is configured in your <code>profiles.yml</code> target, not by a magic environment variable; many teams also drop that schema automatically when the PR closes.)</p>
 
 <h3 class="reveal">Deploying orchestrators &amp; Databricks</h3>
 <p class="reveal">For the deploy half, CD pushes your code to wherever the pipelines run:</p>
 <ul class="reveal">
-  <li><strong>Airflow</strong> — CD syncs your DAG files to where the scheduler reads them: a helper process that continuously pulls them from Git (a "git-sync sidecar"), an S3/GCS bucket, or an API upload. (A <strong>DAG</strong> — Directed Acyclic Graph — is just the dependency graph that defines one scheduled pipeline.)</li>
-  <li><strong>Dagster</strong> — works differently: CD deploys a <em>code location</em> (your pipelines packaged and run as a self-contained service that the Dagster instance connects to) — not loose files dropped in a folder. Either way, merge to <code>main</code> → the new pipelines go live.</li>
-  <li><strong>Databricks</strong> — <strong>Asset Bundles</strong> (the <code>databricks bundle</code> CLI) package notebooks, jobs and config and deploy them per-environment from CI. It's the "build once, deploy many" pattern, Databricks-flavoured.</li>
+  <li><strong>Airflow</strong> - CD syncs your DAG files to where the scheduler reads them: a helper process that continuously pulls them from Git (a "git-sync sidecar"), an S3/GCS bucket, or an API upload. (A <strong>DAG</strong> - Directed Acyclic Graph - is just the dependency graph that defines one scheduled pipeline.)</li>
+  <li><strong>Dagster</strong> - works differently: CD deploys a <em>code location</em> (your pipelines packaged and run as a self-contained service that the Dagster instance connects to) - not loose files dropped in a folder. Either way, merge to <code>main</code> → the new pipelines go live.</li>
+  <li><strong>Databricks</strong> - <strong>Asset Bundles</strong> (the <code>databricks bundle</code> CLI) package notebooks, jobs and config and deploy them per-environment from CI. It's the "build once, deploy many" pattern, Databricks-flavoured.</li>
 </ul>
 <div class="cb reveal"><span class="lang">deploying a Databricks Asset Bundle</span><pre><span class="k">jobs</span>:
   <span class="k">deploy</span>:
     <span class="k">runs-on</span>: ubuntu-latest
     <span class="k">environment</span>: production
     <span class="k">steps</span>:
-      - <span class="k">uses</span>: actions/checkout@v4
-      - <span class="k">uses</span>: databricks/setup-cli@v0.221.1   <span class="c"># pin to a release tag, never @main (see §11)</span>
+      - <span class="k">uses</span>: actions/checkout@v6
+      - <span class="k">uses</span>: databricks/setup-cli@main   <span class="c"># pin to a release tag, never @main (see §11)</span>
       - <span class="k">run</span>: databricks bundle deploy -t prod    <span class="c"># push jobs &amp; notebooks to the prod workspace</span>
         <span class="k">env</span>:
           <span class="k">DATABRICKS_TOKEN</span>: ${{ secrets.DATABRICKS_PROD_TOKEN }}</pre></div>
@@ -947,32 +1001,37 @@
 <h3 class="reveal">Infrastructure-as-code &amp; schema migrations</h3>
 <p class="reveal">Two more data-flavoured deploys worth knowing:</p>
 <ul class="reveal">
-  <li><strong>Infrastructure-as-code (Terraform)</strong> — your warehouses, buckets and clusters defined as code. CI runs <code>terraform plan</code> on a PR (a dry-run preview of the change); CD runs <code>terraform apply</code> on merge. Now infra changes get reviewed like any code. (Fully unpacked in <a href="../terraform-essentials/">Terraform Essentials</a>.)</li>
-  <li><strong>Schema migrations</strong> — unlike app code, a database has <em>state</em> you can't just replace. Migration tools (Alembic, Flyway) apply <em>ordered, incremental</em> changes — "add column X," "backfill Y" — so prod tables evolve safely. CD runs the pending migrations as a deploy step. Always design them <strong>backward-compatible</strong> (add before you remove) so a rollback doesn't strand the data. (Note: dbt <em>snapshots</em> are a different thing — they track historical changes in your <em>data</em>, not changes to the table structure — i.e. <em>DDL</em>, the SQL that adds or alters tables — so they don't belong in this list.)</li>
+  <li><strong>Infrastructure-as-code (Terraform)</strong> - your warehouses, buckets and clusters defined as code. CI runs <code>terraform plan</code> on a PR (a dry-run preview of the change); CD runs <code>terraform apply</code> on merge. Now infra changes get reviewed like any code. (Fully unpacked in <a href="../terraform-essentials/">Terraform Essentials</a>.)</li>
+  <li><strong>Schema migrations</strong> - unlike app code, a database has <em>state</em> you can't just replace. Migration tools (Alembic, Flyway) apply <em>ordered, incremental</em> changes - "add column X," "backfill Y" - so prod tables evolve safely. CD runs the pending migrations as a deploy step. Always design them <strong>backward-compatible</strong> (add before you remove) so a rollback doesn't strand the data. (Note: dbt <em>snapshots</em> are a different thing - they track historical changes in your <em>data</em>, not changes to the table structure - i.e. <em>DDL</em>, the SQL that adds or alters tables - so they don't belong in this list.)</li>
 </ul>
 
 <div class="callout gd reveal">
   <p style="margin:.2em 0"><span class="t"><svg class="ico"><use href="#i-warn"/></svg> Rolling back <em>data</em> is not like rolling back <em>code</em></span></p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">Redeploying yesterday's code is easy. Un-writing the rows a bad pipeline already wrote is not — the side effects live in tables, not in the artifact. So data CD leans on extra safety nets: write to a <em>staging table</em> and swap only after DQ checks pass, use <strong>Delta Lake time travel</strong> to restore a table to a prior version, make jobs <strong>idempotent</strong> (re-running gives the same result), and keep migrations backward-compatible. Plan the data rollback, not just the code rollback.</p>
-  <p style="margin:.6em 0 0;font-size:14.5px;color:#cdd0dd">This is how the §09 strategies map onto data: that <strong>staging-table-swap <em>is</em> your blue-green deploy</strong> (build the new table beside the old one, flip to it only once DQ passes), running a transform on yesterday's partition first is your <strong>canary</strong>, and an <strong>idempotent re-run of the previous version</strong> is your rollback. Same ideas as services — just expressed in tables and partitions instead of web traffic.</p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">Redeploying yesterday's code is easy. Un-writing the rows a bad pipeline already wrote is not - the side effects live in tables, not in the artifact. So data CD leans on extra safety nets: write to a <em>staging table</em> and swap only after DQ checks pass, use <strong>Delta Lake time travel</strong> to restore a table to a prior version, make jobs <strong>idempotent</strong> (re-running gives the same result), and keep migrations backward-compatible. Plan the data rollback, not just the code rollback.</p>
+  <p style="margin:.6em 0 0;font-size:14.5px;color:#cdd0dd">This is how the §09 strategies map onto data: that <strong>staging-table-swap <em>is</em> your blue-green deploy</strong> (build the new table beside the old one, flip to it only once DQ passes), running a transform on yesterday's partition first is your <strong>canary</strong>, and an <strong>idempotent re-run of the previous version</strong> is your rollback. Same ideas as services - just expressed in tables and partitions instead of web traffic.</p>
 </div>
 
 <div class="callout cy reveal">
   <p style="margin:.2em 0"><span class="t"><svg class="ico"><use href="#i-key"/></svg> The data engineer's CI/CD checklist</span></p>
   <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">On every PR: <strong>lint SQL</strong>, <strong>compile/parse</strong> the pipeline, <strong>run unit tests</strong>, and <strong>build + test changed models</strong> in a throwaway schema. On merge: <strong>deploy</strong> to the target environment and <strong>run DQ checks</strong> after the pipeline finishes. Across all of it: keep <em>code</em> in Git, keep <em>data</em> in data tools (see <a href="../git-essentials/#de">Git Essentials §10</a>), and gate on both code <em>and</em> data correctness.</p>
 </div>
+<div class="cx reveal"><span>code tests <b>+ data tests</b></span><span>dbt <b>slim CI</b></span><span>schemas <b>migrate, not replace</b></span></div>
+<p class="godeeper reveal"><b>Go deeper</b><a href="../airflow-dbt-aws/#s14">Airflow, dbt and AWS §14: CI/CD, slim CI and where dbt runs</a><span class="sep">·</span><a href="../databricks-data-engineering/#s20">Databricks platform §20: CI/CD for infrastructure and bundles</a></p>
+
 
 <!-- 11 -->
-<h2 id="security" class="reveal"><span class="hico"><svg class="ico"><use href="#i-shield"/></svg></span><span class="n">11.</span> Security &amp; best practices</h2>
-<p class="reveal lead">A pipeline has the keys to your production systems, so it's a juicy target. A few habits keep it safe — and keep it fast and maintainable.</p>
+<p class="promptline">~/cicd <b>❯</b> habits · security and speed</p>
+<h2 id="security" class="reveal"><span class="hico"><svg class="ico"><use href="#i-shield"/></svg></span><span class="n">11.</span><span>Security &amp; best practices</span></h2>
+<p class="sectionsub reveal">OIDC over stored keys, least privilege, pinned actions, fast and idempotent jobs</p>
+<p class="reveal lead">A pipeline has the keys to your production systems, so it's a juicy target. A few habits keep it safe - and keep it fast and maintainable.</p>
 
 <h3 class="reveal">Security</h3>
 <ul class="reveal">
-  <li><strong>Never hard-code secrets.</strong> Use the encrypted secrets store and <code>${{ secrets.* }}</code>. A token pasted into YAML is a token leaked to everyone with repo access — and it's in Git history forever.</li>
-  <li><strong>Prefer OIDC over long-lived keys.</strong> Instead of storing a permanent cloud key in your secrets, have the cloud hand the pipeline a <em>temporary</em> credential that's valid only for that one run and expires automatically — so there's nothing permanent sitting around to be stolen. The standard that makes this work is <strong>OIDC</strong> (OpenID Connect), which lets AWS/GCP/Azure verify "yes, this really is a run of <em>your</em> workflow" before issuing that short-lived credential. This is the modern best practice for cloud deploys.</li>
+  <li><strong>Never hard-code secrets.</strong> Use the encrypted secrets store and <code>${{ secrets.* }}</code>. A token pasted into YAML is a token leaked to everyone with repo access - and it's in Git history forever.</li>
+  <li><strong>Prefer OIDC over long-lived keys.</strong> Instead of storing a permanent cloud key in your secrets, have the cloud hand the pipeline a <em>temporary</em> credential that's valid only for that one run and expires automatically - so there's nothing permanent sitting around to be stolen. The standard that makes this work is <strong>OIDC</strong> (OpenID Connect), which lets AWS/GCP/Azure verify "yes, this really is a run of <em>your</em> workflow" before issuing that short-lived credential. This is the modern best practice for cloud deploys.</li>
   <li><strong>Least privilege.</strong> Give each workflow the minimum it needs. Set <code>permissions:</code> explicitly, scope prod secrets to the <code>production</code> environment, and don't let PR pipelines touch prod.</li>
-  <li><strong>Pin your actions.</strong> <code>uses: actions/checkout@v4</code> (or a full commit SHA) — never an unpinned <code>@main</code> you don't control, which could change under you.</li>
-  <li><strong>Be careful with PRs from forks.</strong> A <em>fork</em> is an outside copy of your repo that anyone can make to propose changes. Untrusted contributors opening PRs from their fork shouldn't get your secrets; GitHub withholds them from fork PRs by default — keep it that way.</li>
+  <li><strong>Pin your actions.</strong> <code>uses: actions/checkout@v6</code> (or a full commit SHA) - never an unpinned <code>@main</code> you don't control, which could change under you.</li>
+  <li><strong>Be careful with PRs from forks.</strong> A <em>fork</em> is an outside copy of your repo that anyone can make to propose changes. Untrusted contributors opening PRs from their fork shouldn't get your secrets; GitHub withholds them from fork PRs by default - keep it that way.</li>
 </ul>
 
 <h3 class="reveal">General best practices</h3>
@@ -980,15 +1039,19 @@
   <li><strong>Keep pipelines fast.</strong> Fast feedback gets used; slow feedback gets bypassed. Parallelise jobs, cache dependencies, run only what changed.</li>
   <li><strong>Fail fast, fail loud.</strong> Cheapest checks first; surface failures clearly; notify the right channel on a broken <code>main</code>.</li>
   <li><strong>Make every run reproducible.</strong> Pin versions, build once, inject config. The pipeline should behave identically today and in six months.</li>
-  <li><strong>Make jobs idempotent.</strong> Re-running a deploy (or a data job) should be safe and give the same result — vital when you retry a flaky step.</li>
+  <li><strong>Make jobs idempotent.</strong> Re-running a deploy (or a data job) should be safe and give the same result - vital when you retry a flaky step.</li>
   <li><strong>Keep workflows in version control &amp; review them.</strong> Pipeline YAML is code: PR it, review it, and treat a change to your deploy process with the same care as a change to production logic.</li>
   <li><strong>Monitor what you ship.</strong> CD without monitoring is shipping blind. Watch error rates, latency, and (for data) freshness and volume, so you catch a bad release before your users do.</li>
 </ul>
+<div class="cx reveal"><span><b>OIDC</b>, not keys</span><span>pin actions <b>to a SHA</b></span><span class="w">fork PRs <b>get no secrets</b></span></div>
+
 
 <!-- 12 -->
-<h2 id="cheatsheet" class="reveal"><span class="hico"><svg class="ico"><use href="#i-list"/></svg></span><span class="n">12.</span> Quick-reference cheat sheet</h2>
+<p class="promptline">~/cicd <b>❯</b> reference · keywords and patterns</p>
+<h2 id="cheatsheet" class="reveal"><span class="hico"><svg class="ico"><use href="#i-list"/></svg></span><span class="n">12.</span><span>Quick-reference cheat sheet</span></h2>
+<p class="sectionsub reveal">The GitHub Actions keywords you reach for most</p>
 <p class="reveal">The GitHub Actions keywords and patterns you'll reach for most, in one place.</p>
-<div class="cb reveal"><span class="lang">github actions — keep this handy</span><pre><span class="c">── triggers (on:) ────────────────────────────────────</span>
+<div class="cb reveal"><span class="lang">github actions - keep this handy</span><pre><span class="c">── triggers (on:) ────────────────────────────────────</span>
 <span class="k">on</span>: { <span class="k">push</span>: { <span class="k">branches</span>: [main] } }   <span class="c"># on push to a branch</span>
 <span class="k">on</span>: { <span class="k">pull_request</span>: {} }              <span class="c"># on every PR</span>
 <span class="k">on</span>: { <span class="k">schedule</span>: [{ <span class="k">cron</span>: <span class="g">"0 6 * * *"</span> }] }  <span class="c"># nightly at 06:00 UTC</span>
@@ -1005,13 +1068,13 @@
     <span class="k">steps</span>: [ ... ]
 
 <span class="c">── steps: uses (action) vs run (shell) ───────────────</span>
-- <span class="k">uses</span>: actions/checkout@v4          <span class="c"># a reusable action, version-pinned</span>
+- <span class="k">uses</span>: actions/checkout@v6          <span class="c"># a reusable action, version-pinned</span>
 - <span class="k">run</span>: pytest -q                      <span class="c"># a shell command</span>
 
 <span class="c">── common actions ────────────────────────────────────</span>
-actions/checkout@v4                   <span class="c"># clone the repo</span>
-actions/setup-python@v5               <span class="c"># install Python</span>
-actions/cache@v4                      <span class="c"># cache deps between runs</span>
+actions/checkout@v6                   <span class="c"># clone the repo</span>
+actions/setup-python@v6               <span class="c"># install Python</span>
+actions/cache@v5                      <span class="c"># cache deps between runs</span>
 actions/upload-artifact@v4            <span class="c"># save a file for later jobs</span>
 actions/download-artifact@v4          <span class="c"># retrieve it</span>
 
@@ -1022,8 +1085,8 @@ ${{ github.ref }}                     <span class="c"># the triggering branch/ta
 ${{ matrix.python }}                  <span class="c"># current matrix value</span>
 
 <span class="c">── matrix &amp; caching ──────────────────────────────────</span>
-<span class="k">strategy</span>: { <span class="k">matrix</span>: { <span class="k">python</span>: [<span class="g">"3.12"</span>, <span class="g">"3.13"</span>] } }
-<span class="k">uses</span>: actions/cache@v4  <span class="k">with</span>: { <span class="k">key</span>: pip-${{ hashFiles('requirements.txt') }} }
+<span class="k">strategy</span>: { <span class="k">matrix</span>: { <span class="k">python</span>: [<span class="g">"3.13"</span>, <span class="g">"3.14"</span>] } }
+<span class="k">uses</span>: actions/cache@v5  <span class="k">with</span>: { <span class="k">key</span>: pip-${{ hashFiles('requirements.txt') }} }
 
 <span class="c">── the data engineer's PR pipeline ───────────────────</span>
 ruff check . &amp;&amp; sqlfluff lint models/   <span class="c"># lint code + SQL</span>
@@ -1032,46 +1095,48 @@ dbt build --select state:modified+ --defer --state prod/  <span class="c"># Slim
 <span class="c"># on merge → deploy (bundle/terraform/dag-sync) → run DQ checks</span></pre></div>
 
 <!-- glossary -->
-<h2 id="glossary" class="reveal"><span class="hico"><svg class="ico"><use href="#i-book"/></svg></span><span class="n">＊</span> Glossary</h2>
+<p class="promptline">~/cicd <b>❯</b> reference · every term</p>
+<h2 id="glossary" class="reveal"><span class="hico"><svg class="ico"><use href="#i-book"/></svg></span>Glossary</h2>
+<p class="sectionsub reveal">Come back whenever a word feels rushed</p>
 <div class="gloss reveal">
   <dl>
-    <dt>CI — Continuous Integration</dt><dd>Automatically building and testing every change as it's merged, so integration problems surface in minutes.</dd>
-    <dt>CD — Continuous Delivery</dt><dd>CI plus keeping a tested build <em>always ready</em> to release; a human clicks to deploy to production.</dd>
-    <dt>CD — Continuous Deployment</dt><dd>The same, but the final release to production is automatic on green tests — no human gate.</dd>
+    <dt>CI - Continuous Integration</dt><dd>Automatically building and testing every change as it's merged, so integration problems surface in minutes.</dd>
+    <dt>CD - Continuous Delivery</dt><dd>CI plus keeping a tested build <em>always ready</em> to release; a human clicks to deploy to production.</dd>
+    <dt>CD - Continuous Deployment</dt><dd>The same, but the final release to production is automatic on green tests - no human gate.</dd>
     <dt>Pipeline / workflow</dt><dd>The whole automated process triggered by an event; in GitHub Actions, a <code>.yml</code> file in <code>.github/workflows/</code>.</dd>
-    <dt>Trigger / event</dt><dd>What starts a pipeline — a push, pull request, tag, schedule (cron), or manual run.</dd>
+    <dt>Trigger / event</dt><dd>What starts a pipeline - a push, pull request, tag, schedule (cron), or manual run.</dd>
     <dt>Stage</dt><dd>A logical phase (build → test → deploy); each must pass before the next begins.</dd>
     <dt>Job</dt><dd>A group of steps running together on one fresh runner; jobs run in parallel unless linked by <code>needs</code>.</dd>
     <dt>Step</dt><dd>A single command (<code>run</code>) or reusable action (<code>uses</code>) inside a job.</dd>
-    <dt>Runner</dt><dd>The machine a job executes on — GitHub-hosted (fresh cloud VM) or self-hosted.</dd>
-    <dt>Action</dt><dd>A pre-built, shareable step from the Marketplace, pinned to a version (e.g. <code>actions/checkout@v4</code>).</dd>
+    <dt>Runner</dt><dd>The machine a job executes on - GitHub-hosted (fresh cloud VM) or self-hosted.</dd>
+    <dt>Action</dt><dd>A pre-built, shareable step from the Marketplace, pinned to a version (e.g. <code>actions/checkout@v6</code>).</dd>
     <dt>Artifact</dt><dd>A file produced by one job and passed to another or kept for download (a build, a test report).</dd>
     <dt>Environment</dt><dd>A named deploy target (<code>staging</code>, <code>production</code>) with its own scoped secrets and approval rules.</dd>
     <dt>Promotion</dt><dd>Deploying the <em>same</em> already-tested artifact to a higher environment, changing only config.</dd>
     <dt>Secret</dt><dd>An encrypted credential referenced as <code>${{ secrets.NAME }}</code>, masked in logs, never hard-coded.</dd>
     <dt>Matrix</dt><dd>Running one job across a grid of values (OS, language version) in parallel.</dd>
     <dt>Cache</dt><dd>A saved folder (e.g. dependency downloads) restored on later runs to save time.</dd>
-    <dt>Branch protection</dt><dd>A rule that blocks merging a PR until its required checks pass — how CI keeps <code>main</code> green.</dd>
+    <dt>Branch protection</dt><dd>A rule that blocks merging a PR until its required checks pass - how CI keeps <code>main</code> green.</dd>
     <dt>Blue-green deploy</dt><dd>Run two full copies; switch all traffic to the new one at once, keep the old for instant rollback.</dd>
     <dt>Canary deploy</dt><dd>Route a small % of traffic to the new version, watch metrics, then ramp to 100%.</dd>
     <dt>Rollback</dt><dd>Reverting to the previous known-good version after a bad release.</dd>
     <dt>OIDC</dt><dd>Short-lived, verifiable identity a pipeline presents to a cloud, replacing long-lived stored keys.</dd>
-    <dt>Idempotent</dt><dd>An operation that gives the same result no matter how many times it's run — safe to retry.</dd>
-    <dt>Data-quality (DQ) test</dt><dd>An assertion about the <em>data</em> (row counts, uniqueness, freshness), not the code — e.g. dbt tests, Great Expectations.</dd>
+    <dt>Idempotent</dt><dd>An operation that gives the same result no matter how many times it's run - safe to retry.</dd>
+    <dt>Data-quality (DQ) test</dt><dd>An assertion about the <em>data</em> (row counts, uniqueness, freshness), not the code - e.g. dbt tests, Great Expectations.</dd>
     <dt>Infrastructure-as-code (IaC)</dt><dd>Defining infrastructure (warehouses, buckets) as reviewable code, e.g. Terraform; <code>plan</code> previews, <code>apply</code> ships.</dd>
     <dt>Schema migration</dt><dd>An ordered, incremental change to a stateful database (add column, backfill), applied as a deploy step.</dd>
     <dt>YAML</dt><dd>A plain-text format for structured config (indentation shows nesting); the language GitHub Actions workflows are written in.</dd>
     <dt>Cron</dt><dd>The standard syntax for "run on a schedule"; its five fields are minute / hour / day-of-month / month / day-of-week.</dd>
-    <dt>Smoke test</dt><dd>A quick sanity check that a deployment is alive and basically working — not the full test suite.</dd>
+    <dt>Smoke test</dt><dd>A quick sanity check that a deployment is alive and basically working - not the full test suite.</dd>
     <dt>Fork</dt><dd>An outside copy of a repo that anyone can make to propose changes; PRs from forks are withheld your secrets by default.</dd>
-    <dt>DAG</dt><dd>Directed Acyclic Graph — the dependency graph that defines a scheduled pipeline (Airflow/Dagster).</dd>
+    <dt>DAG</dt><dd>Directed Acyclic Graph - the dependency graph that defines a scheduled pipeline (Airflow/Dagster).</dd>
     <dt>Slim CI (dbt)</dt><dd>Building &amp; testing only the models that changed since production, using <code>state:modified+</code> with <code>--defer --state</code> and the prod <code>manifest.json</code>.</dd>
-    <dt>DRY</dt><dd>"Don't Repeat Yourself" — the instinct to factor shared steps into one place (e.g. a reusable workflow).</dd>
+    <dt>DRY</dt><dd>"Don't Repeat Yourself" - the instinct to factor shared steps into one place (e.g. a reusable workflow).</dd>
   </dl>
 </div>
 
 <hr/>
-<p class="reveal" style="color:#9aa0b4;font-size:14.5px">That's the full toolkit: what CI/CD is, the three stages, the anatomy of a pipeline, GitHub Actions end to end, environments and promotion, deployment strategies, and the data-engineering specifics. Bookmark <a href="#cheatsheet">§12</a> as your day-to-day cheat sheet — and remember the through-line: <em>integrate often, build once, gate on both code and data, and never ship what you can't roll back.</em></p>
+<p class="reveal" style="color:#9aa0b4;font-size:14.5px">That's the full toolkit: what CI/CD is, the three stages, the anatomy of a pipeline, GitHub Actions end to end, environments and promotion, deployment strategies, and the data-engineering specifics. Bookmark <a href="#cheatsheet">§12</a> as your day-to-day cheat sheet - and remember the through-line: <em>integrate often, build once, gate on both code and data, and never ship what you can't roll back.</em></p>
 
 
 <footer class="reveal">

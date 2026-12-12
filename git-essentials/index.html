@@ -4,7 +4,7 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>Git Essentials for Data Engineers</title>
-<meta name="description" content="A complete, beginner-friendly reference to Git — how it thinks, the everyday commands, branching, merging vs rebasing, remotes, undoing mistakes, the common Git workflows (Gitflow, GitHub Flow, trunk-based), and how Git is really used in data engineering."/>
+<meta name="description" content="A complete, beginner-friendly reference to Git - how it thinks, the everyday commands, branching, merging vs rebasing, remotes, undoing mistakes, the common Git workflows (Gitflow, GitHub Flow, trunk-based), and how Git is really used in data engineering."/>
 <meta property="og:type" content="article"/>
 <meta property="og:title" content="Git Essentials for Data Engineers"/>
 <meta property="og:description" content="From zero to confident: Git's mental model, every core command, branching & merging, the common team workflows, and the data-engineering-specific bits (dbt, notebooks, CI/CD, data versioning)."/>
@@ -33,7 +33,7 @@
   #bar{position:fixed;top:0;left:0;height:3px;width:0;z-index:50;background:var(--grad);box-shadow:0 0 12px #F0503299;transition:width .1s linear}
   .page{max-width:880px;margin:0 auto;padding:0 24px}
   header{padding:30px 0 6px}
-  .kicker{font-size:13px;color:var(--dim)}
+  .kicker{font-size:13px;color:var(--dim);margin-bottom:6px}
   .back{color:var(--cyan2);text-decoration:none;font-size:13px;border-bottom:1px dotted #9AA0B466}
   h1{font-size:clamp(28px,4.6vw,46px);line-height:1.12;margin:12px 0 12px;font-weight:800;
      color:#5AC8FF}
@@ -123,6 +123,22 @@ h2 .n{color:var(--blue2,#5C78FF)}
 .hico{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:11px;flex:0 0 36px;background:#0e2740;border:1px solid #2b4a80;color:#5AC8FF}
 .hico .ico{width:19px;height:19px}
 .toc a .ico{width:14px;height:14px;margin-right:9px;vertical-align:-2px;opacity:.85}
+
+  /* shared with the Essentials pages */
+  .promptline{color:var(--dim);font-size:13px;margin:54px 0 -6px}
+  .promptline b{color:var(--cyan2)}
+  .sectionsub{color:var(--muted);margin-top:0}
+  .cx{display:flex;flex-wrap:wrap;gap:8px;margin:22px auto 8px;max-width:820px;justify-content:center}
+  .cx span{font-size:12px;border:1px solid var(--line);background:#1D1D26;border-radius:999px;padding:4px 13px;color:#cdd0dd}
+  .cx span b{color:#5AC8FF;font-weight:700}
+  .cx span.w b{color:#FFC978}
+  .godeeper{font-size:13.5px;color:var(--muted);border-left:2px solid var(--blue);padding:2px 0 2px 14px;margin:18px 0 8px}
+  .godeeper b{color:var(--cyan2);margin-right:10px}
+  .godeeper a{color:var(--cyan2)}
+  .godeeper .sep{color:var(--dim);margin:0 8px}
+  .kicker b{color:var(--cyan2)}
+  @media (max-width:720px){table{display:block;overflow-x:auto;max-width:100%}}
+  @media (max-width:720px){:not(pre)>code{overflow-wrap:anywhere}p,li,td{overflow-wrap:break-word}}
 </style>
 
 <script>document.documentElement.classList.add('js');</script>
@@ -167,10 +183,10 @@ h2 .n{color:var(--blue2,#5C78FF)}
 <div class="page">
 
 <header>
-  <div class="kicker"><a class="back" href="../adjacent-skills.html">❮ Adjacent Skills</a></div>
+  <div class="kicker">~/adjacent <b>❯</b> git for data engineers</div>
   <h1>Git Essentials for Data Engineers</h1>
-  <p class="dek"><strong>Git</strong> is the tool that remembers every version of your code, lets a whole team work on the same project without stepping on each other, and makes "undo" possible even weeks later. It builds Git's mental model one piece at a time, walks through every command you'll actually use, then covers the team <strong>workflows</strong> (Gitflow, GitHub Flow, trunk-based) and the parts that matter specifically for <strong>data engineering</strong> — dbt, notebooks, CI/CD, and versioning data itself.</p>
-  <div class="byline">~23 min read · Essentials · Reference</div>
+  <p class="dek"><strong>Git</strong> is the tool that remembers every version of your code, lets a whole team work on the same project without stepping on each other, and makes "undo" possible even weeks later. It builds Git's mental model one piece at a time, walks through every command you'll actually use, then covers the team <strong>workflows</strong> (Gitflow, GitHub Flow, trunk-based) and the parts that matter specifically for <strong>data engineering</strong> - dbt, notebooks, CI/CD, and versioning data itself.</p>
+  <div class="byline">~24 min read · Dec 2026 · reference, scoped to the data engineer role · 13 sections, 9 diagrams</div>
 </header>
 
 <figure class="fig reveal">
@@ -204,7 +220,7 @@ h2 .n{color:var(--blue2,#5C78FF)}
   <text x="422" y="66" font-size="9.5" fill="#E7E7EE" text-anchor="middle">add tests</text>
   <text x="512" y="66" font-size="9.5" fill="#E7E7EE" text-anchor="middle">review fixes</text>
 
-  <text x="440" y="222" font-size="10.5" fill="#E7E7EE" text-anchor="middle">each circle is a commit — a complete, named snapshot of the whole project</text>
+  <text x="440" y="222" font-size="10.5" fill="#E7E7EE" text-anchor="middle">each circle is a commit - a complete, named snapshot of the whole project</text>
 </svg>
 </figure>
 
@@ -213,8 +229,8 @@ h2 .n{color:var(--blue2,#5C78FF)}
   <a href="#why"><svg class="ico"><use href="#i-question"/></svg>01 · What Git is &amp; why it exists</a>
   <a href="#model"><svg class="ico"><use href="#i-blocks"/></svg>02 · How Git thinks (the mental model)</a>
   <a href="#everyday"><svg class="ico"><use href="#i-blocks"/></svg>03 · The everyday commands</a>
-  <a href="#branches"><svg class="ico"><use href="#i-blocks"/></svg>04 · Branches — just movable pointers</a>
-  <a href="#remotes"><svg class="ico"><use href="#i-user"/></svg>05 · Remotes — sharing with a team</a>
+  <a href="#branches"><svg class="ico"><use href="#i-blocks"/></svg>04 · Branches: just movable pointers</a>
+  <a href="#remotes"><svg class="ico"><use href="#i-user"/></svg>05 · Remotes: sharing with a team</a>
   <a href="#merge-rebase"><svg class="ico"><use href="#i-list"/></svg>06 · Merge vs rebase (&amp; conflicts)</a>
   <a href="#undo"><svg class="ico"><use href="#i-blocks"/></svg>07 · Undoing things safely</a>
   <a href="#workflows"><svg class="ico"><use href="#i-workflow"/></svg>08 · Git workflows &amp; Gitflow</a>
@@ -222,36 +238,42 @@ h2 .n{color:var(--blue2,#5C78FF)}
   <a href="#de"><svg class="ico"><use href="#i-blocks"/></svg>10 · Git for data engineers</a>
   <a href="#best"><svg class="ico"><use href="#i-check"/></svg>11 · Best practices &amp; commit style</a>
   <a href="#cheatsheet"><svg class="ico"><use href="#i-book"/></svg>12 · Quick-reference cheat sheet</a>
-  <a href="#glossary"><svg class="ico"><use href="#i-book"/></svg>13 · ＊ · Glossary</a>
+  <a href="#glossary"><svg class="ico"><use href="#i-book"/></svg>13 · Glossary</a>
 </div>
 
 <!-- 01 -->
-<h2 id="why" class="reveal"><span class="hico"><svg class="ico"><use href="#i-question"/></svg></span><span class="n">01.</span> What Git is &amp; why it exists</h2>
-<p class="reveal lead">Imagine writing an important document and saving copies named <code>report_final.doc</code>, <code>report_final_v2.doc</code>, <code>report_final_REALLY_final.doc</code>. That's <em>version control</em> done by hand — and it falls apart the moment a second person joins. Git is the tool that does this properly: it tracks every change to a set of files, remembers who changed what and why, and lets many people work on the same project at once without overwriting each other.</p>
+<p class="promptline">~/git <b>❯</b> the problem · version control</p>
+<h2 id="why" class="reveal"><span class="hico"><svg class="ico"><use href="#i-question"/></svg></span><span class="n">01.</span><span>What Git is &amp; why it exists</span></h2>
+<p class="sectionsub reveal">History, undo, collaboration and accountability for a set of files</p>
+<p class="reveal lead">Imagine writing an important document and saving copies named <code>report_final.doc</code>, <code>report_final_v2.doc</code>, <code>report_final_REALLY_final.doc</code>. That's <em>version control</em> done by hand - and it falls apart the moment a second person joins. Git is the tool that does this properly: it tracks every change to a set of files, remembers who changed what and why, and lets many people work on the same project at once without overwriting each other.</p>
 
 <p class="reveal">Concretely, Git gives you four superpowers over a plain folder:</p>
 <ul class="reveal">
-  <li><strong>History</strong> — every saved version is kept forever. You can see exactly what the project looked like last Tuesday, and what changed since.</li>
-  <li><strong>Undo</strong> — broke something? Roll any file, or the whole project, back to a known-good version.</li>
-  <li><strong>Collaboration</strong> — many people edit the same files in parallel; Git stitches their changes together and flags the rare spots where two people changed the same line.</li>
-  <li><strong>Accountability</strong> — every change is stamped with an author, a timestamp, and a message explaining <em>why</em> — an invaluable record when you're debugging "why is this pipeline suddenly broken?" six months later.</li>
+  <li><strong>History</strong> - every saved version is kept forever. You can see exactly what the project looked like last Tuesday, and what changed since.</li>
+  <li><strong>Undo</strong> - broke something? Roll any file, or the whole project, back to a known-good version.</li>
+  <li><strong>Collaboration</strong> - many people edit the same files in parallel; Git stitches their changes together and flags the rare spots where two people changed the same line.</li>
+  <li><strong>Accountability</strong> - every change is stamped with an author, a timestamp, and a message explaining <em>why</em> - an invaluable record when you're debugging "why is this pipeline suddenly broken?" six months later.</li>
 </ul>
 
 <h3 class="reveal">"Distributed": the one word that defines Git</h3>
-<p class="reveal">Older version-control tools (like SVN) were <strong>centralized</strong>: there was one server holding the history, and you needed a network connection to do almost anything. Git is <strong>distributed</strong> — when you <code>clone</code> a project, you get a <em>complete copy</em> of the entire history on your own machine. You can commit, branch, look at history, and compare versions entirely offline. You only need the network for the moments you deliberately <em>share</em>: pushing your work up, or pulling other people's work down.</p>
+<p class="reveal">Older version-control tools (like SVN) were <strong>centralized</strong>: there was one server holding the history, and you needed a network connection to do almost anything. Git is <strong>distributed</strong> - when you <code>clone</code> a project, you get a <em>complete copy</em> of the entire history on your own machine. You can commit, branch, look at history, and compare versions entirely offline. You only need the network for the moments you deliberately <em>share</em>: pushing your work up, or pulling other people's work down.</p>
 
 <div class="callout cy reveal">
   <p style="margin:.2em 0"><span class="t">Git ≠ GitHub</span></p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd"><strong>Git</strong> is the version-control tool that runs on your computer — free, open-source, works with no internet. <strong>GitHub</strong> (and GitLab, Bitbucket, Azure Repos) is a <em>website</em> that hosts a shared copy of your Git project in the cloud and adds team features on top: pull requests, code review, issue tracking, and automation. You can use Git with no GitHub at all; GitHub is just the most popular place to put the shared copy. The relationship is like a camera (Git) versus a photo-sharing site (GitHub).</p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd"><strong>Git</strong> is the version-control tool that runs on your computer - free, open-source, works with no internet. <strong>GitHub</strong> (and GitLab, Bitbucket, Azure Repos) is a <em>website</em> that hosts a shared copy of your Git project in the cloud and adds team features on top: pull requests, code review, issue tracking, and automation. You can use Git with no GitHub at all; GitHub is just the most popular place to put the shared copy. The relationship is like a camera (Git) versus a photo-sharing site (GitHub).</p>
 </div>
+<div class="cx reveal"><span>Git <b>≠ GitHub</b></span><span><b>distributed</b>: every clone is full</span></div>
+
 
 <!-- 02 -->
-<h2 id="model" class="reveal"><span class="hico"><svg class="ico"><use href="#i-blocks"/></svg></span><span class="n">02.</span> How Git thinks (the mental model)</h2>
+<p class="promptline">~/git <b>❯</b> mental model · snapshots and three areas</p>
+<h2 id="model" class="reveal"><span class="hico"><svg class="ico"><use href="#i-blocks"/></svg></span><span class="n">02.</span><span>How Git thinks (the mental model)</span></h2>
+<p class="sectionsub reveal">Commits are snapshots; files move from working directory to staging to repository</p>
 <p class="reveal lead">Most early confusion with Git comes from skipping its mental model and memorising commands instead. Spend five minutes here and the commands stop feeling arbitrary. There are two ideas: <strong>commits are snapshots</strong>, and your files pass through <strong>three areas</strong> on the way into one.</p>
 
 <h3 class="reveal">A commit is a snapshot, not a "change"</h3>
-<p class="reveal">When you picture "a commit," it's tempting to imagine Git saving only your latest edit — the handful of lines you just changed. It actually does something simpler to reason about: <strong>every commit saves a complete snapshot of all your files</strong>, exactly as they stood at that instant, with a label attached (a message, your name, and the time). Think of each commit as a <strong>photograph of the whole project</strong> — not a note about what moved.</p>
-<p class="reveal">Each commit also stores a pointer back to the one right before it — its <strong>parent</strong>. Follow those pointers backwards and you walk the entire history one snapshot at a time, like stepping back through the frames of a film. That chain of linked snapshots <em>is</em> your project's history.</p>
+<p class="reveal">When you picture "a commit," it's tempting to imagine Git saving only your latest edit - the handful of lines you just changed. It actually does something simpler to reason about: <strong>every commit saves a complete snapshot of all your files</strong>, exactly as they stood at that instant, with a label attached (a message, your name, and the time). Think of each commit as a <strong>photograph of the whole project</strong> - not a note about what moved.</p>
+<p class="reveal">Each commit also stores a pointer back to the one right before it - its <strong>parent</strong>. Follow those pointers backwards and you walk the entire history one snapshot at a time, like stepping back through the frames of a film. That chain of linked snapshots <em>is</em> your project's history.</p>
 
 <figure class="fig reveal">
 <svg viewBox="0 0 760 246" width="100%" aria-label="Four commits, each a full snapshot pointing back to its parent">
@@ -262,7 +284,7 @@ h2 .n{color:var(--blue2,#5C78FF)}
     <marker id="gr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5C78FF"/></marker>
     <marker id="gm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#6B6B78"/></marker>
   </defs>
-  <text x="380" y="26" font-size="10.5" fill="#E7E7EE" text-anchor="middle" letter-spacing="1.6">EVERY COMMIT IS A FULL SNAPSHOT — NOT A DIFF</text>
+  <text x="380" y="26" font-size="10.5" fill="#E7E7EE" text-anchor="middle" letter-spacing="1.6">EVERY COMMIT IS A FULL SNAPSHOT - NOT A DIFF</text>
 
   <rect x="35" y="70" width="138" height="96" rx="10" fill="#242739" stroke="#5AC8FF" stroke-width="1.6"/>
   <text x="51" y="92" font-size="11" fill="#5AC8FF" font-weight="700">9f2c1ab</text>
@@ -285,13 +307,13 @@ h2 .n{color:var(--blue2,#5C78FF)}
   <text x="656" y="49" font-size="10" fill="#E7E7EE" font-weight="700" text-anchor="middle">HEAD → main</text>
   <line x1="656" y1="58" x2="656" y2="68" stroke="#F05032" stroke-width="1.4" marker-end="url(#go)"/>
 
-  <text x="380" y="196" font-size="9.5" fill="#E7E7EE" text-anchor="middle">the arrows are parent pointers — they run backwards, from newer to older</text>
-  <text x="380" y="222" font-size="10.5" fill="#E7E7EE" text-anchor="middle">Git rebuilds any version by walking the chain — it never stores "the lines you changed"</text>
+  <text x="380" y="196" font-size="9.5" fill="#E7E7EE" text-anchor="middle">the arrows are parent pointers - they run backwards, from newer to older</text>
+  <text x="380" y="222" font-size="10.5" fill="#E7E7EE" text-anchor="middle">Git rebuilds any version by walking the chain - it never stores "the lines you changed"</text>
 </svg>
-<figcaption>A commit chain — each snapshot points back to its parent</figcaption>
+<figcaption>A commit chain - each snapshot points back to its parent</figcaption>
 </figure>
 
-<p class="reveal">Every commit has a unique ID — a 40-character <strong>hash</strong> like <code>9f2c1ab…</code> (you'll usually see just the first 7, e.g. <code>9f2c1ab</code>). That hash is a fingerprint of the commit's exact contents, so it's impossible to alter history without it being obvious.</p>
+<p class="reveal">Every commit has a unique ID - a 40-character <strong>hash</strong> like <code>9f2c1ab…</code> (you'll usually see just the first 7, e.g. <code>9f2c1ab</code>). That hash is a fingerprint of the commit's exact contents, so it's impossible to alter history without it being obvious.</p>
 
 <h3 class="reveal">The three areas every change passes through</h3>
 <p class="reveal">This is <em>the</em> diagram to burn into memory. A file moves through three places before it's safely in history:</p>
@@ -305,7 +327,7 @@ h2 .n{color:var(--blue2,#5C78FF)}
     <marker id="gr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5C78FF"/></marker>
     <marker id="gm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#6B6B78"/></marker>
   </defs>
-  <text x="380" y="26" font-size="10.5" fill="#E7E7EE" text-anchor="middle" letter-spacing="1.6">THE THREE AREAS — AND THE COMMANDS THAT MOVE FILES BETWEEN THEM</text>
+  <text x="380" y="26" font-size="10.5" fill="#E7E7EE" text-anchor="middle" letter-spacing="1.6">THE THREE AREAS - AND THE COMMANDS THAT MOVE FILES BETWEEN THEM</text>
 
   <rect x="30" y="60" width="190" height="112" rx="10" fill="#242739" stroke="#5C78FF" stroke-width="1.6"/>
   <text x="125" y="48" font-size="11" fill="#E7E7EE" font-weight="700" text-anchor="middle">WORKING DIRECTORY</text>
@@ -338,24 +360,28 @@ h2 .n{color:var(--blue2,#5C78FF)}
   <text x="505" y="106" font-size="8.5" fill="#5AC8FF" text-anchor="middle">git commit</text>
 
   <path d="M600 180 C 420 224 320 224 130 182" fill="none" stroke="#5AC8FF" stroke-width="1.4" stroke-dasharray="5,3" marker-end="url(#gv)"/>
-  <text x="380" y="240" font-size="9.5" fill="#5AC8FF" text-anchor="middle">git checkout / git restore — pull an old version back out</text>
+  <text x="380" y="240" font-size="9.5" fill="#5AC8FF" text-anchor="middle">git checkout / git restore - pull an old version back out</text>
 </svg>
 </figure>
 
-<div class="step reveal"><div class="num-bubble">1</div><div class="body"><strong>Working directory</strong> — the real files on disk that you open and edit. Git sees them as "modified" but hasn't recorded anything yet.</div></div>
-<div class="step reveal"><div class="num-bubble">2</div><div class="body"><strong>Staging area</strong> (also called the <em>index</em>) — a holding pen. With <code>git add</code> you pick exactly which changes go into the next snapshot. This lets you commit <em>some</em> of your edits and leave others for a later commit — the key to making small, focused commits.</div></div>
-<div class="step reveal"><div class="num-bubble">3</div><div class="body"><strong>Repository</strong> — the <code>.git</code> folder. <code>git commit</code> takes everything in the staging area and writes it into history permanently as a new commit.</div></div>
+<div class="step reveal"><div class="num-bubble">1</div><div class="body"><strong>Working directory</strong> - the real files on disk that you open and edit. Git sees them as "modified" but hasn't recorded anything yet.</div></div>
+<div class="step reveal"><div class="num-bubble">2</div><div class="body"><strong>Staging area</strong> (also called the <em>index</em>) - a holding pen. With <code>git add</code> you pick exactly which changes go into the next snapshot. This lets you commit <em>some</em> of your edits and leave others for a later commit - the key to making small, focused commits.</div></div>
+<div class="step reveal"><div class="num-bubble">3</div><div class="body"><strong>Repository</strong> - the <code>.git</code> folder. <code>git commit</code> takes everything in the staging area and writes it into history permanently as a new commit.</div></div>
 
 <div class="callout reveal">
   <p style="margin:.2em 0"><span class="t">Why a staging area at all?</span></p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">It seems like an extra step, but it's what lets you craft <em>clean</em> history. Say you fixed a bug <em>and</em> renamed a variable in the same editing session. You can <code>git add</code> just the bug-fix files, commit them with the message "fix null check," then <code>git add</code> the rest and commit "rename for clarity." Two tidy commits instead of one muddled one — much easier for a reviewer (and future-you) to read.</p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">It seems like an extra step, but it's what lets you craft <em>clean</em> history. Say you fixed a bug <em>and</em> renamed a variable in the same editing session. You can <code>git add</code> just the bug-fix files, commit them with the message "fix null check," then <code>git add</code> the rest and commit "rename for clarity." Two tidy commits instead of one muddled one - much easier for a reviewer (and future-you) to read.</p>
 </div>
 
-<h3 class="reveal">HEAD — the "you are here" marker</h3>
-<p class="reveal"><strong>HEAD</strong> is Git's name for "the commit you're currently sitting on." Normally it points at the latest commit of your current branch; a new commit moves both forward, and switching branches moves HEAD to that branch's latest commit. Whenever a command mentions <code>HEAD</code>, read it as "where I am right now." One gotcha: check out a raw commit hash instead of a branch and you land in a <strong>detached HEAD</strong> — sitting on a commit no branch points to, so new commits there can be lost. To keep them, make a branch: <code>git switch -c new-branch</code>.</p>
+<h3 class="reveal">HEAD - the "you are here" marker</h3>
+<p class="reveal"><strong>HEAD</strong> is Git's name for "the commit you're currently sitting on." Normally it points at the latest commit of your current branch; a new commit moves both forward, and switching branches moves HEAD to that branch's latest commit. Whenever a command mentions <code>HEAD</code>, read it as "where I am right now." One gotcha: check out a raw commit hash instead of a branch and you land in a <strong>detached HEAD</strong> - sitting on a commit no branch points to, so new commits there can be lost. To keep them, make a branch: <code>git switch -c new-branch</code>.</p>
+<div class="cx reveal"><span>commit <b>= snapshot</b></span><span>working → staged → <b>committed</b></span><span>HEAD <b>= where you are</b></span></div>
+
 
 <!-- 03 -->
-<h2 id="everyday" class="reveal"><span class="hico"><svg class="ico"><use href="#i-blocks"/></svg></span><span class="n">03.</span> The everyday commands</h2>
+<p class="promptline">~/git <b>❯</b> daily work · the core loop</p>
+<h2 id="everyday" class="reveal"><span class="hico"><svg class="ico"><use href="#i-blocks"/></svg></span><span class="n">03.</span><span>The everyday commands</span></h2>
+<p class="sectionsub reveal">Clone, status, add, commit, push: ninety percent of the job</p>
 <p class="reveal lead">Ninety percent of daily Git is a handful of commands. Here they are in the order you'd naturally use them, each with what it does and why.</p>
 
 <h3 class="reveal">Starting a project: <code>init</code> or <code>clone</code></h3>
@@ -370,11 +396,12 @@ h2 .n{color:var(--blue2,#5C78FF)}
 <h3 class="reveal">Configure who you are (once per machine)</h3>
 <div class="cb reveal"><span class="lang">bash</span><pre><span class="k">git config</span> --global user.name  <span class="g">"Hao Tieu Kim"</span>
 <span class="k">git config</span> --global user.email <span class="g">"hao@example.com"</span>
+<span class="k">git config</span> --global init.defaultBranch main   <span class="c"># Git 3.0 makes main the default; set it now</span>
 <span class="c"># every commit you make gets stamped with this name + email</span></pre></div>
 
 <h3 class="reveal">The core loop: status → add → commit</h3>
 <p class="reveal">This three-step cycle is the heartbeat of Git. You'll run it dozens of times a day.</p>
-<div class="cb reveal"><span class="lang">bash</span><pre><span class="k">git status</span>               <span class="c"># what's changed? what's staged? — run this constantly</span>
+<div class="cb reveal"><span class="lang">bash</span><pre><span class="k">git status</span>               <span class="c"># what's changed? what's staged? - run this constantly</span>
 
 <span class="k">git add</span> transform.sql    <span class="c"># stage one file for the next snapshot</span>
 <span class="k">git add</span> .               <span class="c"># …or stage everything that changed</span>
@@ -384,7 +411,7 @@ h2 .n{color:var(--blue2,#5C78FF)}
 
 <div class="callout cy reveal">
   <p style="margin:.2em 0"><span class="t"><code>git status</code> is your best friend</span></p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">When you're unsure what state things are in — what's modified, what's staged, what branch you're on, whether you're ahead of the server — run <code>git status</code>. It also <em>suggests the next command</em> for common situations. There's no such thing as running it too often.</p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">When you're unsure what state things are in - what's modified, what's staged, what branch you're on, whether you're ahead of the server - run <code>git status</code>. It also <em>suggests the next command</em> for common situations. There's no such thing as running it too often.</p>
 </div>
 
 <h3 class="reveal">Looking at history &amp; differences</h3>
@@ -394,16 +421,16 @@ h2 .n{color:var(--blue2,#5C78FF)}
 <span class="k">git diff</span>                      <span class="c"># unstaged changes (working dir vs last commit)</span>
 <span class="k">git diff</span> --staged             <span class="c"># what you've staged but not yet committed</span>
 <span class="k">git show</span> 9f2c1ab               <span class="c"># everything a specific commit changed</span></pre></div>
-<p class="reveal"><code>git diff</code> answers "what exactly did I change?" and <code>git log</code> answers "how did we get here?" — together they're how you understand any codebase's evolution.</p>
+<p class="reveal"><code>git diff</code> answers "what exactly did I change?" and <code>git log</code> answers "how did we get here?" - together they're how you understand any codebase's evolution.</p>
 
-<h3 class="reveal"><code>.gitignore</code> — telling Git what to <em>not</em> track</h3>
+<h3 class="reveal"><code>.gitignore</code> - telling Git what to <em>not</em> track</h3>
 <p class="reveal">Some files should never go into Git: secrets, huge data files, and machine-generated junk. You list patterns for them in a file named <code>.gitignore</code> at the project root, and Git pretends those files don't exist.</p>
-<div class="cb reveal"><span class="lang">.gitignore</span><pre><span class="c"># secrets — NEVER commit these</span>
+<div class="cb reveal"><span class="lang">.gitignore</span><pre><span class="c"># secrets - NEVER commit these</span>
 .env
 *.key
 credentials.json
 
-<span class="c"># data — too big / not code (version it elsewhere — see §10)</span>
+<span class="c"># data - too big / not code (version it elsewhere - see §10)</span>
 *.csv
 *.parquet
 /data/
@@ -414,17 +441,21 @@ __pycache__/
 .DS_Store</pre></div>
 <div class="callout cy reveal">
   <p style="margin:.2em 0"><span class="t"><code>.gitignore</code> only affects <em>untracked</em> files</span></p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">A crucial catch: ignoring a file that Git is <em>already tracking</em> does nothing — Git keeps tracking it. So if you accidentally committed a big <code>data.parquet</code> (or a secret) and only added the pattern afterwards, you must stop tracking it explicitly: <code>git rm --cached data.parquet</code>, then commit. (The <code>--cached</code> flag removes it from Git but leaves the file on your disk.)</p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">A crucial catch: ignoring a file that Git is <em>already tracking</em> does nothing - Git keeps tracking it. So if you accidentally committed a big <code>data.parquet</code> (or a secret) and only added the pattern afterwards, you must stop tracking it explicitly: <code>git rm --cached data.parquet</code>, then commit. (The <code>--cached</code> flag removes it from Git but leaves the file on your disk.)</p>
 </div>
 
 <div class="callout gd reveal">
   <p style="margin:.2em 0"><span class="t">The cardinal sin: committing secrets</span></p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">Because Git keeps history <em>forever</em>, a password or API key committed once stays in the history even after you "delete" it in a later commit — anyone who clones the repo can dig it out. Add secrets to <code>.gitignore</code> <em>before</em> your first commit. If one slips through, treat it as leaked: rotate the credential immediately, then scrub history with a tool like <code>git filter-repo</code>.</p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">Because Git keeps history <em>forever</em>, a password or API key committed once stays in the history even after you "delete" it in a later commit - anyone who clones the repo can dig it out. Add secrets to <code>.gitignore</code> <em>before</em> your first commit. If one slips through, treat it as leaked: rotate the credential immediately, then scrub history with a tool like <code>git filter-repo</code>.</p>
 </div>
+<div class="cx reveal"><span>status <b>constantly</b></span><span>add <b>stages</b></span><span>commit <b>records</b></span></div>
+
 
 <!-- 04 -->
-<h2 id="branches" class="reveal"><span class="hico"><svg class="ico"><use href="#i-blocks"/></svg></span><span class="n">04.</span> Branches — just movable pointers</h2>
-<p class="reveal lead">Branches sound advanced but are mechanically trivial — and that triviality is Git's secret weapon. A <strong>branch is simply a lightweight, movable label pointing at one commit.</strong> That's the whole thing. Creating one writes a tiny file with a commit ID in it; that's why Git branching is instant and cheap, where older tools made branching a heavyweight ordeal.</p>
+<p class="promptline">~/git <b>❯</b> branches · movable pointers</p>
+<h2 id="branches" class="reveal"><span class="hico"><svg class="ico"><use href="#i-blocks"/></svg></span><span class="n">04.</span><span>Branches: just movable pointers</span></h2>
+<p class="sectionsub reveal">A branch is a tiny file holding a commit id, which is why branching is free</p>
+<p class="reveal lead">Branches sound advanced but are mechanically trivial - and that triviality is Git's secret weapon. A <strong>branch is simply a lightweight, movable label pointing at one commit.</strong> That's the whole thing. Creating one writes a tiny file with a commit ID in it; that's why Git branching is instant and cheap, where older tools made branching a heavyweight ordeal.</p>
 
 <p class="reveal">Why branch? So you can build a new feature, experiment, or fix a bug <em>without touching the known-good main code</em>. You branch off, do messy work in isolation, and only fold it back in when it's ready and reviewed. The main line stays stable the whole time.</p>
 
@@ -461,7 +492,7 @@ __pycache__/
   <line x1="550" y1="221" x2="550" y2="232" stroke="#F05032" stroke-width="1.5" marker-end="url(#go)"/>
   <text x="640" y="248" font-size="9" fill="#E7E7EE">new commit</text>
 
-  <text x="380" y="286" font-size="10.5" fill="#E7E7EE" text-anchor="middle">The old commits never moved — only the label did. That is all "being on a branch" means.</text>
+  <text x="380" y="286" font-size="10.5" fill="#E7E7EE" text-anchor="middle">The old commits never moved - only the label did. That is all "being on a branch" means.</text>
 </svg>
 <figcaption>A feature branch splitting off <code>main</code> and merging back</figcaption>
 </figure>
@@ -479,15 +510,19 @@ __pycache__/
 
 <div class="callout cy reveal">
   <p style="margin:.2em 0"><span class="t"><code>switch</code>/<code>restore</code> vs the old <code>checkout</code></span></p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">For years one overloaded command, <code>git checkout</code>, did two unrelated jobs: switching branches <em>and</em> restoring files. Modern Git split them into <code>git switch</code> (change branch) and <code>git restore</code> (discard file changes) — clearer and safer. You'll still see <code>checkout</code> everywhere in older docs and tutorials; just know it's the same machinery.</p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">For years one overloaded command, <code>git checkout</code>, did two unrelated jobs: switching branches <em>and</em> restoring files. Modern Git split them into <code>git switch</code> (change branch) and <code>git restore</code> (discard file changes) - clearer and safer. You'll still see <code>checkout</code> everywhere in older docs and tutorials; just know it's the same machinery.</p>
 </div>
 
 <h3 class="reveal">What "switching branches" actually does</h3>
-<p class="reveal">When you <code>git switch</code> to another branch, Git moves <strong>HEAD</strong> to that branch and rewrites the files in your working directory to match that branch's latest commit. Your other branch's work doesn't vanish — it's safely stored in commits, waiting where you left it. Switching feels like teleporting between parallel versions of the project.</p>
+<p class="reveal">When you <code>git switch</code> to another branch, Git moves <strong>HEAD</strong> to that branch and rewrites the files in your working directory to match that branch's latest commit. Your other branch's work doesn't vanish - it's safely stored in commits, waiting where you left it. Switching feels like teleporting between parallel versions of the project.</p>
+<div class="cx reveal"><span>branch <b>= a label</b></span><span>switch <b>moves HEAD</b></span></div>
+
 
 <!-- 05 -->
-<h2 id="remotes" class="reveal"><span class="hico"><svg class="ico"><use href="#i-user"/></svg></span><span class="n">05.</span> Remotes — sharing with a team</h2>
-<p class="reveal lead">Everything so far happens on your laptop. A <strong>remote</strong> is a shared copy of the project living somewhere else — usually on GitHub. It's the meeting point where the team's work comes together. The default remote is conventionally named <strong><code>origin</code></strong>.</p>
+<p class="promptline">~/git <b>❯</b> sharing · remotes</p>
+<h2 id="remotes" class="reveal"><span class="hico"><svg class="ico"><use href="#i-user"/></svg></span><span class="n">05.</span><span>Remotes: sharing with a team</span></h2>
+<p class="sectionsub reveal">origin is the meeting point; fetch looks, pull also merges</p>
+<p class="reveal lead">Everything so far happens on your laptop. A <strong>remote</strong> is a shared copy of the project living somewhere else - usually on GitHub. It's the meeting point where the team's work comes together. The default remote is conventionally named <strong><code>origin</code></strong>.</p>
 
 <figure class="fig reveal">
 <svg viewBox="0 0 760 290" width="100%" aria-label="Your laptop and a teammate's laptop both sync through origin on GitHub">
@@ -510,7 +545,7 @@ __pycache__/
 
   <rect x="530" y="184" width="210" height="80" rx="12" fill="#223650" stroke="#5AC8FF" stroke-width="1.6"/>
   <text x="635" y="212" font-size="11.5" fill="#5AC8FF" font-weight="700" text-anchor="middle">teammate's laptop</text>
-  <text x="635" y="232" font-size="9.5" fill="#E7E7EE" text-anchor="middle">also a full copy —</text>
+  <text x="635" y="232" font-size="9.5" fill="#E7E7EE" text-anchor="middle">also a full copy -</text>
   <text x="635" y="246" font-size="9.5" fill="#E7E7EE" text-anchor="middle">Git is distributed</text>
 
   <path d="M150 180 C 150 120 210 92 266 82" fill="none" stroke="#F05032" stroke-width="1.6" marker-end="url(#go)"/>
@@ -525,7 +560,7 @@ __pycache__/
   <rect x="546" y="118" width="74" height="17" rx="4" fill="#1C1C2A"/>
   <text x="583" y="131" font-size="9.5" fill="#5AC8FF" text-anchor="middle">git clone</text>
 
-  <text x="380" y="284" font-size="10.5" fill="#E7E7EE" text-anchor="middle">Every clone holds the whole history — origin has no special powers, it is just the copy you all agree on.</text>
+  <text x="380" y="284" font-size="10.5" fill="#E7E7EE" text-anchor="middle">Every clone holds the whole history - origin has no special powers, it is just the copy you all agree on.</text>
 </svg>
 </figure>
 
@@ -549,14 +584,18 @@ __pycache__/
 <span class="k">git add</span> . && <span class="k">git commit</span> -m <span class="g">"Add row-count check"</span>  <span class="c"># 3. commit as you go</span>
 <span class="k">git push</span> -u origin feature/add-dq-checks <span class="c"># 4. share your branch</span>
 <span class="c"># 5. open a Pull Request on GitHub → review → merge (see §09)</span></pre></div>
+<div class="cx reveal"><span>fetch <b>is safe</b></span><span>pull <b>= fetch + merge</b></span></div>
+
 
 <!-- 06 -->
-<h2 id="merge-rebase" class="reveal"><span class="hico"><svg class="ico"><use href="#i-list"/></svg></span><span class="n">06.</span> Merge vs rebase (&amp; conflicts)</h2>
-<p class="reveal lead">Eventually two lines of work need to become one. Git has two ways to do that — <strong>merge</strong> and <strong>rebase</strong> — and understanding the difference (plus how to handle conflicts) is the thing that separates a nervous beginner from a confident user.</p>
+<p class="promptline">~/git <b>❯</b> combining work · merge vs rebase</p>
+<h2 id="merge-rebase" class="reveal"><span class="hico"><svg class="ico"><use href="#i-list"/></svg></span><span class="n">06.</span><span>Merge vs rebase (&amp; conflicts)</span></h2>
+<p class="sectionsub reveal">Join histories with a merge commit, or replay commits on top</p>
+<p class="reveal lead">Eventually two lines of work need to become one. Git has two ways to do that - <strong>merge</strong> and <strong>rebase</strong> - and understanding the difference (plus how to handle conflicts) is the thing that separates a nervous beginner from a confident user.</p>
 
 <h3 class="reveal">Merge: join two histories with a "knot" commit</h3>
-<p class="reveal">A <strong>merge</strong> ties two branches together by creating a special <em>merge commit</em> that has <strong>two parents</strong> — one from each branch. Nothing is rewritten; both histories are preserved exactly as they happened, and the merge commit records where they reunited.</p>
-<p class="reveal">A special easy case is the <strong>fast-forward</strong>: if <code>main</code> hasn't moved at all since you branched off, Git can simply slide the <code>main</code> pointer forward to your branch's tip — no merge commit needed, because there's nothing to reconcile.</p>
+<p class="reveal">A <strong>merge</strong> ties two branches together by creating a special <em>merge commit</em> that has <strong>two parents</strong> - one from each branch. Nothing is rewritten; both histories are preserved exactly as they happened, and the merge commit records where they reunited.</p>
+<p class="reveal">A special easy case is the <strong>fast-forward</strong>: if <code>main</code> hasn't moved at all since you branched off, Git can simply slide the <code>main</code> pointer forward to your branch's tip - no merge commit needed, because there's nothing to reconcile.</p>
 
 <figure class="fig reveal">
 <svg viewBox="0 0 760 236" width="100%" aria-label="A merge commit has two parents and reunites the branches">
@@ -592,13 +631,13 @@ __pycache__/
   <text x="540" y="40" font-size="9.5" fill="#E7E7EE" font-weight="700" text-anchor="middle">merge commit · two parents</text>
   <line x1="540" y1="48" x2="540" y2="152" stroke="#F05032" stroke-width="1.3" stroke-dasharray="4,3"/>
 
-  <text x="380" y="226" font-size="10.5" fill="#E7E7EE" text-anchor="middle">Merge never rewrites anything — it adds one new commit that points back at BOTH tips.</text>
+  <text x="380" y="226" font-size="10.5" fill="#E7E7EE" text-anchor="middle">Merge never rewrites anything - it adds one new commit that points back at BOTH tips.</text>
 </svg>
-<figcaption>Merge — a two-parent commit reunites the branches</figcaption>
+<figcaption>Merge - a two-parent commit reunites the branches</figcaption>
 </figure>
 
 <h3 class="reveal">Rebase: replay your commits onto a new base</h3>
-<p class="reveal">A <strong>rebase</strong> takes your branch's commits, sets them aside, moves your branch's starting point to the tip of <code>main</code>, and then <em>re-applies</em> your commits one by one on top. The result is a perfectly straight line of history — as if you'd started your work from the latest <code>main</code> all along. No merge commit, no fork in the graph.</p>
+<p class="reveal">A <strong>rebase</strong> takes your branch's commits, sets them aside, moves your branch's starting point to the tip of <code>main</code>, and then <em>re-applies</em> your commits one by one on top. The result is a perfectly straight line of history - as if you'd started your work from the latest <code>main</code> all along. No merge commit, no fork in the graph.</p>
 
 <figure class="fig reveal">
 <svg viewBox="0 0 760 306" width="100%" aria-label="Merge keeps the fork in the history; rebase replays the commits into a straight line">
@@ -612,7 +651,7 @@ __pycache__/
   <text x="380" y="24" font-size="10.5" fill="#E7E7EE" text-anchor="middle">same work · two very different shapes of history</text>
 
   <rect x="20" y="40" width="350" height="200" rx="12" fill="#18293E" stroke="#5C78FF"/>
-  <text x="195" y="66" font-size="11.5" fill="#5AC8FF" font-weight="700" text-anchor="middle">MERGE — keep the true shape</text>
+  <text x="195" y="66" font-size="11.5" fill="#5AC8FF" font-weight="700" text-anchor="middle">MERGE - keep the true shape</text>
   <line x1="50" y1="160" x2="340" y2="160" stroke="#3C4356" stroke-width="1.3"/>
   <path d="M110 160 C 132 160 138 112 160 112" fill="none" stroke="#5AC8FF" stroke-width="1.6"/>
   <line x1="160" y1="112" x2="220" y2="112" stroke="#5AC8FF" stroke-width="1.6"/>
@@ -625,7 +664,7 @@ __pycache__/
   <text x="195" y="228" font-size="9.5" fill="#5AC8FF" text-anchor="middle">safe on shared branches · nothing rewritten</text>
 
   <rect x="390" y="40" width="350" height="200" rx="12" fill="#242739" stroke="#242739"/>
-  <text x="565" y="66" font-size="11.5" fill="#E7E7EE" font-weight="700" text-anchor="middle">REBASE — replay into a line</text>
+  <text x="565" y="66" font-size="11.5" fill="#E7E7EE" font-weight="700" text-anchor="middle">REBASE - replay into a line</text>
   <line x1="420" y1="160" x2="710" y2="160" stroke="#3C4356" stroke-width="1.3"/>
   <circle cx="450" cy="160" r="7" fill="#1C1C2A" stroke="#5AC8FF" stroke-width="1.7"/><circle cx="500" cy="160" r="7" fill="#1C1C2A" stroke="#5AC8FF" stroke-width="1.7"/><circle cx="550" cy="160" r="7" fill="#1C1C2A" stroke="#5AC8FF" stroke-width="1.7"/>
   <circle cx="610" cy="160" r="7" fill="#1C1C2A" stroke="#5AC8FF" stroke-width="1.7" stroke-dasharray="3,2"/>
@@ -634,10 +673,10 @@ __pycache__/
   <text x="670" y="184" font-size="9" fill="#5AC8FF" text-anchor="middle">D&#8242;</text>
   <text x="640" y="114" font-size="9" fill="#5AC8FF" text-anchor="middle">same changes,</text>
   <text x="640" y="126" font-size="9" fill="#5AC8FF" text-anchor="middle">brand-new hashes</text>
-  <text x="565" y="212" font-size="9.5" fill="#E7E7EE" text-anchor="middle">one clean line — easy to read</text>
+  <text x="565" y="212" font-size="9.5" fill="#E7E7EE" text-anchor="middle">one clean line - easy to read</text>
   <text x="565" y="228" font-size="9.5" fill="#E7E7EE" text-anchor="middle">rewrites history · never on a shared branch</text>
 
-  <text x="380" y="272" font-size="10.5" fill="#E7E7EE" text-anchor="middle">Rebase your own un-pushed work to tidy it up. Merge when the branch is already shared —</text>
+  <text x="380" y="272" font-size="10.5" fill="#E7E7EE" text-anchor="middle">Rebase your own un-pushed work to tidy it up. Merge when the branch is already shared -</text>
   <text x="380" y="290" font-size="10.5" fill="#E7E7EE" text-anchor="middle">rewriting commits other people have pulled is how you ruin an afternoon.</text>
 </svg>
 </figure>
@@ -652,16 +691,16 @@ __pycache__/
 
 <div class="callout gd reveal">
   <p style="margin:.2em 0"><span class="t">The golden rule of rebase</span></p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd"><strong>Never rebase commits that other people have already pulled.</strong> Because rebase <em>recreates</em> commits with new IDs, rebasing shared history makes everyone else's copy disagree with the server — a painful mess. Rule of thumb: rebase freely on your <em>own</em> un-pushed branch to clean it up; once work is shared, <strong>merge</strong> instead.</p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd"><strong>Never rebase commits that other people have already pulled.</strong> Because rebase <em>recreates</em> commits with new IDs, rebasing shared history makes everyone else's copy disagree with the server - a painful mess. Rule of thumb: rebase freely on your <em>own</em> un-pushed branch to clean it up; once work is shared, <strong>merge</strong> instead.</p>
 </div>
 
 <div class="callout reveal">
   <p style="margin:.2em 0"><span class="t">Rebased a branch you'd already pushed? You'll need to force-push</span></p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">Rebasing or <code>--amend</code>-ing rewrites commit IDs, so a normal <code>git push</code> is rejected as "non-fast-forward." On <em>your own</em> feature/PR branch this is fine and expected — push with <code>git push --force-with-lease</code>. Always prefer <code>--force-with-lease</code> over a bare <code>--force</code>: it refuses to push if someone else has added commits to the branch since you last fetched, so you can't silently clobber a teammate's work.</p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">Rebasing or <code>--amend</code>-ing rewrites commit IDs, so a normal <code>git push</code> is rejected as "non-fast-forward." On <em>your own</em> feature/PR branch this is fine and expected - push with <code>git push --force-with-lease</code>. Always prefer <code>--force-with-lease</code> over a bare <code>--force</code>: it refuses to push if someone else has added commits to the branch since you last fetched, so you can't silently clobber a teammate's work.</p>
 </div>
 
 <div class="diagram reveal"><span class="dim"># "non-fast-forward" = your history diverged from the remote, instead of just</span>
-<span class="dim"># adding on top of it — so Git won't push without an explicit force.</span>
+<span class="dim"># adding on top of it - so Git won't push without an explicit force.</span>
 
   you last saw the remote at <span class="hl">C</span>, then rebased <span class="hl">C</span> → <span class="ok">C'</span>; meanwhile a teammate pushed <span class="warn">D</span>:
 
@@ -669,11 +708,11 @@ __pycache__/
      A ─ B ─ <span class="ok">C'</span>         <span class="dim">your rebased local branch</span>
 
   <span class="bad">git push --force</span>            → remote becomes A ─ B ─ C'   <span class="bad">… D is gone </span>
-  <span class="ok">git push --force-with-lease</span> → "remote moved past C?"     <span class="ok">rejected + — D is safe</span></div>
+  <span class="ok">git push --force-with-lease</span> → "remote moved past C?"     <span class="ok">rejected + - D is safe</span></div>
 
-<h3 class="reveal">Merge conflicts — what they are and how to fix them</h3>
-<p class="reveal">A <strong>conflict</strong> happens when two branches changed <em>the same lines of the same file</em> in different ways. Git can't know which version is right, so it stops and asks you. This is normal — not an error you did wrong. Git marks the clashing spot inside the file like this:</p>
-<div class="cb reveal"><span class="lang">transform.sql — a conflict</span><pre><span class="r">&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD</span>            <span class="c">← your version (current branch)</span>
+<h3 class="reveal">Merge conflicts - what they are and how to fix them</h3>
+<p class="reveal">A <strong>conflict</strong> happens when two branches changed <em>the same lines of the same file</em> in different ways. Git can't know which version is right, so it stops and asks you. This is normal - not an error you did wrong. Git marks the clashing spot inside the file like this:</p>
+<div class="cb reveal"><span class="lang">transform.sql - a conflict</span><pre><span class="r">&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD</span>            <span class="c">← your version (current branch)</span>
 SELECT revenue, region
 <span class="y">=======</span>                  <span class="c">← divider</span>
 SELECT revenue, country
@@ -683,14 +722,14 @@ SELECT revenue, country
 <span class="k">git add</span> transform.sql        <span class="c"># 2. mark it resolved by staging it</span>
 <span class="k">git commit</span>                  <span class="c"># 3. finish the merge (or: git rebase --continue)</span>
 
-<span class="c"># escape hatch — bail out and go back to before the merge/rebase:</span>
+<span class="c"># escape hatch - bail out and go back to before the merge/rebase:</span>
 <span class="k">git merge</span> --abort           <span class="c"># (or git rebase --abort)</span></pre></div>
 <h3 class="reveal">Steering a paused merge or rebase</h3>
-<p class="reveal">When Git can't auto-combine, it <strong>pauses mid-operation</strong> and hands control to you — you're neither finished nor reverted until you say so. The difference between merge and rebase explains the steering commands: a <strong>merge</strong> combines everything in one step, so it pauses at most once. A <strong>rebase</strong> replays your commits <em>one at a time</em> onto the new base, so it can pause at <em>each</em> commit — which is exactly why rebase has a <code>--continue</code> and merge doesn't.</p>
+<p class="reveal">When Git can't auto-combine, it <strong>pauses mid-operation</strong> and hands control to you - you're neither finished nor reverted until you say so. The difference between merge and rebase explains the steering commands: a <strong>merge</strong> combines everything in one step, so it pauses at most once. A <strong>rebase</strong> replays your commits <em>one at a time</em> onto the new base, so it can pause at <em>each</em> commit - which is exactly why rebase has a <code>--continue</code> and merge doesn't.</p>
 <ul class="reveal">
-  <li><strong><code>git rebase --continue</code></strong> — after you've fixed the current conflict and <code>git add</code>-ed the files, this finishes re-creating that commit and moves on to replay the next one. If that one conflicts too, it pauses again — resolve, <code>add</code>, <code>--continue</code>, repeat until done. <em>(<code>git rebase --skip</code> instead drops the conflicting commit entirely.)</em></li>
-  <li><strong><code>git rebase --abort</code></strong> — the rebase escape hatch: cancel the whole thing and restore your branch to its <em>original</em> commits, exactly as before you started. Because rebase saved your starting point, nothing is lost.</li>
-  <li><strong><code>git merge --abort</code></strong> — the same escape hatch for a merge: throw away the half-done merge and return to the pre-merge state, with the conflict markers removed.</li>
+  <li><strong><code>git rebase --continue</code></strong> - after you've fixed the current conflict and <code>git add</code>-ed the files, this finishes re-creating that commit and moves on to replay the next one. If that one conflicts too, it pauses again - resolve, <code>add</code>, <code>--continue</code>, repeat until done. <em>(<code>git rebase --skip</code> instead drops the conflicting commit entirely.)</em></li>
+  <li><strong><code>git rebase --abort</code></strong> - the rebase escape hatch: cancel the whole thing and restore your branch to its <em>original</em> commits, exactly as before you started. Because rebase saved your starting point, nothing is lost.</li>
+  <li><strong><code>git merge --abort</code></strong> - the same escape hatch for a merge: throw away the half-done merge and return to the pre-merge state, with the conflict markers removed.</li>
 </ul>
 <p class="reveal">Notice there's no <code>--continue</code> for finishing a merge: once you've resolved a conflicted merge you simply <code>git add</code> the files and <code>git commit</code>, and that commit becomes the merge commit. <em>(Modern Git also accepts <code>git merge --continue</code> as an alias for that final commit.)</em></p>
 <table class="reveal">
@@ -700,20 +739,24 @@ SELECT revenue, country
   <tr><td><code>git merge --abort</code></td><td>Mid-merge, conflicted</td><td>Cancel the merge; restore the pre-merge state</td></tr>
   <tr><td><code>git add</code> + <code>git commit</code></td><td>After resolving a merge conflict</td><td>Complete the merge (creates the merge commit)</td></tr>
 </table>
-<p class="reveal">The reassuring part: a paused merge or rebase always offers two doors — <em>resolve and proceed</em>, or <em>abort</em> and land back exactly where you started. You can never get irreversibly stuck.</p>
+<p class="reveal">The reassuring part: a paused merge or rebase always offers two doors - <em>resolve and proceed</em>, or <em>abort</em> and land back exactly where you started. You can never get irreversibly stuck.</p>
 
 <div class="callout gr reveal">
   <p style="margin:.2em 0"><span class="t">Conflicts get smaller the more often you sync</span></p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">Big, scary conflicts come from branches that drifted apart for weeks. Pull <code>main</code> into your branch (or rebase onto it) <em>frequently</em> — daily — and each reconciliation is tiny. Small, short-lived branches are the single best defence against conflict pain.</p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">Big, scary conflicts come from branches that drifted apart for weeks. Pull <code>main</code> into your branch (or rebase onto it) <em>frequently</em> - daily - and each reconciliation is tiny. Small, short-lived branches are the single best defence against conflict pain.</p>
 </div>
+<div class="cx reveal"><span>merge <b>keeps history true</b></span><span>rebase <b>keeps it straight</b></span><span class="w">never rebase <b>shared branches</b></span></div>
+
 
 <!-- 07 -->
-<h2 id="undo" class="reveal"><span class="hico"><svg class="ico"><use href="#i-blocks"/></svg></span><span class="n">07.</span> Undoing things safely</h2>
-<p class="reveal lead">A huge part of Git's value is that mistakes are recoverable. The trick is knowing <em>which</em> undo to reach for — they differ in how much they touch, and whether they're safe on shared history. (In the commands below, <code>HEAD~1</code> means "one commit before HEAD," <code>HEAD~2</code> two before, and so on.)</p>
+<p class="promptline">~/git <b>❯</b> mistakes · undoing safely</p>
+<h2 id="undo" class="reveal"><span class="hico"><svg class="ico"><use href="#i-blocks"/></svg></span><span class="n">07.</span><span>Undoing things safely</span></h2>
+<p class="sectionsub reveal">Which undo to use, and which ones are safe on shared history</p>
+<p class="reveal lead">A huge part of Git's value is that mistakes are recoverable. The trick is knowing <em>which</em> undo to reach for - they differ in how much they touch, and whether they're safe on shared history. (In the commands below, <code>HEAD~1</code> means "one commit before HEAD," <code>HEAD~2</code> two before, and so on.)</p>
 
 <table class="reveal">
   <tr><th>You want to…</th><th>Command</th><th>Notes</th></tr>
-  <tr><td>Throw away un-staged edits to a file</td><td><code>git restore file</code></td><td>Reverts the file to the last commit. The edits are gone — use with care.</td></tr>
+  <tr><td>Throw away un-staged edits to a file</td><td><code>git restore file</code></td><td>Reverts the file to the last commit. The edits are gone - use with care.</td></tr>
   <tr><td>Un-stage a file (keep the edits)</td><td><code>git restore --staged file</code></td><td>Moves it out of the staging area; your changes stay in the working dir.</td></tr>
   <tr><td>Fix the <em>last</em> commit's message or contents</td><td><code>git commit --amend</code></td><td>Replaces the last commit. Don't amend commits you've already pushed.</td></tr>
   <tr><td>Undo a commit but <em>keep</em> the changes to re-do</td><td><code>git reset --soft HEAD~1</code></td><td>Moves the branch back one commit; changes return to staging.</td></tr>
@@ -725,31 +768,35 @@ SELECT revenue, country
 <h3 class="reveal"><code>reset</code> vs <code>revert</code>: the key safety distinction</h3>
 <p class="reveal">Both "undo" a commit, but very differently:</p>
 <ul class="reveal">
-  <li><strong><code>reset</code></strong> <em>rewrites history</em> — it moves your branch pointer backwards as if the commit never happened. Great for cleaning up <em>local, un-pushed</em> work. <strong>Dangerous on shared branches</strong> (it's history-rewriting, same hazard as rebase).</li>
-  <li><strong><code>revert</code></strong> <em>adds history</em> — it makes a brand-new commit that undoes the changes of an earlier one. The original stays in the record. Because it doesn't rewrite anything, it's the <strong>safe</strong> way to undo something already on the shared remote.</li>
+  <li><strong><code>reset</code></strong> <em>rewrites history</em> - it moves your branch pointer backwards as if the commit never happened. Great for cleaning up <em>local, un-pushed</em> work. <strong>Dangerous on shared branches</strong> (it's history-rewriting, same hazard as rebase).</li>
+  <li><strong><code>revert</code></strong> <em>adds history</em> - it makes a brand-new commit that undoes the changes of an earlier one. The original stays in the record. Because it doesn't rewrite anything, it's the <strong>safe</strong> way to undo something already on the shared remote.</li>
 </ul>
 
-<h3 class="reveal">The reflog — Git's undo for your undos</h3>
+<h3 class="reveal">The reflog - Git's undo for your undos</h3>
 <p class="reveal">Terrified of losing work to a bad <code>reset --hard</code>? Git quietly records every place HEAD has been in the <strong>reflog</strong>. Even "deleted" commits usually linger there for weeks, so you can almost always get back:</p>
 <div class="cb reveal"><span class="lang">bash</span><pre><span class="k">git reflog</span>                  <span class="c"># a timeline of everywhere HEAD has been</span>
 <span class="k">git reset</span> --hard HEAD@{2}   <span class="c"># jump back to how things were 2 moves ago</span></pre></div>
 <div class="callout gr reveal">
   <p style="margin:.2em 0"><span class="t">The reassuring truth</span></p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">Once something is <em>committed</em> in Git, it's very hard to truly lose — even after a scary reset, the reflog usually has your back. The things that <em>are</em> easy to lose are changes you never committed (un-staged edits wiped by <code>restore</code> or <code>reset --hard</code>). Lesson: commit early, commit often, and your work is safe.</p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">Once something is <em>committed</em> in Git, it's very hard to truly lose - even after a scary reset, the reflog usually has your back. The things that <em>are</em> easy to lose are changes you never committed (un-staged edits wiped by <code>restore</code> or <code>reset --hard</code>). Lesson: commit early, commit often, and your work is safe.</p>
 </div>
+<div class="cx reveal"><span>revert <b>on shared</b></span><span class="w">reset --hard <b>destroys</b></span><span>reflog <b>finds lost commits</b></span></div>
+
 
 <!-- 08 -->
-<h2 id="workflows" class="reveal"><span class="hico"><svg class="ico"><use href="#i-workflow"/></svg></span><span class="n">08.</span> Git workflows &amp; Gitflow</h2>
+<p class="promptline">~/git <b>❯</b> team rules · workflows</p>
+<h2 id="workflows" class="reveal"><span class="hico"><svg class="ico"><use href="#i-workflow"/></svg></span><span class="n">08.</span><span>Git workflows &amp; Gitflow</span></h2>
+<p class="sectionsub reveal">Feature branches, GitHub Flow, Gitflow and trunk-based development</p>
 <p class="reveal lead">The commands so far are the <em>mechanics</em>. A <strong>workflow</strong> (or "branching strategy") is the <em>team agreement</em> about how to use them: which branches exist, what each is for, and how work flows from idea to production. Picking one keeps a team coordinated. Here are the four you'll actually meet, from simplest to most structured.</p>
 
 <h3 class="reveal">① Feature-branch workflow (the foundation)</h3>
 <p class="reveal">The baseline every modern workflow builds on: <code>main</code> always holds working code; <em>all</em> new work happens on short-lived branches that merge back via review. Never commit straight to <code>main</code>. Everything below is a variation on this theme.</p>
 
-<h3 class="reveal">② GitHub Flow — simple &amp; continuous</h3>
-<p class="reveal">The lightweight favourite for web apps and services that deploy often. There's exactly <strong>one long-lived branch (<code>main</code>)</strong>, which is always deployable. For any work you branch off <code>main</code>, open a <strong>pull request</strong> (a request to review and merge your branch — see <a href="#pr">§09</a>), get it reviewed and CI-tested (automated tests run on every push), and merge back — then deploy. That's it.</p>
+<h3 class="reveal">② GitHub Flow - simple &amp; continuous</h3>
+<p class="reveal">The lightweight favourite for web apps and services that deploy often. There's exactly <strong>one long-lived branch (<code>main</code>)</strong>, which is always deployable. For any work you branch off <code>main</code>, open a <strong>pull request</strong> (a request to review and merge your branch - see <a href="#pr">§09</a>), get it reviewed and CI-tested (automated tests run on every push), and merge back - then deploy. That's it.</p>
 <ul class="reveal">
   <li><strong>Pros:</strong> easy to learn, fast, perfect for continuous deployment.</li>
-  <li><strong>Cons:</strong> relies on strong automated tests — without them <code>main</code> can break. No built-in concept of "supported old releases."</li>
+  <li><strong>Cons:</strong> relies on strong automated tests - without them <code>main</code> can break. No built-in concept of "supported old releases."</li>
 </ul>
 
 <figure class="fig reveal">
@@ -761,7 +808,7 @@ SELECT revenue, country
     <marker id="gr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5C78FF"/></marker>
     <marker id="gm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#6B6B78"/></marker>
   </defs>
-  <text x="380" y="24" font-size="10.5" fill="#E7E7EE" text-anchor="middle" letter-spacing="1.4">GITHUB FLOW — ONE LONG-LIVED BRANCH, MANY SHORT ONES</text>
+  <text x="380" y="24" font-size="10.5" fill="#E7E7EE" text-anchor="middle" letter-spacing="1.4">GITHUB FLOW - ONE LONG-LIVED BRANCH, MANY SHORT ONES</text>
 
   <line x1="60" y1="170" x2="712" y2="170" stroke="#3C4356" stroke-width="1.4"/>
   <text x="48" y="174" font-size="10.5" fill="#F05032" font-weight="700" text-anchor="end">main</text>
@@ -787,25 +834,25 @@ SELECT revenue, country
   <rect x="566" y="196" width="88" height="19" rx="5" fill="#242739" stroke="#F05032" stroke-width="1.2"/>
   <text x="610" y="209" font-size="9" fill="#E7E7EE" font-weight="700" text-anchor="middle">PR → deploy</text>
 
-  <text x="380" y="238" font-size="10.5" fill="#E7E7EE" text-anchor="middle">main is always deployable. Branch, open a PR, review, merge, ship — then delete the branch.</text>
+  <text x="380" y="238" font-size="10.5" fill="#E7E7EE" text-anchor="middle">main is always deployable. Branch, open a PR, review, merge, ship - then delete the branch.</text>
 </svg>
-<figcaption>GitHub Flow — branch off main, PR, merge, repeat</figcaption>
+<figcaption>GitHub Flow - branch off main, PR, merge, repeat</figcaption>
 </figure>
 
-<h3 class="reveal">③ Gitflow — structured, release-oriented</h3>
+<h3 class="reveal">③ Gitflow - structured, release-oriented</h3>
 <p class="reveal">The classic heavyweight model (coined by Vincent Driessen in 2010), built for software shipped as <strong>versioned releases</strong> (v1.0, v1.1…) where multiple versions may be supported at once. It uses several long-lived and supporting branches, each with a strict role:</p>
 <table class="reveal">
   <tr><th>Branch</th><th>Role</th><th>Lifetime</th></tr>
   <tr><td><code>main</code></td><td>Production-ready code only; every commit is a tagged release</td><td>Permanent</td></tr>
   <tr><td><code>develop</code></td><td>The integration branch where finished features accumulate</td><td>Permanent</td></tr>
   <tr><td><code>feature/*</code></td><td>One per new feature; branches off and back into <code>develop</code></td><td>Short-lived</td></tr>
-  <tr><td><code>release/*</code></td><td>Freeze a batch of finished features and stabilise it for shipping — bug-fixes only, no new features</td><td>Short-lived</td></tr>
+  <tr><td><code>release/*</code></td><td>Freeze a batch of finished features and stabilise it for shipping - bug-fixes only, no new features</td><td>Short-lived</td></tr>
   <tr><td><code>hotfix/*</code></td><td>Emergency fix branched off <code>main</code>, merged to both <code>main</code> &amp; <code>develop</code></td><td>Short-lived</td></tr>
 </table>
 
 <div class="callout cy reveal">
   <p style="margin:.2em 0"><span class="t">What a <code>release/*</code> branch is really for</span></p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">It fills the gap between "all the features for this version are done" and "it's actually shipped." When <code>develop</code> has gathered enough for, say, <strong>v1.4</strong>, you cut a <code>release/1.4</code> branch off it. From that moment the release is <strong>frozen to new features</strong> — only bug-fixes, version bumps and last-minute polish get in. That freeze <em>is</em> the point: testers stabilise a <em>fixed</em> target instead of chasing a moving branch, while everyone else keeps adding features to <code>develop</code> for the version <em>after</em> this one. When it's solid, <code>release/1.4</code> merges into <code>main</code> and is tagged <code>v1.4</code>, <em>and</em> merges back into <code>develop</code> so those bug-fixes aren't lost.</p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">It fills the gap between "all the features for this version are done" and "it's actually shipped." When <code>develop</code> has gathered enough for, say, <strong>v1.4</strong>, you cut a <code>release/1.4</code> branch off it. From that moment the release is <strong>frozen to new features</strong> - only bug-fixes, version bumps and last-minute polish get in. That freeze <em>is</em> the point: testers stabilise a <em>fixed</em> target instead of chasing a moving branch, while everyone else keeps adding features to <code>develop</code> for the version <em>after</em> this one. When it's solid, <code>release/1.4</code> merges into <code>main</code> and is tagged <code>v1.4</code>, <em>and</em> merges back into <code>develop</code> so those bug-fixes aren't lost.</p>
   <p style="margin:.6em 0 0;font-size:14.5px;color:#cdd0dd">A <code>hotfix/*</code> branch is the same idea for an emergency: a fix to code that's <em>already live</em>, so it branches off <code>main</code> (not <code>develop</code>), then merges back into both <code>main</code> and <code>develop</code>.</p>
 </div>
 <ul class="reveal">
@@ -822,7 +869,7 @@ SELECT revenue, country
     <marker id="gr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5C78FF"/></marker>
     <marker id="gm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#6B6B78"/></marker>
   </defs>
-  <text x="380" y="24" font-size="10.5" fill="#E7E7EE" text-anchor="middle" letter-spacing="1.4">GITFLOW — MORE LANES, MORE CEREMONY</text>
+  <text x="380" y="24" font-size="10.5" fill="#E7E7EE" text-anchor="middle" letter-spacing="1.4">GITFLOW - MORE LANES, MORE CEREMONY</text>
 
   <line x1="130" y1="66"  x2="716" y2="66"  stroke="#3C4356" stroke-width="1.3"/>
   <line x1="130" y1="140" x2="716" y2="140" stroke="#3C4356" stroke-width="1.3"/>
@@ -858,17 +905,17 @@ SELECT revenue, country
 
   <text x="380" y="336" font-size="10.5" fill="#E7E7EE" text-anchor="middle">Suits scheduled, versioned releases. For continuous delivery it is usually more machinery than you need.</text>
 </svg>
-<figcaption>Gitflow — feature → develop → release → main, with a hotfix</figcaption>
+<figcaption>Gitflow - feature → develop → release → main, with a hotfix</figcaption>
 </figure>
 
-<h3 class="reveal">④ Trunk-based development — fast &amp; CI-native</h3>
-<p class="reveal">The model behind most high-performing teams and a <em>prerequisite</em> for true continuous integration. Everyone commits to a single <strong>trunk</strong> (<code>main</code>) in <strong>small, frequent increments</strong> — often several times a day — through very short-lived branches (hours, not days). Unfinished features are hidden behind <strong>feature flags</strong> — runtime on/off switches that let half-built code ship to <code>main</code> while staying invisible to users — rather than long branches, so the trunk is always releasable.</p>
+<h3 class="reveal">④ Trunk-based development - fast &amp; CI-native</h3>
+<p class="reveal">The model behind most high-performing teams and a <em>prerequisite</em> for true continuous integration. Everyone commits to a single <strong>trunk</strong> (<code>main</code>) in <strong>small, frequent increments</strong> - often several times a day - through very short-lived branches (hours, not days). Unfinished features are hidden behind <strong>feature flags</strong> - runtime on/off switches that let half-built code ship to <code>main</code> while staying invisible to users - rather than long branches, so the trunk is always releasable.</p>
 <ul class="reveal">
   <li><strong>Pros:</strong> minimal merge pain (everyone's always near the tip), continuous integration in the truest sense, fastest delivery.</li>
-  <li><strong>Cons:</strong> demands excellent automated testing and CI discipline — without guardrails the trunk gets messy. Requires team maturity.</li>
+  <li><strong>Cons:</strong> demands excellent automated testing and CI discipline - without guardrails the trunk gets messy. Requires team maturity.</li>
 </ul>
 
-<h3 class="reveal">⑤ GitLab Flow — GitHub Flow plus environment branches</h3>
+<h3 class="reveal">⑤ GitLab Flow - GitHub Flow plus environment branches</h3>
 <p class="reveal">A middle ground that keeps GitHub Flow's simplicity but adds <strong>long-lived branches that mirror your deployment environments</strong>. You still do feature branches and PRs into <code>main</code>, but <code>main</code> isn't the end of the line: code is <em>promoted</em> downstream by merging <code>main</code> → <code>staging</code> → <code>production</code>, one environment at a time. Each promotion is a deploy to that environment, and because code only ever flows one direction, what's running in production is exactly what already passed through staging.</p>
 
 <div class="diagram reveal">  feature/* ──PR──▶ <span class="hl">main</span> ──promote──▶ <span class="warn">staging</span> ──promote──▶ <span class="ok">production</span>
@@ -882,7 +929,7 @@ SELECT revenue, country
   <li><strong>Pros:</strong> an explicit, visible mapping between branches and environments; easy to reason about; supports staged rollouts without Gitflow's full ceremony.</li>
   <li><strong>Cons:</strong> more branches to keep in sync than plain GitHub Flow, and you must always merge strictly <em>downstream</em> (never the reverse) or the environments drift apart.</li>
 </ul>
-<p class="reveal">GitLab Flow also has a lighter second variant — short <strong>release branches</strong> off <code>main</code> for versioned software — but the environment-branch form above is the one <strong>data teams</strong> reach for, because those branches line up cleanly with <code>dev</code>/<code>staging</code>/<code>prod</code> data environments (see <a href="#de">§10</a>).</p>
+<p class="reveal">GitLab Flow also has a lighter second variant - short <strong>release branches</strong> off <code>main</code> for versioned software - but the environment-branch form above is the one <strong>data teams</strong> reach for, because those branches line up cleanly with <code>dev</code>/<code>staging</code>/<code>prod</code> data environments (see <a href="#de">§10</a>).</p>
 
 <h3 class="reveal">Which one should you use?</h3>
 <table class="reveal">
@@ -894,73 +941,87 @@ SELECT revenue, country
 </table>
 <div class="callout cy reveal">
   <p style="margin:.2em 0"><span class="t">The honest recommendation</span></p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">For most <strong>data teams</strong>, start with <strong>GitHub Flow</strong> (or GitLab Flow if you want explicit <code>dev</code>/<code>staging</code>/<code>prod</code> branches that map to your data environments). It's simple and pairs naturally with PR review and CI. Reach for <strong>Gitflow</strong> only if you genuinely ship versioned releases that need parallel maintenance. Aim for <strong>trunk-based</strong> as your team's testing and automation mature — it's where velocity peaks. <em>The biggest mistake is adopting Gitflow's complexity for a project that deploys continuously.</em></p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">For most <strong>data teams</strong>, start with <strong>GitHub Flow</strong> (or GitLab Flow if you want explicit <code>dev</code>/<code>staging</code>/<code>prod</code> branches that map to your data environments). It's simple and pairs naturally with PR review and CI. Reach for <strong>Gitflow</strong> only if you genuinely ship versioned releases that need parallel maintenance. Aim for <strong>trunk-based</strong> as your team's testing and automation mature - it's where velocity peaks. <em>The biggest mistake is adopting Gitflow's complexity for a project that deploys continuously.</em></p>
 </div>
+<div class="cx reveal"><span>GitHub Flow <b>for most data teams</b></span><span>Gitflow <b>for versioned releases</b></span></div>
+
 
 <!-- 09 -->
-<h2 id="pr" class="reveal"><span class="hico"><svg class="ico"><use href="#i-code"/></svg></span><span class="n">09.</span> Pull requests &amp; code review</h2>
-<p class="reveal lead">A <strong>pull request</strong> (PR) — called a "merge request" on GitLab — is where collaboration actually happens. It's a GitHub feature (not a Git command) that says: <em>"here's the work on my branch; please review it and merge it into <code>main</code>."</em> It turns a raw <code>git merge</code> into a reviewed, discussed, tested gate.</p>
+<p class="promptline">~/git <b>❯</b> review · pull requests</p>
+<h2 id="pr" class="reveal"><span class="hico"><svg class="ico"><use href="#i-code"/></svg></span><span class="n">09.</span><span>Pull requests &amp; code review</span></h2>
+<p class="sectionsub reveal">Push a branch, let CI run, review, then merge</p>
+<p class="reveal lead">A <strong>pull request</strong> (PR) - called a "merge request" on GitLab - is where collaboration actually happens. It's a GitHub feature (not a Git command) that says: <em>"here's the work on my branch; please review it and merge it into <code>main</code>."</em> It turns a raw <code>git merge</code> into a reviewed, discussed, tested gate.</p>
 
 <p class="reveal">The PR lifecycle, step by step:</p>
 <div class="step reveal"><div class="num-bubble">1</div><div class="body"><strong>Push your branch</strong> and open a PR on GitHub, targeting <code>main</code>. Write a clear title and a description of <em>what</em> changed and <em>why</em>.</div></div>
 <div class="step reveal"><div class="num-bubble">2</div><div class="body"><strong>Automated checks run (CI).</strong> Tests, linters, and builds fire automatically. A red − blocks the merge until fixed.</div></div>
-<div class="step reveal"><div class="num-bubble">3</div><div class="body"><strong>Teammates review.</strong> They read the diff, leave inline comments, ask questions, and request changes. You push more commits to address them — the PR updates live.</div></div>
+<div class="step reveal"><div class="num-bubble">3</div><div class="body"><strong>Teammates review.</strong> They read the diff, leave inline comments, ask questions, and request changes. You push more commits to address them - the PR updates live.</div></div>
 <div class="step reveal"><div class="num-bubble">4</div><div class="body"><strong>Approve &amp; merge.</strong> Once approved and green, the PR is merged into <code>main</code>. The feature branch is then deleted.</div></div>
 
 <div class="callout reveal">
   <p style="margin:.2em 0"><span class="t">Three merge buttons, briefly</span></p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">GitHub offers three ways to merge a PR: a <strong>merge commit</strong> (keeps every commit + adds a knot), <strong>squash and merge</strong> (collapses the whole branch into one tidy commit on <code>main</code> — very popular for keeping history clean), and <strong>rebase and merge</strong> (replays your commits onto <code>main</code> for a linear history with no merge commit). When unsure, <em>squash and merge</em> is the friendliest default.</p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">GitHub offers three ways to merge a PR: a <strong>merge commit</strong> (keeps every commit + adds a knot), <strong>squash and merge</strong> (collapses the whole branch into one tidy commit on <code>main</code> - very popular for keeping history clean), and <strong>rebase and merge</strong> (replays your commits onto <code>main</code> for a linear history with no merge commit). When unsure, <em>squash and merge</em> is the friendliest default.</p>
 </div>
 
 <div class="callout gr reveal">
   <p style="margin:.2em 0"><span class="t">What makes a PR easy to review</span></p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">Keep it <strong>small</strong> (a few hundred lines beats a few thousand), <strong>focused</strong> on one logical change, well-described, and green on CI. A reviewer can give a thoughtful read to 200 lines; faced with 2,000 they'll rubber-stamp it. Small PRs get better review <em>and</em> merge faster — the rare win-win.</p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">Keep it <strong>small</strong> (a few hundred lines beats a few thousand), <strong>focused</strong> on one logical change, well-described, and green on CI. A reviewer can give a thoughtful read to 200 lines; faced with 2,000 they'll rubber-stamp it. Small PRs get better review <em>and</em> merge faster - the rare win-win.</p>
 </div>
+<div class="cx reveal"><span>small, <b>focused</b> PRs</span><span>squash <b>or</b> merge commit</span></div>
+<p class="godeeper reveal"><b>Go deeper</b><a href="../cicd-essentials/">CI/CD Essentials for Data Engineers</a></p>
+
 
 <!-- 10 -->
-<h2 id="de" class="reveal"><span class="hico"><svg class="ico"><use href="#i-blocks"/></svg></span><span class="n">10.</span> Git for data engineers</h2>
-<p class="reveal lead">Everything above applies to any code. But data engineering has its own quirks — SQL and pipeline configs, notebooks, environments that mirror branches, and the big one: <strong>Git is for your code, not your data.</strong> This section covers what's different.</p>
+<p class="promptline">~/git <b>❯</b> data work · Git for data engineers</p>
+<h2 id="de" class="reveal"><span class="hico"><svg class="ico"><use href="#i-blocks"/></svg></span><span class="n">10.</span><span>Git for data engineers</span></h2>
+<p class="sectionsub reveal">Version the code, configs and tests, not the data itself</p>
+<p class="reveal lead">Everything above applies to any code. But data engineering has its own quirks - SQL and pipeline configs, notebooks, environments that mirror branches, and the big one: <strong>Git is for your code, not your data.</strong> This section covers what's different.</p>
 
 <h3 class="reveal">What you <em>do</em> version in a data project</h3>
 <ul class="reveal">
-  <li><strong>Transformation code</strong> — dbt models, SQL, PySpark/Python jobs, Airflow/Dagster DAGs.</li>
-  <li><strong>Configuration</strong> — pipeline YAML, schema definitions, environment configs, IaC (Terraform).</li>
-  <li><strong>Tests &amp; data-quality checks</strong> — dbt tests, Great Expectations suites.</li>
-  <li><strong>Notebooks</strong> — but with care (see below).</li>
+  <li><strong>Transformation code</strong> - dbt models, SQL, PySpark/Python jobs, Airflow/Dagster DAGs.</li>
+  <li><strong>Configuration</strong> - pipeline YAML, schema definitions, environment configs, IaC (Terraform).</li>
+  <li><strong>Tests &amp; data-quality checks</strong> - dbt tests, Great Expectations suites.</li>
+  <li><strong>Notebooks</strong> - but with care (see below).</li>
 </ul>
 
 <h3 class="reveal">dbt: the model citizen of Git in data</h3>
-<p class="reveal"><strong>dbt</strong> made software engineering practices mainstream in analytics, and it's built around Git. A typical flow: an analyst branches off <code>main</code>, edits SQL models, opens a PR; CI builds those models in a temporary schema and runs their tests; on merge, the changes deploy to production. Branches commonly map to <strong>environments</strong> — a <code>dev</code> branch building into a <code>dev</code> schema, <code>main</code> into <code>prod</code>. In practice it's looser than a strict 1:1: developers share a <code>dev</code> target with per-user schemas, CI builds each PR into a throwaway schema, and prod is a scheduled job on <code>main</code>. This is exactly where GitLab Flow's environment branches shine.</p>
+<p class="reveal"><strong>dbt</strong> made software engineering practices mainstream in analytics, and it's built around Git. A typical flow: an analyst branches off <code>main</code>, edits SQL models, opens a PR; CI builds those models in a temporary schema and runs their tests; on merge, the changes deploy to production. Branches commonly map to <strong>environments</strong> - a <code>dev</code> branch building into a <code>dev</code> schema, <code>main</code> into <code>prod</code>. In practice it's looser than a strict 1:1: developers share a <code>dev</code> target with per-user schemas, CI builds each PR into a throwaway schema, and prod is a scheduled job on <code>main</code>. This is exactly where GitLab Flow's environment branches shine.</p>
 
 <h3 class="reveal">Notebooks: the awkward case</h3>
-<p class="reveal">Jupyter/Databricks notebooks (<code>.ipynb</code>) are stored as <strong>JSON that mixes your code with cell outputs, images, and an execution counter that changes every run.</strong> That wrecks Git: diffs are unreadable, and merge conflicts are common and ugly — if two people just <em>run</em> the same notebook, every cell's execution count clashes, and Git's conflict markers can even make the JSON invalid so the notebook won't open.</p>
+<p class="reveal">Jupyter/Databricks notebooks (<code>.ipynb</code>) are stored as <strong>JSON that mixes your code with cell outputs, images, and an execution counter that changes every run.</strong> That wrecks Git: diffs are unreadable, and merge conflicts are common and ugly - if two people just <em>run</em> the same notebook, every cell's execution count clashes, and Git's conflict markers can even make the JSON invalid so the notebook won't open.</p>
 <div class="pain reveal">
   <h4>The pain</h4>
   <p style="margin:.2em 0;color:#dcdce4">You open a PR changing two lines of notebook code, and the diff shows hundreds of changed lines of output JSON and execution counts. Reviewers can't see what you actually did, and merging triggers conflicts in machine-generated noise.</p>
 </div>
 <div class="fix reveal">
   <h4>The fixes</h4>
-  <p style="margin:.2em 0;color:#dcdce4"><strong>(a)</strong> Use <code>nbstripout</code> — a Git filter that strips outputs and execution counts before committing, so Git tracks only the code (note: each collaborator must enable it locally, and stripped outputs won't live in the repo). <strong>(b)</strong> Use a rich-diff tool like <strong>ReviewNB</strong> to review notebook PRs visually. <strong>(c)</strong> On Databricks, use <strong>Git folders / Repos</strong>, which store notebooks as source files and integrate Git directly into the workspace. <strong>(d)</strong> Best of all: move reusable logic <em>out</em> of notebooks into plain <code>.py</code> modules that version and review cleanly, keeping notebooks thin.</p>
+  <p style="margin:.2em 0;color:#dcdce4"><strong>(a)</strong> Use <code>nbstripout</code> - a Git filter that strips outputs and execution counts before committing, so Git tracks only the code (note: each collaborator must enable it locally, and stripped outputs won't live in the repo). <strong>(b)</strong> Use a rich-diff tool like <strong>ReviewNB</strong> to review notebook PRs visually. <strong>(c)</strong> On Databricks, use <strong>Git folders / Repos</strong>, which store notebooks as source files and integrate Git directly into the workspace. <strong>(d)</strong> Best of all: move reusable logic <em>out</em> of notebooks into plain <code>.py</code> modules that version and review cleanly, keeping notebooks thin.</p>
 </div>
 
 <h3 class="reveal">CI/CD for data pipelines</h3>
-<p class="reveal">The same PR-and-CI gate from <a href="#pr">§09</a>, applied to data. On a pull request, automation typically: lints SQL, compiles/parses the pipeline, runs unit tests and a sample data-quality run, and (for dbt) builds models in a throwaway schema. On merge to <code>main</code>, a CD step deploys — via the <strong>Databricks CLI / Asset Bundles</strong>, GitHub Actions calling the Databricks REST API, or your orchestrator picking up the new code. The branch you merge into decides which environment gets the deploy.</p>
+<p class="reveal">The same PR-and-CI gate from <a href="#pr">§09</a>, applied to data. On a pull request, automation typically: lints SQL, compiles/parses the pipeline, runs unit tests and a sample data-quality run, and (for dbt) builds models in a throwaway schema. On merge to <code>main</code>, a CD step deploys - via the <strong>Databricks CLI / Asset Bundles</strong>, GitHub Actions calling the Databricks REST API, or your orchestrator picking up the new code. The branch you merge into decides which environment gets the deploy.</p>
 
 <h3 class="reveal">The big one: Git versions <em>code</em>, not <em>data</em></h3>
-<p class="reveal">New data engineers often ask "can I just put my datasets in Git?" — and the answer is a firm <strong>no</strong>. Git was designed for small text files. It chokes on large binary data: a multi-gigabyte Parquet file bloats the repo, every clone becomes enormous, and Git can't meaningfully diff or merge it. Data needs <em>its own</em> versioning tools built for scale:</p>
+<p class="reveal">New data engineers often ask "can I just put my datasets in Git?" - and the answer is a firm <strong>no</strong>. Git was designed for small text files. It chokes on large binary data: a multi-gigabyte Parquet file bloats the repo, every clone becomes enormous, and Git can't meaningfully diff or merge it. Data needs <em>its own</em> versioning tools built for scale:</p>
 <table class="reveal">
   <tr><th>Tool</th><th>What it versions</th><th>How it works</th></tr>
-  <tr><td><strong>Delta Lake "time travel"</strong></td><td>A single table's history</td><td>Its transaction log lets you query a past version by number (<code>VERSION AS OF 5</code>) or time (<code>TIMESTAMP AS OF '…'</code>). Not unbounded, though — old versions expire once <code>VACUUM</code> / log retention removes them.</td></tr>
-  <tr><td><strong>lakeFS</strong></td><td>An entire data lake / object store</td><td>Adds Git-like <em>branches, commits &amp; merges</em> over S3/ADLS/GCS — branch your whole lake, validate, then merge</td></tr>
+  <tr><td><strong>Delta Lake "time travel"</strong></td><td>A single table's history</td><td>Its transaction log lets you query a past version by number (<code>VERSION AS OF 5</code>) or time (<code>TIMESTAMP AS OF '…'</code>). Not unbounded, though - old versions expire once <code>VACUUM</code> / log retention removes them.</td></tr>
+  <tr><td><strong>lakeFS</strong></td><td>An entire data lake / object store</td><td>Adds Git-like <em>branches, commits &amp; merges</em> over S3/ADLS/GCS - branch your whole lake, validate, then merge</td></tr>
   <tr><td><strong>DVC</strong></td><td>ML datasets &amp; models, alongside code</td><td>Stores small pointer files in Git; the actual large files live in object storage, linked by hash</td></tr>
 </table>
 <div class="callout cy reveal">
   <p style="margin:.2em 0"><span class="t">The mental split that ties it together</span></p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd"><strong>Code → Git.</strong> <strong>Data → Delta/lakeFS/DVC.</strong> Your transformation logic lives in Git and flows through branches, PRs, and CI like any software. The <em>data those transforms produce</em> is versioned separately by tools built for big files. Keeping that boundary clear is the core of doing version control right in data engineering — put <code>*.parquet</code> and <code>*.csv</code> in <code>.gitignore</code> and reach for the data tools instead.</p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd"><strong>Code → Git.</strong> <strong>Data → Delta/lakeFS/DVC.</strong> Your transformation logic lives in Git and flows through branches, PRs, and CI like any software. The <em>data those transforms produce</em> is versioned separately by tools built for big files. Keeping that boundary clear is the core of doing version control right in data engineering - put <code>*.parquet</code> and <code>*.csv</code> in <code>.gitignore</code> and reach for the data tools instead.</p>
 </div>
+<div class="cx reveal"><span>Git <b>for code, not data</b></span><span>notebooks <b>diff badly</b></span><span>data versions: <b>Delta, lakeFS</b></span></div>
+<p class="godeeper reveal"><b>Go deeper</b><a href="../building-on-databricks/#s17">Building on Databricks §17: bundles and the Databricks CLI</a></p>
+
 
 <!-- 11 -->
-<h2 id="best" class="reveal"><span class="hico"><svg class="ico"><use href="#i-check"/></svg></span><span class="n">11.</span> Best practices &amp; commit style</h2>
+<p class="promptline">~/git <b>❯</b> habits · commit style</p>
+<h2 id="best" class="reveal"><span class="hico"><svg class="ico"><use href="#i-check"/></svg></span><span class="n">11.</span><span>Best practices &amp; commit style</span></h2>
+<p class="sectionsub reveal">Small commits, useful messages, protected main and no secrets</p>
 <ul class="reveal">
   <li><strong>Commit small and often.</strong> One logical change per commit. Small commits are easy to review, easy to understand later, and easy to revert if one turns out wrong.</li>
   <li><strong>Write meaningful messages.</strong> The message explains <em>why</em>, not just what. "Fix bug" is useless; "Handle null customer_id in revenue join" is gold six months later.</li>
@@ -971,7 +1032,7 @@ SELECT revenue, country
   <li><strong>Don't rewrite shared history.</strong> Rebase/amend/reset only on your own un-pushed work; use <code>revert</code> to undo anything public (<a href="#undo">§07</a>).</li>
 </ul>
 
-<h3 class="reveal">Conventional Commits — a tidy message format</h3>
+<h3 class="reveal">Conventional Commits - a tidy message format</h3>
 <p class="reveal">Many teams adopt the <strong>Conventional Commits</strong> convention: prefix each message with a <em>type</em>. It makes history scannable and can even auto-generate changelogs and version numbers.</p>
 <div class="cb reveal"><span class="lang">commit messages</span><pre><span class="g">feat:</span>     add revenue-by-region dbt model
 <span class="g">fix:</span>      handle null customer_id in orders join
@@ -979,11 +1040,15 @@ SELECT revenue, country
 <span class="g">refactor:</span> split monolithic notebook into modules
 <span class="g">test:</span>     add row-count check to silver layer
 <span class="g">chore:</span>    bump dbt to 1.8</pre></div>
+<div class="cx reveal"><span>one change <b>per commit</b></span><span>messages say <b>why</b></span><span class="w">no secrets, <b>no big data</b></span></div>
+
 
 <!-- 12 -->
-<h2 id="cheatsheet" class="reveal"><span class="hico"><svg class="ico"><use href="#i-book"/></svg></span><span class="n">12.</span> Quick-reference cheat sheet</h2>
+<p class="promptline">~/git <b>❯</b> reference · the commands</p>
+<h2 id="cheatsheet" class="reveal"><span class="hico"><svg class="ico"><use href="#i-book"/></svg></span><span class="n">12.</span><span>Quick-reference cheat sheet</span></h2>
+<p class="sectionsub reveal">The commands you reach for most, in one place</p>
 <p class="reveal">The commands you'll reach for most, in one place.</p>
-<div class="cb reveal"><span class="lang">everyday git — keep this handy</span><pre><span class="c">── start ─────────────────────────────────────────────</span>
+<div class="cb reveal"><span class="lang">everyday git - keep this handy</span><pre><span class="c">── start ─────────────────────────────────────────────</span>
 <span class="k">git init</span>                      <span class="c"># new repo here</span>
 <span class="k">git clone</span> &lt;url&gt;                <span class="c"># copy a repo + its history</span>
 
@@ -1020,16 +1085,18 @@ SELECT revenue, country
 <span class="k">git reflog</span>                   <span class="c"># find "lost" commits</span></pre></div>
 
 <!-- glossary -->
-<h2 id="glossary" class="reveal"><span class="hico"><svg class="ico"><use href="#i-book"/></svg></span><span class="n">13.</span> ＊ · Glossary</h2>
+<p class="promptline">~/git <b>❯</b> reference · every term</p>
+<h2 id="glossary" class="reveal"><span class="hico"><svg class="ico"><use href="#i-book"/></svg></span><span class="n">13.</span><span>Glossary</span></h2>
+<p class="sectionsub reveal">Come back whenever a word feels rushed</p>
 <div class="gloss reveal">
   <dl>
-    <dt>Repository (repo)</dt><dd>A project tracked by Git — your files plus the hidden <code>.git</code> folder holding all history.</dd>
+    <dt>Repository (repo)</dt><dd>A project tracked by Git - your files plus the hidden <code>.git</code> folder holding all history.</dd>
     <dt>Commit</dt><dd>A saved snapshot of the whole project at one moment, with a message, author, time, and unique hash.</dd>
     <dt>Hash / SHA</dt><dd>A commit's unique 40-character fingerprint (usually shortened to 7 chars, e.g. <code>9f2c1ab</code>).</dd>
     <dt>Working directory</dt><dd>The actual files on disk you edit, before staging or committing.</dd>
     <dt>Staging area (index)</dt><dd>The shortlist of changes you've marked (via <code>git add</code>) to include in the next commit.</dd>
-    <dt>Branch</dt><dd>A lightweight movable pointer to a commit — a parallel line of development.</dd>
-    <dt>HEAD</dt><dd>"You are here" — the commit/branch you currently have checked out.</dd>
+    <dt>Branch</dt><dd>A lightweight movable pointer to a commit - a parallel line of development.</dd>
+    <dt>HEAD</dt><dd>"You are here" - the commit/branch you currently have checked out.</dd>
     <dt>Detached HEAD</dt><dd>Sitting on a specific commit that no branch points to; commits made here can be lost unless you create a branch.</dd>
     <dt>main / master</dt><dd>The default primary branch holding the canonical, production-ready code.</dd>
     <dt>Tag</dt><dd>A permanent label on a specific commit, typically marking a released version (e.g. <code>v1.2</code>).</dd>
@@ -1037,19 +1104,19 @@ SELECT revenue, country
     <dt>Clone</dt><dd>A full local copy of a remote repository, including its complete history.</dd>
     <dt>Push / Pull / Fetch</dt><dd>Send commits up to the remote / download-and-merge from it / download without merging.</dd>
     <dt>Merge</dt><dd>Combine two branches, creating a two-parent merge commit (unless it can fast-forward).</dd>
-    <dt>Rebase</dt><dd>Replay your commits onto a new base for a linear history — rewrites commit IDs.</dd>
+    <dt>Rebase</dt><dd>Replay your commits onto a new base for a linear history - rewrites commit IDs.</dd>
     <dt>Conflict</dt><dd>When two branches change the same lines and Git needs you to choose the result.</dd>
     <dt>Pull request (PR)</dt><dd>A hosted request to review and merge a branch; where code review and CI happen.</dd>
     <dt>CI/CD</dt><dd>Automated testing (Continuous Integration) and deployment (Continuous Delivery) triggered by Git events.</dd>
     <dt>Workflow / branching strategy</dt><dd>A team's agreed rules for branches and how work flows to production (e.g. GitHub Flow, Gitflow).</dd>
     <dt>Stash</dt><dd>A temporary shelf for uncommitted changes so you can switch context and restore them later.</dd>
-    <dt>reflog</dt><dd>Git's private log of every position HEAD has held — your safety net for recovering "lost" commits.</dd>
+    <dt>reflog</dt><dd>Git's private log of every position HEAD has held - your safety net for recovering "lost" commits.</dd>
     <dt>.gitignore</dt><dd>A file listing patterns Git should never track (secrets, data, build artefacts).</dd>
   </dl>
 </div>
 
 <hr/>
-<p class="reveal" style="color:#9aa0b4;font-size:14.5px">That's the full toolkit: Git's mental model, the everyday commands, branching and merging, the team workflows, and the data-engineering specifics. Bookmark <a href="#cheatsheet">§12</a> as your day-to-day cheat sheet — and remember the through-line: <em>commit small, branch freely, sync often, and keep code in Git but data in data tools.</em></p>
+<p class="reveal" style="color:#9aa0b4;font-size:14.5px">That's the full toolkit: Git's mental model, the everyday commands, branching and merging, the team workflows, and the data-engineering specifics. Bookmark <a href="#cheatsheet">§12</a> as your day-to-day cheat sheet - and remember the through-line: <em>commit small, branch freely, sync often, and keep code in Git but data in data tools.</em></p>
 
 
 <footer class="reveal">
