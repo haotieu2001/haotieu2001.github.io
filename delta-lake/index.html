@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>Delta Lake, Under the Hood — A Complete Guide</title>
-<meta name="description" content="A complete, beginner-friendly guide to Delta Lake: the transaction log, ACID, time travel, MERGE, deletion vectors, OPTIMIZE, Z-Order, liquid clustering, streaming, CDC and more — with runnable SQL + PySpark on Databricks."/>
+<title>Delta Lake, Under the Hood - A Complete Guide</title>
+<meta name="description" content="A complete, beginner-friendly guide to Delta Lake: the transaction log, ACID, time travel, MERGE, deletion vectors, OPTIMIZE, Z-Order, liquid clustering, streaming, CDC and more - with runnable SQL + PySpark on Databricks."/>
 <!-- Social link preview (Open Graph + Twitter) for haotieu2001.github.io -->
 <meta property="og:type" content="article"/>
-<meta property="og:title" content="Delta Lake, Under the Hood — A Complete Guide"/>
-<meta property="og:description" content="The transaction log, ACID, time travel, MERGE, deletion vectors, OPTIMIZE, Z-Order, liquid clustering, streaming &amp; CDC — with runnable code."/>
+<meta property="og:title" content="Delta Lake, Under the Hood - A Complete Guide"/>
+<meta property="og:description" content="The transaction log, ACID, time travel, MERGE, deletion vectors, OPTIMIZE, Z-Order, liquid clustering, streaming &amp; CDC - with runnable code."/>
 <meta property="og:url" content="https://haotieu2001.github.io/delta-lake/"/>
 <meta property="og:image" content="https://haotieu2001.github.io/delta-lake/og-cover.png"/>
 <meta property="og:image:width" content="1200"/>
@@ -153,7 +153,7 @@ h2 .n{color:var(--blue2,#5C78FF)}
 <header>
   <div class="kicker"><a class="back" href="../">❮ Data &amp; AI Engineering, Simply Explained</a></div>
   <h1>Delta Lake, Under the Hood</h1>
-  <p class="dek">A complete guide to how Delta Lake works — the transaction log, ACID, time travel, MERGE, deletion vectors, OPTIMIZE, Z-Order, liquid clustering, streaming and change data — with simple SQL + PySpark you can run yourself. It is long by design — a reference you can return to.</p>
+  <p class="dek">A complete guide to how Delta Lake works - the transaction log, ACID, time travel, MERGE, deletion vectors, OPTIMIZE, Z-Order, liquid clustering, streaming and change data - with simple SQL + PySpark you can run yourself. It is long by design - a reference you can return to.</p>
   <div class="byline">~20 min read · Data Engineering · SQL + PySpark on Databricks</div>
   <div class="stack reveal">
     <span class="lbl">Built on</span>
@@ -184,9 +184,9 @@ h2 .n{color:var(--blue2,#5C78FF)}
   <p style="margin:.2em 0"><span class="t">Why every example runs on Databricks</span></p>
   <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">Delta Lake is open source and runs on any Apache Spark. I use <strong>Databricks</strong> for the examples for four simple reasons:</p>
   <ul style="font-size:14px;color:#cdd0dd;margin:.4em 0 0">
-    <li><strong>Delta is the default format</strong> there — nothing to install or configure.</li>
+    <li><strong>Delta is the default format</strong> there - nothing to install or configure.</li>
     <li><strong>Unity Catalog</strong> (Databricks' built-in governance) gives you storage, permissions and table names that work right away.</li>
-    <li><strong>New features appear here first</strong> — for example deletion vectors, liquid clustering and type widening (each explained in its own section below).</li>
+    <li><strong>New features appear here first</strong> - for example deletion vectors, liquid clustering and type widening (each explained in its own section below).</li>
     <li><strong>Managed Spark + Photon</strong> (Databricks' fast query engine) means you get a working cluster in a couple of clicks and fast queries.</li>
   </ul>
   <p style="margin:.5em 0 0;font-size:13.5px;color:var(--muted)">When a feature only exists on Databricks (not in open-source Delta), I point it out in the text.</p>
@@ -203,7 +203,7 @@ h2 .n{color:var(--blue2,#5C78FF)}
   <a href="#scale"><svg class="ico"><use href="#i-blocks"/></svg>07 · Checkpoints &amp; log compaction</a>
   <a href="#occ"><svg class="ico"><use href="#i-blocks"/></svg>08 · Optimistic concurrency</a>
   <a href="#tt"><svg class="ico"><use href="#i-blocks"/></svg>09 · Time travel &amp; RESTORE</a>
-  <a href="#merge"><svg class="ico"><use href="#i-blocks"/></svg>10 · MERGE — the main command</a>
+  <a href="#merge"><svg class="ico"><use href="#i-blocks"/></svg>10 · MERGE - the main command</a>
   <a href="#enforce"><svg class="ico"><use href="#i-blocks"/></svg>11 · Schema enforcement</a>
   <a href="#evolve"><svg class="ico"><use href="#i-blocks"/></svg>12 · Schema evolution</a>
   <a href="#colmap"><svg class="ico"><use href="#i-blocks"/></svg>13 · Rename &amp; drop columns</a>
@@ -220,14 +220,14 @@ h2 .n{color:var(--blue2,#5C78FF)}
   <a href="#stream"><svg class="ico"><use href="#i-network"/></svg>24 · Streaming with Delta</a>
   <a href="#cdf"><svg class="ico"><use href="#i-blocks"/></svg>25 · Change Data Feed</a>
   <a href="#share"><svg class="ico"><use href="#i-blocks"/></svg>26 · Sharing &amp; UniForm</a>
-  <a href="#delta4"><svg class="ico"><use href="#i-bulb"/></svg>27 · What&#x27;s new in Delta 4.0</a>
+  <a href="#delta4"><svg class="ico"><use href="#i-bulb"/></svg>27 · What&#x27;s new in Delta 4.x</a>
   <a href="#cheat"><svg class="ico"><use href="#i-blocks"/></svg>28 · Cheat sheet: when to use what</a>
-  <a href="#glossary"><svg class="ico"><use href="#i-book"/></svg>29 · ＊ · Glossary</a>
+  <a href="#glossary"><svg class="ico"><use href="#i-book"/></svg>29 · Glossary</a>
 </div>
 
 <!-- 00 -->
 <h2 id="setup" class="reveal"><span class="hico"><svg class="ico"><use href="#i-terminal"/></svg></span><span class="n">01.</span> Setup (run the examples)</h2>
-<p class="reveal">First, get a place to run code. On Databricks: create a cluster (pick a recent <strong>Databricks Runtime</strong>, e.g. 15.4 LTS or newer, so all features work), open a notebook, and attach it. Then create a catalog + schema and a small sample table. <strong>Every later example uses this <code>invoices</code> table</strong> (full name <code>demo.delta_db.invoices</code>) — no external paths needed.</p>
+<p class="reveal">First, get a place to run code. On Databricks: create a cluster (pick a recent <strong>Databricks Runtime</strong>, e.g. 18 LTS, the newest long-term-support release; 16.4 LTS or newer runs every example), open a notebook, and attach it. Then create a catalog + schema and a small sample table. <strong>Every later example uses this <code>invoices</code> table</strong> (full name <code>demo.delta_db.invoices</code>) - no external paths needed.</p>
 <div class="cb reveal"><span class="lang">SQL · run once</span><pre>CREATE CATALOG IF NOT EXISTS demo;
 CREATE SCHEMA  IF NOT EXISTS demo.delta_db;
 USE demo.delta_db;
@@ -247,19 +247,19 @@ INSERT INTO invoices VALUES
   (3,'INV003',1,99.0,'tech',    DATE'2026-01-02'),
   (4,'INV004',7,15.5,'clothing',DATE'2026-01-03'),
   (5,'INV005',2,40.0,'food',    DATE'2026-01-03');</pre></div>
-<p class="reveal">Two commands you'll use often to <em>see</em> what Delta did — keep these two nearby:</p>
+<p class="reveal">Two commands you'll use often to <em>see</em> what Delta did - keep these two nearby:</p>
 <div class="cb reveal"><span class="lang">SQL · inspect any table</span><pre>DESCRIBE HISTORY invoices;   <span class="c">-- every version: who, when, which operation</span>
 DESCRIBE DETAIL  invoices;   <span class="c">-- numFiles, sizeInBytes, location, table format</span></pre></div>
 
-<div class="note reveal" style="font-size:13.5px"><strong>Two tips for running the examples:</strong> (1) The SQL examples assume you ran <code>USE demo.delta_db;</code> — re-run it in a new session, or use the full name <code>demo.delta_db.invoices</code>. (2) For the PySpark examples, load a DataFrame once and reuse it: <code>df = spark.table("demo.delta_db.invoices")</code>. If you can't create a catalog (a permissions issue on shared workspaces), use one you already have access to instead of <code>demo</code>. (3) Run the sections in order — a few build on earlier ones.</div>
+<div class="note reveal" style="font-size:13.5px"><strong>Three tips for running the examples:</strong> (1) The SQL examples assume you ran <code>USE demo.delta_db;</code> - re-run it in a new session, or use the full name <code>demo.delta_db.invoices</code>. (2) For the PySpark examples, load a DataFrame once and reuse it: <code>df = spark.table("demo.delta_db.invoices")</code>. If you can't create a catalog (a permissions issue on shared workspaces), use one you already have access to instead of <code>demo</code>. (3) Run the sections in order - a few build on earlier ones.</div>
 
 <!-- 01 -->
 <h2 id="why" class="reveal"><span class="hico"><svg class="ico"><use href="#i-question"/></svg></span><span class="n">02.</span> Why Delta Lake exists</h2>
 <p class="reveal">A plain <strong>data lake</strong> (files in S3 / ADLS) is cheap, grows without limit, and holds any kind of data. But on its own it has three problems that make it unsafe to trust as your main copy of data:</p>
 <ol class="reveal">
-<li><strong>No ACID</strong> — if a job stops half-way through writing, it leaves broken, half-written files, and the next reader gets bad data.</li>
-<li><strong>No UPDATE / MERGE / DELETE</strong> — Parquet files cannot be changed, so "change one row" means read everything, change it, and write it all back.</li>
-<li><strong>No schema rules</strong> — the same data can arrive in different shapes. One day a row has <code>name</code> and <code>email</code>; the next it has <code>full_name</code> with email inside a nested <code>contact</code> field. These mismatched shapes pile up, so reading the data correctly becomes a guessing game.</li>
+<li><strong>No ACID</strong> - if a job stops half-way through writing, it leaves broken, half-written files, and the next reader gets bad data.</li>
+<li><strong>No UPDATE / MERGE / DELETE</strong> - Parquet files cannot be changed, so "change one row" means read everything, change it, and write it all back.</li>
+<li><strong>No schema rules</strong> - the same data can arrive in different shapes. One day a row has <code>name</code> and <code>email</code>; the next it has <code>full_name</code> with email inside a nested <code>contact</code> field. These mismatched shapes pile up, so reading the data correctly becomes a guessing game.</li>
 </ol>
 <p class="reveal">Delta Lake fixes all three by adding a <strong>transaction layer on top of Parquet</strong>, and also adds time travel, batch + streaming in one table, and full history for audits.</p>
 
@@ -267,12 +267,12 @@ DESCRIBE DETAIL  invoices;   <span class="c">-- numFiles, sizeInBytes, location,
 <h2 id="acid" class="reveal"><span class="hico"><svg class="ico"><use href="#i-blocks"/></svg></span><span class="n">03.</span> ACID, the foundation</h2>
 <p class="reveal">ACID is four promises a plain lake can't give:</p>
 <ul class="reveal">
-<li><strong>Atomicity</strong> — a write fully happens or has no effect. No half-written tables after a crash.</li>
-<li><strong>Consistency</strong> — the table always follows the rules you set. For example, if you say <code>price</code> must be greater than 0, Delta rejects any write that breaks that rule, so the table never ends up in a bad state.</li>
-<li><strong>Isolation</strong> — a reader always sees one fixed version of the table (a snapshot), never your half-done write. Readers get this snapshot from the log; writers avoid clashing with each other using optimistic concurrency (§07).</li>
-<li><strong>Durability</strong> — after a change is committed, it survives crashes, because it was written to the transaction log before the system confirmed it.</li>
+<li><strong>Atomicity</strong> - a write fully happens or has no effect. No half-written tables after a crash.</li>
+<li><strong>Consistency</strong> - the table always follows the rules you set. For example, if you say <code>price</code> must be greater than 0, Delta rejects any write that breaks that rule, so the table never ends up in a bad state.</li>
+<li><strong>Isolation</strong> - a reader always sees one fixed version of the table (a snapshot), never your half-done write. Readers get this snapshot from the log; writers avoid clashing with each other using optimistic concurrency (§08).</li>
+<li><strong>Durability</strong> - after a change is committed, it survives crashes, because it was written to the transaction log before the system confirmed it.</li>
 </ul>
-<p class="reveal">Delta writes a change in two steps: first it writes the new data files, then it makes them live with a single, all-or-nothing <strong>commit</strong> — one numbered JSON file in <code>_delta_log</code>. If a crash happens before that commit is written, the new data files are simply never referenced, so readers still see the previous version and there is no half-finished state. That two-step pattern is how the log gives you atomicity and durability.</p>
+<p class="reveal">Delta writes a change in two steps: first it writes the new data files, then it makes them live with a single, all-or-nothing <strong>commit</strong> - one numbered JSON file in <code>_delta_log</code>. If a crash happens before that commit is written, the new data files are simply never referenced, so readers still see the previous version and there is no half-finished state. That two-step pattern is how the log gives you atomicity and durability.</p>
 
 <!-- 03 -->
 <h2 id="log" class="reveal"><span class="hico"><svg class="ico"><use href="#i-blocks"/></svg></span><span class="n">04.</span> The transaction log</h2>
@@ -284,11 +284,11 @@ DESCRIBE DETAIL  invoices;   <span class="c">-- numFiles, sizeInBytes, location,
   "add": {                                                                <span class="c">// a data file is added</span>
     "path": "part-00000-...snappy.parquet",
     "size": 59210,
-    "stats": "{\"numRecords\":5,\"minValues\":{\"customer_id\":1},\"maxValues\":{\"customer_id\":5}}"
+    "stats": "{\"numRecords\":5,\"minValues\":{\"customer_id\":1},\"maxValues\":{…}}"
   }
 }</pre></div>
-<p class="reveal">The action types are <code>add</code> (register a data file, with its size and per-column <strong>smallest/largest values</strong>), <code>remove</code> (mark a file as removed — a tombstone), <code>metaData</code>, and <code>protocol</code>. Those smallest/largest values are the engine's key advantage: if a file's range can't match your filter, Delta skips the whole file without opening it. This is called <strong>data skipping</strong> (§17).</p>
-<div class="note reveal" style="font-size:13.5px"><strong>Note:</strong> when you turn on deletion vectors (§05), Delta raises the protocol version (reader 3 / writer 7). The simple <code>1/2</code> above is a basic table with no advanced features yet.</div>
+<p class="reveal">The action types are <code>add</code> (register a data file, with its size and per-column <strong>smallest/largest values</strong>), <code>remove</code> (mark a file as removed - a tombstone), <code>metaData</code>, and <code>protocol</code>. Those smallest/largest values are the engine's key advantage: if a file's range can't match your filter, Delta skips the whole file without opening it. This is called <strong>data skipping</strong> (§18).</p>
+<div class="note reveal" style="font-size:13.5px"><strong>Note:</strong> when you turn on deletion vectors (§06), Delta raises the protocol version (reader 3 / writer 7). The simple <code>1/2</code> above is a basic table with no advanced features yet.</div>
 <div class="cb reveal"><span class="lang">PySpark · peek at the raw log yourself</span><pre>loc = spark.sql("DESCRIBE DETAIL invoices").select("location").first()[0]
 display(spark.read.json(loc + "/_delta_log/00000000000000000000.json"))   <span class="c"># see commit 0's actions</span></pre></div>
 
@@ -313,12 +313,12 @@ display(spark.read.json(loc + "/_delta_log/00000000000000000000.json"))   <span 
 
 <!-- 04 -->
 <h2 id="dml" class="reveal"><span class="hico"><svg class="ico"><use href="#i-blocks"/></svg></span><span class="n">05.</span> DML &amp; computing the state</h2>
-<p class="reveal"><strong>INSERT</strong> adds a new Parquet file and a new commit. <strong>UPDATE</strong> and <strong>DELETE</strong> are smarter — with deletion vectors on (commonly enabled on Databricks; explained next in §05), they avoid rewriting whole files:</p>
+<p class="reveal"><strong>INSERT</strong> adds a new Parquet file and a new commit. <strong>UPDATE</strong> and <strong>DELETE</strong> are smarter - with deletion vectors on (commonly enabled on Databricks; explained next in §06), they avoid rewriting whole files:</p>
 <div class="cb reveal"><span class="lang">SQL</span><pre>INSERT INTO invoices VALUES (6,'INV006',4,12.0,'tech',DATE'2026-01-04');  <span class="c">-- adds 1 file</span>
-UPDATE invoices SET quantity = 10 WHERE customer_id = 1;                  <span class="c">-- writes a deletion vector + 1 tiny file</span>
-DELETE FROM invoices WHERE customer_id = 2;                               <span class="c">-- writes/updates a deletion vector only</span></pre></div>
+UPDATE invoices SET quantity = 10 WHERE customer_id = 1;  <span class="c">-- a deletion vector + 1 tiny file</span>
+DELETE FROM invoices WHERE customer_id = 2;               <span class="c">-- a deletion vector only</span></pre></div>
 <h3 class="reveal">What "compute the current state" means</h3>
-<p class="reveal">To answer <code>SELECT *</code>, Delta works out the file list from the log: it adds and removes files from a list — it does not add up numbers. Start with an empty list, go through the commits in order, add a file on <code>add</code>, and drop it on <code>remove</code>. The files left over are the live files. A file that was added and later removed disappears. Then Delta reads those live files and hides any rows marked by a deletion vector. <strong>No big rewrite happens for an update or delete</strong> — it's just notes in the log.</p>
+<p class="reveal">To answer <code>SELECT *</code>, Delta works out the file list from the log: it adds and removes files from a list - it does not add up numbers. Start with an empty list, go through the commits in order, add a file on <code>add</code>, and drop it on <code>remove</code>. The files left over are the live files. A file that was added and later removed disappears. Then Delta reads those live files and hides any rows marked by a deletion vector. <strong>No big rewrite happens for an update or delete</strong> - it's just notes in the log.</p>
 
 <!-- 05 -->
 <h2 id="dv" class="reveal"><span class="hico"><svg class="ico"><use href="#i-eye"/></svg></span><span class="n">06.</span> Copy-on-Write vs Merge-on-Read</h2>
@@ -330,17 +330,17 @@ DELETE FROM invoices WHERE customer_id = 2;                               <span 
 <tr><td>Read cost</td><td>Lowest</td><td>A little higher (hide DV rows while reading)</td></tr>
 <tr><td>Best for</td><td>Many reads, few writes</td><td>Tables updated often / change data</td></tr>
 </table>
-<div class="cb reveal"><span class="lang">SQL</span><pre><span class="c">-- Merge-on-Read (default on recent Databricks Runtime)</span>
+<div class="cb reveal"><span class="lang">SQL</span><pre><span class="c">-- Merge-on-Read (often on by default for new Databricks tables)</span>
 CREATE OR REPLACE TABLE invoices_mor
   TBLPROPERTIES ('delta.enableDeletionVectors' = 'true')
 AS SELECT * FROM invoices;
 
 DELETE FROM invoices_mor WHERE customer_id = 5;
-DESCRIBE HISTORY invoices_mor;   <span class="c">-- metrics: numRemovedFiles=0, a deletion vector added, numDeletedRows=1 (no rewrite!)</span></pre></div>
+DESCRIBE HISTORY invoices_mor;   <span class="c">-- numRemovedFiles=0, numDeletedRows=1: no file rewritten</span></pre></div>
 <h3 class="reveal">How a read uses the deletion vector</h3>
-<p class="reveal">When you later run <code>SELECT *</code>, Delta opens the data file as normal, but the deletion vector is a small map of the deleted row positions — a row position is just the row's number inside that file (row 0, 1, 2, …); say rows 5 and 88. The engine drops those rows before giving you results — so the deleted rows never reach you, even though they are still physically inside the file.</p>
-<p class="reveal">An UPDATE under Merge-on-Read is really a <em>delete + insert</em>: the old row's position is marked in the deletion vector, and the new value is written to a small new file. <strong>So a reader sees the new row from the small file, and the deletion vector hides the old one — you see the row once, never twice.</strong> The big file is never rewritten. Over time these maps and tiny files build up; <code>OPTIMIZE</code> + <code>VACUUM</code> (§16, §19) clean them up.</p>
-<div class="callout why reveal"><span class="t">Why Databricks?</span> Databricks <strong>auto-enables</strong> deletion vectors on most <em>new</em> tables (created through Databricks SQL or a recent runtime) — not on every existing Delta table. In open-source Delta you turn them on with the table property shown above. Note: enabling them is a one-way upgrade of the table's protocol version.</div>
+<p class="reveal">When you later run <code>SELECT *</code>, Delta opens the data file as normal, but the deletion vector is a small map of the deleted row positions - a row position is just the row's number inside that file (row 0, 1, 2, …); say rows 5 and 88. The engine drops those rows before giving you results - so the deleted rows never reach you, even though they are still physically inside the file.</p>
+<p class="reveal">An UPDATE under Merge-on-Read is really a <em>delete + insert</em>: the old row's position is marked in the deletion vector, and the new value is written to a small new file. <strong>So a reader sees the new row from the small file, and the deletion vector hides the old one - you see the row once, never twice.</strong> The big file is never rewritten. Over time these maps and tiny files build up; <code>OPTIMIZE</code> + <code>VACUUM</code> (§17, §20) clean them up.</p>
+<div class="callout why reveal"><span class="t">Why Databricks?</span> A workspace setting can <strong>auto-enable</strong> deletion vectors on <em>new</em> tables (SQL warehouses and Databricks Runtime 14.3 LTS or newer; the default varies by region). Otherwise, on Databricks and in open-source Delta alike, you turn them on with the table property shown above. Enabling them raises the table's protocol version, but it is no longer a one-way door: <code>ALTER TABLE invoices_mor DROP FEATURE deletionVectors</code> rewrites the affected files without deletion vectors and removes the feature (Delta 4.0 and newer, and Databricks). Deletion vectors also unlock <strong>row-level concurrency</strong> (§08).</div>
 
 <figure class="reveal">
 <svg viewBox="0 0 760 220" font-family="var(--font)">
@@ -365,8 +365,8 @@ DESCRIBE HISTORY invoices_mor;   <span class="c">-- metrics: numRemovedFiles=0, 
 <h2 id="scale" class="reveal"><span class="hico"><svg class="ico"><use href="#i-blocks"/></svg></span><span class="n">07.</span> Checkpoints &amp; log compaction</h2>
 <p class="reveal">Millions of changes = millions of tiny JSON files, and reading them all would be slow. Delta adds two helpers:</p>
 <ul class="reveal">
-<li><strong>Compacted JSON</strong> — every few commits are joined into one file (it just copies the notes together; it does not apply them). It still lists every change — just in fewer files — which saves the cost of opening many small files and makes the next checkpoint cheaper to build.</li>
-<li><strong>Checkpoint Parquet</strong> — every so often, Delta saves a <strong>summary of the live state so far</strong> into one <code>*.checkpoint.parquet</code>. To read the table, it loads the latest checkpoint, then applies only the newer JSON commits — it does not replay the whole history.</li>
+<li><strong>Compacted JSON</strong> - every few commits are joined into one file (it just copies the notes together; it does not apply them). It still lists every change - just in fewer files - which saves the cost of opening many small files and makes the next checkpoint cheaper to build.</li>
+<li><strong>Checkpoint Parquet</strong> - every so often, Delta saves a <strong>summary of the live state so far</strong> into one <code>*.checkpoint.parquet</code>. To read the table, it loads the latest checkpoint, then applies only the newer JSON commits - it does not replay the whole history.</li>
 </ul>
 <div class="cb reveal"><span class="lang">PySpark</span><pre>for _ in range(50):                       <span class="c"># 50 small inserts to build up the log</span>
     spark.sql("""INSERT INTO invoices (customer_id,invoice_no,quantity,price,category,invoice_date)
@@ -375,14 +375,14 @@ DESCRIBE HISTORY invoices_mor;   <span class="c">-- metrics: numRemovedFiles=0, 
 <span class="c"># list the log folder to see compacted JSON + a *.checkpoint.parquet</span>
 loc = spark.sql("DESCRIBE DETAIL invoices").select("location").first()[0]
 display(dbutils.fs.ls(loc + "/_delta_log"))</pre></div>
-<div class="note reveal" style="font-size:13.5px"><strong>Platform note:</strong> open-source Delta saves a checkpoint every <strong>10</strong> commits; Databricks relaxed it to every <strong>100</strong> commits (DBR 11.1+) for faster log listing. You almost never need to change this — just know that reads use <em>checkpoint + newer JSON</em>, not the whole history.</div>
+<div class="note reveal" style="font-size:13.5px"><strong>Platform note:</strong> open-source Delta writes a checkpoint every <strong>10</strong> commits by default (the <code>delta.checkpointInterval</code> table property). Newer tables can use <strong>V2 checkpoints</strong>, which split a big checkpoint into several files so tables with millions of files still load fast. You almost never need to change this - just know that reads use <em>checkpoint + newer JSON</em>, not the whole history.</div>
 <figure class="reveal">
 <svg viewBox="0 0 760 210" font-family="var(--font)">
   <rect width="760" height="210" rx="12" fill="#20202C"/>
   <text x="24" y="34" font-size="15" font-weight="700" fill="#5AC8FF">A checkpoint lets a read skip the old commits</text>
   <rect x="24" y="64" width="250" height="80" rx="10" fill="#242739" stroke="#6B6B78" stroke-dasharray="5 4"/>
   <text x="149" y="98" text-anchor="middle" font-size="12.5" fill="#E7E7EE">commits 0–9</text>
-  <text x="149" y="118" text-anchor="middle" font-size="10.5" fill="#E7E7EE">(JSON — not replayed)</text>
+  <text x="149" y="118" text-anchor="middle" font-size="10.5" fill="#E7E7EE">(JSON - not replayed)</text>
   <path d="M280 104 L320 104" stroke="#28B9FF" stroke-width="3"/><path d="M314 98 l12 6 l-12 6 z" fill="#28B9FF"/>
   <rect x="330" y="64" width="170" height="80" rx="10" fill="#223650" stroke="#28B9FF" stroke-width="2"/>
   <text x="415" y="98" text-anchor="middle" font-size="12.5" font-weight="700" fill="#5AC8FF">v10 checkpoint</text>
@@ -391,7 +391,7 @@ display(dbutils.fs.ls(loc + "/_delta_log"))</pre></div>
   <rect x="536" y="74" width="92" height="28" rx="6" fill="#223650" stroke="#5C78FF"/><text x="582" y="93" text-anchor="middle" font-size="11" fill="#8AA0FF">v11.json</text>
   <rect x="536" y="108" width="92" height="28" rx="6" fill="#223650" stroke="#5C78FF"/><text x="582" y="127" text-anchor="middle" font-size="11" fill="#8AA0FF">v12.json</text>
   <rect x="24" y="160" width="604" height="34" rx="8" fill="#242739" stroke="#5AC8FF"/>
-  <text x="326" y="182" text-anchor="middle" font-size="12.5" fill="#5AC8FF">read = checkpoint(10) + newer JSON(11,12) — history 0–9 is never replayed</text>
+  <text x="326" y="182" text-anchor="middle" font-size="12.5" fill="#5AC8FF">read = checkpoint(10) + newer JSON(11,12) - history 0–9 is never replayed</text>
 </svg>
 <figcaption>A checkpoint stores the live state so far, so a read loads it plus only the newer commits.</figcaption>
 </figure>
@@ -403,16 +403,17 @@ display(dbutils.fs.ls(loc + "/_delta_log"))</pre></div>
 <ol class="reveal">
 <li>Job A and Job B both start, and both read version 4.</li>
 <li>Each one writes its new data files (not visible yet), then tries to create the next commit file: <code>...0005.json</code>.</li>
-<li>The storage rule is "create this file only if that name does not exist yet" — so only <strong>one</strong> job can succeed. Say Job A wins; the table is now version 5.</li>
+<li>The storage rule is "create this file only if that name does not exist yet" - so only <strong>one</strong> job can succeed. Say Job A wins; the table is now version 5.</li>
 <li>Job B's attempt to create <code>...0005.json</code> fails, because the file already exists. Now Job B knows it worked on old data, so it reads the new version 5 and tries again as <code>...0006.json</code>.</li>
 </ol>
-<p class="reveal">That single "create the file only if it doesn't exist" step is what picks the winner — no separate lock is needed.</p>
+<p class="reveal">That single "create the file only if it doesn't exist" step is what picks the winner - no separate lock is needed.</p>
 <p class="reveal"><strong>Who does the retry?</strong> For most operations Delta retries by itself. If the two jobs really changed the same data and it can't be combined, the losing job stops with a <code>ConcurrentAppendException</code>, and you re-run it.</p>
-<p class="reveal"><strong>Readers are never blocked</strong> — a reader just sees the latest finished version. And two jobs writing to <em>different</em> files both succeed at once; only two writing to the <em>same</em> files make one retry. This is why Delta works very well when there are many reads and few clashes.</p>
+<p class="reveal"><strong>Row-level concurrency (Databricks).</strong> Plain optimistic concurrency works per <em>file</em>: two jobs that update different rows of the same file still clash. On Databricks Runtime 14.3 LTS and newer, an unpartitioned table with deletion vectors gets <strong>row-level concurrency</strong>: Delta checks which <em>rows</em> each job changed, and if they differ, both commits succeed. It is one more reason to prefer deletion vectors and liquid clustering over partitions on tables with concurrent writers.</p>
+<p class="reveal"><strong>Readers are never blocked</strong> - a reader just sees the latest finished version. And two jobs writing to <em>different</em> files both succeed at once; only two writing to the <em>same</em> files make one retry. This is why Delta works very well when there are many reads and few clashes.</p>
 <figure class="reveal">
 <svg viewBox="0 0 760 232" font-family="var(--font)">
   <rect width="760" height="232" rx="12" fill="#20202C"/>
-  <text x="24" y="34" font-size="15" font-weight="700" fill="#5AC8FF">No lock — whoever creates the next commit file wins</text>
+  <text x="24" y="34" font-size="15" font-weight="700" fill="#5AC8FF">No lock - whoever creates the next commit file wins</text>
   <text x="24" y="54" font-size="11" fill="#E7E7EE">Storage rule: "create this file only if that name doesn't exist yet."</text>
 
   <text x="24" y="98" font-size="11.5" font-weight="700" fill="#8AA0FF">Job A</text>
@@ -433,7 +434,7 @@ display(dbutils.fs.ls(loc + "/_delta_log"))</pre></div>
 
   <text x="24" y="214" font-size="11.5" fill="#E7E7EE">Delta does the retry for you; only a real clash on the same data stops with ConcurrentAppendException.</text>
 </svg>
-<figcaption>Two writers race to create the next commit file; one wins, the other re-reads and retries — no table lock.</figcaption>
+<figcaption>Two writers race to create the next commit file; one wins, the other re-reads and retries - no table lock.</figcaption>
 </figure>
 
 <!-- 08 -->
@@ -446,11 +447,11 @@ SELECT * FROM invoices TIMESTAMP AS OF '2026-06-01 09:35:00';
 RESTORE TABLE invoices TO VERSION AS OF 0;   <span class="c">-- one-line undo; recorded as a new RESTORE version</span></pre></div>
 <div class="cb reveal"><span class="lang">PySpark</span><pre>df = spark.read.option("versionAsOf", 1).table("demo.delta_db.invoices")
 <span class="c"># or .option("timestampAsOf", "2026-06-01")</span></pre></div>
-<p class="reveal">Great for audits ("what did this report show last quarter?"), repeating old results, and fast recovery from a bad load. One warning: VACUUM (§19) can delete the files an old version needs, which limits how far back you can go.</p>
+<p class="reveal">Great for audits ("what did this report show last quarter?"), repeating old results, and fast recovery from a bad load. One warning: VACUUM (§20) can delete the files an old version needs, which limits how far back you can go.</p>
 <figure class="reveal">
 <svg viewBox="0 0 760 200" font-family="var(--font)">
   <rect width="760" height="200" rx="12" fill="#20202C"/>
-  <text x="24" y="34" font-size="15" font-weight="700" fill="#5AC8FF">Every change is a version — read or restore any of them</text>
+  <text x="24" y="34" font-size="15" font-weight="700" fill="#5AC8FF">Every change is a version - read or restore any of them</text>
   <line x1="90" y1="112" x2="660" y2="112" stroke="#242739" stroke-width="2"/>
   <circle cx="110" cy="112" r="9" fill="#223650" stroke="#5C78FF" stroke-width="2"/><text x="110" y="142" text-anchor="middle" font-size="11" fill="#E7E7EE">v0</text><text x="110" y="158" text-anchor="middle" font-size="9.5" fill="#E7E7EE">created</text>
   <circle cx="280" cy="112" r="9" fill="#223650" stroke="#28B9FF" stroke-width="2"/><text x="280" y="142" text-anchor="middle" font-size="11" fill="#5AC8FF">v1</text><text x="280" y="158" text-anchor="middle" font-size="9.5" fill="#E7E7EE">insert</text>
@@ -465,7 +466,7 @@ RESTORE TABLE invoices TO VERSION AS OF 0;   <span class="c">-- one-line undo; r
 </figure>
 
 <!-- 09 MERGE -->
-<h2 id="merge" class="reveal"><span class="hico"><svg class="ico"><use href="#i-blocks"/></svg></span><span class="n">10.</span> MERGE — the main command</h2>
+<h2 id="merge" class="reveal"><span class="hico"><svg class="ico"><use href="#i-blocks"/></svg></span><span class="n">10.</span> MERGE - the main command</h2>
 <p class="reveal"><code>MERGE</code> applies a batch of changes in one step: update matching rows, insert new ones, and (optionally) delete rows that are gone. It's the most-used command in production, so it gets its own section.</p>
 <div class="cb reveal"><span class="lang">SQL · the full shape</span><pre>MERGE INTO invoices AS t                              <span class="c">-- target (the table)</span>
 USING updates       AS s                              <span class="c">-- source (the new data)</span>
@@ -473,7 +474,7 @@ ON t.customer_id = s.customer_id                      <span class="c">-- how to 
 WHEN MATCHED AND s.quantity = 0 THEN DELETE           <span class="c">-- match + condition → delete</span>
 WHEN MATCHED                    THEN UPDATE SET *      <span class="c">-- match → update all columns</span>
 WHEN NOT MATCHED                THEN INSERT *          <span class="c">-- new key → insert</span>
-WHEN NOT MATCHED BY SOURCE      THEN DELETE;           <span class="c">-- in table but not in source → delete (full sync)</span></pre></div>
+WHEN NOT MATCHED BY SOURCE      THEN DELETE;           <span class="c">-- only in target → delete (full sync)</span></pre></div>
 <p class="reveal">First make a small <code>updates</code> source so you can run it:</p>
 <div class="cb reveal"><span class="lang">SQL</span><pre>CREATE OR REPLACE TEMP VIEW updates AS SELECT * FROM VALUES
   (1,'INV001',9,10.0,'clothing',DATE'2026-02-01'),   <span class="c">-- existing key → will UPDATE</span>
@@ -484,8 +485,8 @@ MERGE INTO invoices AS t USING updates AS s
 ON t.customer_id = s.customer_id
 WHEN MATCHED     THEN UPDATE SET *
 WHEN NOT MATCHED THEN INSERT *;</pre></div>
-<div class="callout note reveal"><strong>The big lesson:</strong> <code>MERGE</code> matches columns <strong>by name</strong>, while <code>INSERT … SELECT</code> matches <strong>by position</strong>. With INSERT, if the source columns are in a different order, you can silently write <code>quantity</code> into <code>customer_id</code> — wrong data, and no error. So for production loads where the source might change, prefer MERGE. (More on this in §10.) <strong>Performance tip:</strong> make the <code>ON</code> condition narrow (include the date/partition or a key range) so MERGE doesn't scan the whole table — and remember that with deletion vectors off, MERGE rewrites every file it touches. Also: if two source rows match the same target row, MERGE fails ("multiple source rows matched") — remove duplicates from the source first (keep the latest row per key).</div>
-<p class="reveal"><strong>SCD Type 2</strong> (Slowly Changing Dimension — a table that keeps the history of changes) is also built on MERGE: close the old row (set an end date / <code>is_current = false</code>) and insert a new current row. MERGE's conditions make that one statement.</p>
+<div class="callout note reveal"><strong>The big lesson:</strong> <code>MERGE</code> matches columns <strong>by name</strong>, while <code>INSERT … SELECT</code> matches <strong>by position</strong>. With INSERT, if the source columns are in a different order, you can silently write <code>quantity</code> into <code>customer_id</code> - wrong data, and no error. So for production loads where the source might change, prefer MERGE. (More on this in §11.) <strong>Performance tip:</strong> make the <code>ON</code> condition narrow (include the date/partition or a key range) so MERGE doesn't scan the whole table - and remember that with deletion vectors off, MERGE rewrites every file it touches. Also: if two source rows match the same target row, MERGE fails ("multiple source rows matched") - remove duplicates from the source first (keep the latest row per key).</div>
+<p class="reveal"><strong>SCD Type 2</strong> (Slowly Changing Dimension - a table that keeps the history of changes) is also built on MERGE: close the old row (set an end date / <code>is_current = false</code>) and insert a new current row. MERGE's conditions make that one statement.</p>
 <figure class="reveal">
 <svg viewBox="0 0 760 230" font-family="var(--font)">
   <rect width="760" height="230" rx="12" fill="#20202C"/>
@@ -499,7 +500,7 @@ WHEN NOT MATCHED THEN INSERT *;</pre></div>
   <rect x="300" y="56" width="436" height="32" rx="6" fill="#223650" stroke="#28B9FF"/><text x="318" y="77" font-size="11.5" fill="#5AC8FF">WHEN MATCHED → UPDATE the existing row</text>
   <rect x="300" y="108" width="436" height="32" rx="6" fill="#242739" stroke="#5AC8FF"/><text x="318" y="129" font-size="11.5" fill="#5AC8FF">WHEN NOT MATCHED → INSERT the new row</text>
   <rect x="300" y="160" width="436" height="32" rx="6" fill="#242739" stroke="#5C78FF"/><text x="318" y="181" font-size="11.5" fill="#E7E7EE">WHEN NOT MATCHED BY SOURCE → DELETE (optional)</text>
-  <text x="24" y="214" font-size="11" fill="#E7E7EE">Matching is by column name (not position) — the safe choice for loads that may change.</text>
+  <text x="24" y="214" font-size="11" fill="#E7E7EE">Matching is by column name (not position) - the safe choice for loads that may change.</text>
 </svg>
 <figcaption>One MERGE handles update + insert + delete by matching the source against the target on a key.</figcaption>
 </figure>
@@ -508,11 +509,11 @@ WHEN NOT MATCHED THEN INSERT *;</pre></div>
 <h2 id="enforce" class="reveal"><span class="hico"><svg class="ico"><use href="#i-blocks"/></svg></span><span class="n">11.</span> Schema enforcement</h2>
 <p class="reveal">Delta is "schema-on-write": it checks data against the table's columns <em>before</em> writing. It checks in steps:</p>
 <ol class="reveal">
-<li><strong>Safe type conversion first</strong> — a number written as text, <code>'99499'</code> → INT, works; <code>'ABC'</code> → INT fails.</li>
-<li><strong>Then NULL and CHECK rules</strong> — a NULL in a <code>NOT NULL</code> column, or a value that breaks a <code>CHECK</code>, is rejected.</li>
-<li><strong>Then the structure</strong> — the set of columns must match (an extra column in an INSERT fails).</li>
+<li><strong>Safe type conversion first</strong> - a number written as text, <code>'99499'</code> → INT, works; <code>'ABC'</code> → INT fails.</li>
+<li><strong>Then NULL and CHECK rules</strong> - a NULL in a <code>NOT NULL</code> column, or a value that breaks a <code>CHECK</code>, is rejected.</li>
+<li><strong>Then the structure</strong> - the set of columns must match (an extra column in an INSERT fails).</li>
 </ol>
-<p class="reveal">Any failure rejects the whole write and leaves the table unchanged (atomicity again). Remember the key rule from §09: <strong>INSERT matches by position, MERGE matches by name.</strong> Use MERGE when the source order or column set might change.</p>
+<p class="reveal">Any failure rejects the whole write and leaves the table unchanged (atomicity again). Remember the key rule from §10: <strong>INSERT matches by position, MERGE matches by name.</strong> Use MERGE when the source order or column set might change.</p>
 <figure class="reveal">
 <svg viewBox="0 0 760 224" font-family="var(--font)">
   <rect width="760" height="224" rx="12" fill="#20202C"/>
@@ -546,7 +547,7 @@ df2 = df.withColumn("note", lit("hello"))   <span class="c"># df (the invoices t
 
 (df2.write.mode("append").option("mergeSchema","true")
     .saveAsTable("demo.delta_db.invoices"))   <span class="c"># the new "note" column is added; old rows show NULL</span></pre></div>
-<div class="callout why reveal"><span class="t">Why Databricks?</span> Type widening is a <strong>preview</strong> in <strong>Delta 3.2</strong> (included in <strong>DBR 15.4 LTS</strong>; older 14.3 has Delta 3.1 and can't widen) and fully supported in Delta 4.0. On Databricks you just pick the runtime from a dropdown; on your own Spark you manage the Delta library (jar) versions yourself.</div>
+<div class="callout why reveal"><span class="t">Why Databricks?</span> Type widening works on <strong>Databricks Runtime 15.4 LTS and newer</strong>, and is fully supported in open-source <strong>Delta 4.0</strong> and newer. The allowed changes only ever widen: <code>BYTE</code>/<code>SHORT</code> to <code>INT</code> or <code>BIGINT</code>, <code>INT</code> to <code>BIGINT</code>, <code>FLOAT</code> to <code>DOUBLE</code>, a <code>DECIMAL</code> with more precision and scale, and <code>DATE</code> to <code>TIMESTAMP_NTZ</code>. <code>INT</code> to <code>DOUBLE</code> is not one of them. On Databricks you just pick the runtime; on your own Spark you manage the Delta library (jar) versions yourself.</div>
 <figure class="reveal">
 <svg viewBox="0 0 760 220" font-family="var(--font)">
   <rect width="760" height="220" rx="12" fill="#20202C"/>
@@ -566,7 +567,7 @@ df2 = df.withColumn("note", lit("hello"))   <span class="c"># df (the invoices t
     <rect x="320" y="122" width="320" height="24" fill="#223650" stroke="#6B6B78"/><text x="330" y="138" fill="#E7E7EE">2             20.0     <tspan fill="#E7E7EE">NULL</tspan></text>
     <rect x="320" y="146" width="320" height="24" fill="#242739" stroke="#5AC8FF"/><text x="330" y="162" fill="#5AC8FF">7             30.0     hello</text>
   </g>
-  <text x="24" y="196" font-size="11.5" fill="#E7E7EE">Old rows simply read back as NULL for the new column — no file is rewritten.</text>
+  <text x="24" y="196" font-size="11.5" fill="#E7E7EE">Old rows simply read back as NULL for the new column - no file is rewritten.</text>
 </svg>
 <figcaption>Schema evolution adds the column in the log; existing rows show NULL until they're updated.</figcaption>
 </figure>
@@ -580,7 +581,7 @@ df2 = df.withColumn("note", lit("hello"))   <span class="c"># df (the invoices t
 );
 ALTER TABLE invoices RENAME COLUMN invoice_no TO invoice_id;
 ALTER TABLE invoices DROP COLUMN payment_method;</pre></div>
-<p class="reveal">Column mapping lets Delta track columns by a hidden id instead of by name, so renames and drops are just metadata changes. (After a DROP, the old data stays in the files until you run <code>REORG TABLE invoices APPLY (PURGE)</code> and then <code>VACUUM</code>.) Turning column mapping on is a one-way change — you can't easily turn it off.</p>
+<p class="reveal">Column mapping lets Delta track columns by a hidden id instead of by name, so renames and drops are just metadata changes. (After a DROP, the old data stays in the files until you run <code>REORG TABLE invoices APPLY (PURGE)</code> and then <code>VACUUM</code>.) Turning it off again takes <code>ALTER TABLE invoices DROP FEATURE columnMapping</code> (Delta 3.3 and newer, and Databricks), which rewrites the data files with the real column names.</p>
 
 <!-- 13 -->
 <h2 id="constraints" class="reveal"><span class="hico"><svg class="ico"><use href="#i-blocks"/></svg></span><span class="n">14.</span> Constraints &amp; generated columns</h2>
@@ -593,7 +594,7 @@ CREATE TABLE events (
   event_date DATE GENERATED ALWAYS AS (CAST(event_ts AS DATE))
 );
 
-<span class="c">-- Identity column: an automatic ID (a "surrogate key" — a system-created id, not a real value from the data)</span>
+<span class="c">-- Identity column: an automatic ID, a "surrogate key" (system-made, not from the data)</span>
 CREATE TABLE dim_customer (
   id   BIGINT GENERATED ALWAYS AS IDENTITY,
   name STRING
@@ -604,10 +605,10 @@ SELECT * FROM events;   <span class="c">-- event_date is filled in automatically
 
 <!-- 14 idempotent -->
 <h2 id="idem" class="reveal"><span class="hico"><svg class="ico"><use href="#i-blocks"/></svg></span><span class="n">15.</span> Idempotent writes</h2>
-<p class="reveal"><strong>Idempotent</strong> means re-running the same load does not create duplicates — important when a job retries after a failure. Two common ways:</p>
+<p class="reveal"><strong>Idempotent</strong> means re-running the same load does not create duplicates - important when a job retries after a failure. Two common ways:</p>
 <ul class="reveal">
-<li><strong>MERGE on a key</strong> — because MERGE updates the matching row instead of inserting a new one, re-running a backfill is naturally safe.</li>
-<li><strong>Transaction tags for appends</strong> — give a write an app id + a version, and Delta skips it if that version was already written:</li>
+<li><strong>MERGE on a key</strong> - because MERGE updates the matching row instead of inserting a new one, re-running a backfill is naturally safe.</li>
+<li><strong>Transaction tags for appends</strong> - give a write an app id + a version, and Delta skips it if that version was already written:</li>
 </ul>
 <div class="cb reveal"><span class="lang">PySpark</span><pre>(df.write.format("delta").mode("append")
    .option("txnAppId", "daily_invoices_load")
@@ -620,10 +621,10 @@ SELECT * FROM events;   <span class="c">-- event_date is filled in automatically
 <div class="cb reveal"><span class="lang">PySpark</span><pre>df.write.partitionBy("invoice_date").saveAsTable("demo.delta_db.invoices_by_date")</pre></div>
 <p class="reveal">Simple tips:</p>
 <ul class="reveal">
-<li><strong>Do</strong> partition large tables by a <em>low-variety</em> column you filter on often — usually a date. Aim for partitions around 1 GB.</li>
-<li><strong>Don't</strong> partition by a <em>high-variety</em> column (like <code>customer_id</code> with millions of values) — you get millions of tiny folders and files (§16).</li>
-<li><strong>Don't</strong> over-partition small tables — the folders cost more than they save.</li>
-<li><strong>Modern advice:</strong> for many tables, skip folder-based ("Hive") partitioning and use <strong>liquid clustering</strong> (§18) instead — it picks the layout for you and you can change it later.</li>
+<li><strong>Do</strong> partition large tables by a <em>low-variety</em> column you filter on often - usually a date. Aim for partitions around 1 GB.</li>
+<li><strong>Don't</strong> partition by a <em>high-variety</em> column (like <code>customer_id</code> with millions of values) - you get millions of tiny folders and files (§17).</li>
+<li><strong>Don't</strong> over-partition small tables - the folders cost more than they save.</li>
+<li><strong>Modern advice:</strong> for many tables, skip folder-based ("Hive") partitioning and use <strong>liquid clustering</strong> (§19) instead - it picks the layout for you and you can change it later.</li>
 </ul>
 <figure class="reveal">
 <svg viewBox="0 0 760 300" font-family="var(--font)">
@@ -653,14 +654,14 @@ SELECT * FROM events;   <span class="c">-- event_date is filled in automatically
   <rect x="540" y="150" width="76" height="32" rx="5" fill="#223650" stroke="#28B9FF"/><rect x="632" y="150" width="76" height="32" rx="5" fill="#223650" stroke="#28B9FF"/>
   <text x="624" y="214" text-anchor="middle" font-size="12" font-weight="700" fill="#5AC8FF">read this one only</text>
 
-  <text x="24" y="270" font-size="12.5" fill="#E7E7EE">A date filter opens just one folder. The other days are never touched — that is the whole win.</text>
+  <text x="24" y="270" font-size="12.5" fill="#E7E7EE">A date filter opens just one folder. The other days are never touched - that is the whole win.</text>
 </svg>
 <figcaption>Partitioning by date: a query for one day reads only that day's folder and skips the rest.</figcaption>
 </figure>
 
 <!-- 16 -->
 <h2 id="optimize" class="reveal"><span class="hico"><svg class="ico"><use href="#i-zap"/></svg></span><span class="n">17.</span> Small files &amp; OPTIMIZE</h2>
-<p class="reveal">Thousands of tiny files = thousands of open/close steps = wasted compute. (Imagine a 300-page book saved as 300 one-page PDFs — you'd spend all your time opening files.) <code>OPTIMIZE</code> packs small files into a few large ones — it fits small pieces together like packing boxes (this is called "bin-packing") — toward a target file size.</p>
+<p class="reveal">Thousands of tiny files = thousands of open/close steps = wasted compute. (Imagine a 300-page book saved as 300 one-page PDFs - you'd spend all your time opening files.) <code>OPTIMIZE</code> packs small files into a few large ones - it fits small pieces together like packing boxes (this is called "bin-packing") - toward a target file size.</p>
 <div class="cb reveal"><span class="lang">SQL</span><pre>OPTIMIZE invoices;                          <span class="c">-- whole table</span>
 OPTIMIZE invoices WHERE invoice_date = '2026-01-03';   <span class="c">-- just one partition (cheap, common)</span></pre></div>
 <p class="reveal">Three ways to reduce small files, often used together:</p>
@@ -671,14 +672,14 @@ OPTIMIZE invoices WHERE invoice_date = '2026-01-03';   <span class="c">-- just o
 <tr><td>Auto Compaction</td><td>Auto-packs after a write passes a minimum number of small files</td><td>Streaming / 5-minute loads between OPTIMIZE runs</td></tr>
 </table>
 <div class="cb reveal"><span class="lang">PySpark</span><pre>(df.write.mode("overwrite").partitionBy("category")
-   .option("optimizeWrite","true")            <span class="c"># e.g. hundreds of tiny files → a few right-sized ones</span>
+   .option("optimizeWrite","true")            <span class="c"># many tiny files → a few right-sized ones</span>
    .saveAsTable("demo.delta_db.orders"))
 
 <span class="c"># or set it on the table, for streaming tables:</span>
 <span class="c"># TBLPROPERTIES ('delta.autoOptimize.optimizeWrite'='true','delta.autoOptimize.autoCompact'='true')</span></pre></div>
-<div class="note reveal" style="font-size:13.5px"><strong>About the target size:</strong> Databricks <strong>auto-tunes</strong> the target file size by how big the table is — about <strong>256 MB</strong> for most tables, rising toward ~1 GB only for very large (10&nbsp;TB+) tables. You rarely set it by hand.</div>
-<div class="note reveal" style="font-size:13.5px"><strong>How often should you run it?</strong> A common pattern is <code>OPTIMIZE</code> daily and <code>VACUUM</code> weekly. On Databricks, <strong>Predictive Optimization</strong> can run <code>OPTIMIZE</code> and <code>VACUUM</code> for you automatically, so you don't have to schedule them.</div>
-<div class="callout why reveal"><span class="t">Why Databricks?</span> <code>optimizeWrite</code> and <code>autoCompact</code> are <strong>Databricks features</strong> (and Photon makes OPTIMIZE fast). Open-source Delta has <code>OPTIMIZE</code> but not these automatic behaviours, so you'd build the equivalent yourself.</div>
+<div class="note reveal" style="font-size:13.5px"><strong>About the target size:</strong> Databricks <strong>auto-tunes</strong> the target file size by how big the table is - about <strong>256 MB</strong> for most tables, rising toward ~1 GB only for very large (10&nbsp;TB+) tables. You rarely set it by hand.</div>
+<div class="note reveal" style="font-size:13.5px"><strong>How often should you run it?</strong> A common pattern is <code>OPTIMIZE</code> daily and <code>VACUUM</code> weekly. On Databricks, <strong>predictive optimization</strong> is on by default for Unity Catalog <em>managed</em> tables: it runs <code>OPTIMIZE</code>, <code>VACUUM</code> and <code>ANALYZE</code> for you when it judges them worth the cost, so you don't schedule them. It never runs Z-order (§18) and does not cover external tables.</div>
+<div class="callout why reveal"><span class="t">Why Databricks?</span> Optimized writes and auto compaction exist in open-source Delta too (3.1 and newer, both off by default; set the table properties above or <code>spark.databricks.delta.optimizeWrite.enabled</code> / <code>spark.databricks.delta.autoCompact.enabled</code>). Databricks turns them on where they matter: optimized writes are on by default for <code>MERGE</code> and for <code>UPDATE</code>/<code>DELETE</code> with subqueries, and Unity Catalog managed tables get auto compaction and file-size tuning automatically. Photon makes <code>OPTIMIZE</code> itself fast.</div>
 <figure class="reveal">
 <svg viewBox="0 0 760 200" font-family="var(--font)">
   <rect width="760" height="200" rx="12" fill="#20202C"/>
@@ -706,8 +707,8 @@ OPTIMIZE invoices WHERE invoice_date = '2026-01-03';   <span class="c">-- just o
 <p class="reveal">Data skipping uses each file's smallest/largest values to avoid reading files that can't match your filter. It only helps if file ranges <em>don't overlap</em>. <strong>Z-Order</strong> sorts and re-packs the data so similar values are stored together, which reduces overlap:</p>
 <div class="cb reveal"><span class="lang">SQL</span><pre>OPTIMIZE invoices ZORDER BY (customer_id);
 OPTIMIZE invoices WHERE invoice_date = '2026-01-03' ZORDER BY (customer_id);</pre></div>
-<p class="reveal">In a test, a <code>customer_id = 201</code> query went from reading all ~255 files (~785 ms) to reading <strong>one</strong> file (~144 ms — about 5× faster) after <code>ZORDER BY (customer_id)</code>. OPTIMIZE and Z-Order work together: OPTIMIZE packs small files, Z-Order groups similar data. By default Delta keeps min/max stats only for the <strong>first 32 columns</strong>, so put the columns you filter on early in the table and avoid very long text columns at the front. To confirm skipping actually happened, compare the number of files read (in the Spark UI or query metrics) before and after.</p>
-<p class="reveal">For <strong>two or more columns</strong>, there's no single sort order. Z-Order combines the values of both columns, so rows that are similar in both columns are stored near each other. A filter on either column can then still skip files. (You don't need the math — the goal is simply "less overlap, so more files can be skipped.") Z-Order is an expensive sort, so run it now and then (often nightly, limited to the latest partition).</p>
+<p class="reveal">In a test, a <code>customer_id = 201</code> query went from reading all ~255 files (~785 ms) to reading <strong>one</strong> file (~144 ms - about 5× faster) after <code>ZORDER BY (customer_id)</code>. OPTIMIZE and Z-Order work together: OPTIMIZE packs small files, Z-Order groups similar data. By default Delta keeps min/max stats only for the <strong>first 32 columns</strong>, so put the columns you filter on early in the table and avoid very long text columns at the front. To confirm skipping actually happened, compare the number of files read (in the Spark UI or query metrics) before and after.</p>
+<p class="reveal">For <strong>two or more columns</strong>, there's no single sort order. Z-Order combines the values of both columns, so rows that are similar in both columns are stored near each other. A filter on either column can then still skip files. (You don't need the math - the goal is simply "less overlap, so more files can be skipped.") Z-Order is an expensive sort, so run it now and then (often nightly, limited to the latest partition). For a new table, prefer liquid clustering (§19): Databricks recommends it over Z-order, and predictive optimization never runs Z-order for you.</p>
 <figure class="reveal">
 <svg viewBox="0 0 760 432" font-family="var(--font)">
   <rect width="760" height="432" rx="12" fill="#20202C"/>
@@ -716,7 +717,7 @@ OPTIMIZE invoices WHERE invoice_date = '2026-01-03' ZORDER BY (customer_id);</pr
   <text x="24" y="54" font-size="11.5" fill="#E7E7EE">Each bar is one file. Its width = the span of customer_id values stored inside it.</text>
 
   <!-- ===== BEFORE ===== -->
-  <text x="24" y="84" font-size="13" fill="#E7E7EE">Before Z-Order — file ranges overlap</text>
+  <text x="24" y="84" font-size="13" fill="#E7E7EE">Before Z-Order - file ranges overlap</text>
   <text x="420" y="84" text-anchor="middle" font-size="10.5" font-weight="700" fill="#E7E7EE">201</text>
   <line x1="420" y1="90" x2="420" y2="180" stroke="#5C78FF" stroke-width="2" stroke-dasharray="4 4"/>
   <!-- four files, all crossing 201 -> all read (cyan) -->
@@ -736,7 +737,7 @@ OPTIMIZE invoices WHERE invoice_date = '2026-01-03' ZORDER BY (customer_id);</pr
   <line x1="24" y1="240" x2="736" y2="240" stroke="#3C4356"/>
 
   <!-- ===== AFTER ===== -->
-  <text x="24" y="266" font-size="13" fill="#E7E7EE">After Z-Order — ranges sorted, no overlap</text>
+  <text x="24" y="266" font-size="13" fill="#E7E7EE">After Z-Order - ranges sorted, no overlap</text>
   <text x="420" y="266" text-anchor="middle" font-size="10.5" font-weight="700" fill="#E7E7EE">201</text>
   <line x1="420" y1="272" x2="420" y2="362" stroke="#5C78FF" stroke-width="2" stroke-dasharray="4 4"/>
   <!-- file 2 holds 201 -> read; others skipped (grey) -->
@@ -752,17 +753,22 @@ OPTIMIZE invoices WHERE invoice_date = '2026-01-03' ZORDER BY (customer_id);</pr
   <text x="24" y="382" font-size="9.5" fill="#E7E7EE">customer_id</text>
   <text x="24" y="404" font-size="12.5" fill="#5AC8FF">Only file 2's range holds 201 → 1 file read, 3 skipped (grey, fast).</text>
 </svg>
-<figcaption>Z-Order sorts similar values together so file ranges stop overlapping — then a filter on <code>customer_id</code> can skip almost every file.</figcaption>
+<figcaption>Z-Order sorts similar values together so file ranges stop overlapping - then a filter on <code>customer_id</code> can skip almost every file.</figcaption>
 </figure>
 
 <!-- 18 -->
 <h2 id="liquid" class="reveal"><span class="hico"><svg class="ico"><use href="#i-blocks"/></svg></span><span class="n">19.</span> Liquid clustering</h2>
-<p class="reveal">Folder-based partitioning ("Hive" partitioning, from an older big-data system) and Z-Order both make you decide the layout column in advance; if your filter pattern changes later, you must rewrite the data. <strong>Liquid clustering</strong> lets you change the clustering keys at any time and keeps the data balanced — similar file sizes, a good file count, and no single folder that's far too big.</p>
+<p class="reveal">Folder-based partitioning ("Hive" partitioning, from an older big-data system) and Z-Order both make you decide the layout column in advance; if your filter pattern changes later, you must rewrite the data. <strong>Liquid clustering</strong> lets you change the clustering keys at any time and keeps the data balanced - similar file sizes, a good file count, and no single folder that's far too big.</p>
 <div class="cb reveal"><span class="lang">PySpark / SQL</span><pre>df.write.clusterBy("invoice_date","customer_id").saveAsTable("demo.delta_db.sales_lc")
 <span class="c">-- SQL: CREATE TABLE sales_lc CLUSTER BY (invoice_date, customer_id) AS SELECT ...</span>
 <span class="c">-- change the keys later: ALTER TABLE sales_lc CLUSTER BY (category);</span></pre></div>
-<p class="reveal">It <strong>merges</strong> small files and <strong>splits</strong> oversized ones so every Spark task gets an even amount of work — this fixes <em>skew</em> (uneven data, where one giant folder slows down the whole job). Pick your most-filtered 1–4 column(s). Don't combine it with Z-Order or Hive partitioning — it decides the layout itself.</p>
-<div class="callout why reveal"><span class="t">Why Databricks?</span> Liquid clustering is a newer Delta feature. On Databricks you get the table syntax and the background re-packing is run for you; on open-source Delta support is more limited and you'd schedule the optimization yourself.</div>
+<p class="reveal">It <strong>merges</strong> small files and <strong>splits</strong> oversized ones so files stay a healthy size and a scan's tasks get even amounts of work: no giant folder for one busy date, no thousands of tiny ones. That is <em>file-layout</em> skew. It does not fix a skewed join or aggregation key, which is shuffle skew and needs AQE or salting. Pick the 1-4 columns you filter on most, and leave out low-value ones: each extra key makes skipping on the others weaker. Don't combine it with Z-Order or Hive partitioning: it decides the layout itself.</p>
+<p class="reveal"><strong>Let Databricks pick the keys.</strong> On Unity Catalog managed tables with predictive optimization, <code>CLUSTER BY AUTO</code> turns on <strong>automatic liquid clustering</strong>. Predictive optimization reads the filters and join keys of the queries that actually hit the table, picks the clustering keys, changes them when the workload changes and the gain is worth the rewrite, then clusters the data in the background. It is the current answer to "how do you choose clustering columns?": choose them yourself when you know the filters, and use <code>AUTO</code> when you do not.</p>
+<div class="cb reveal"><span class="lang">SQL</span><pre>CREATE TABLE sales_auto CLUSTER BY AUTO AS SELECT * FROM invoices;   <span class="c">-- keys chosen for you</span>
+ALTER TABLE sales_lc CLUSTER BY AUTO;      <span class="c">-- existing table: current keys are the start</span>
+ALTER TABLE sales_lc CLUSTER BY NONE;      <span class="c">-- turn clustering off</span>
+DESCRIBE DETAIL sales_auto;                <span class="c">-- clusteringColumns shows what was chosen</span></pre></div>
+<div class="callout why reveal"><span class="t">Why Databricks?</span> Open-source Delta has had liquid clustering since 3.1 (out of preview in 3.2): <code>CLUSTER BY</code> on create, and <code>OPTIMIZE</code> does the clustering, which you schedule yourself. On Databricks, predictive optimization runs that clustering in the background, and <code>CLUSTER BY AUTO</code> (Unity Catalog managed tables only) also picks the keys.</div>
 <figure class="reveal">
 <svg viewBox="0 0 760 286" font-family="var(--font)">
   <rect width="760" height="286" rx="12" fill="#20202C"/>
@@ -770,7 +776,7 @@ OPTIMIZE invoices WHERE invoice_date = '2026-01-03' ZORDER BY (customer_id);</pr
 
   <!-- BEFORE: skewed -->
   <rect x="24" y="58" width="300" height="172" rx="10" fill="#242739" stroke="#6B6B78"/>
-  <text x="174" y="82" text-anchor="middle" font-size="12.5" font-weight="700" fill="#E7E7EE">before — uneven (skew)</text>
+  <text x="174" y="82" text-anchor="middle" font-size="12.5" font-weight="700" fill="#E7E7EE">before - uneven (skew)</text>
   <line x1="44" y1="208" x2="304" y2="208" stroke="#6B6B78"/>
   <rect x="52"  y="182" width="34" height="26"  fill="#6B6B78"/>
   <rect x="104" y="190" width="34" height="18"  fill="#6B6B78"/>
@@ -787,7 +793,7 @@ OPTIMIZE invoices WHERE invoice_date = '2026-01-03' ZORDER BY (customer_id);</pr
 
   <!-- AFTER: balanced -->
   <rect x="436" y="58" width="300" height="172" rx="10" fill="#223650" stroke="#28B9FF" stroke-width="2"/>
-  <text x="586" y="82" text-anchor="middle" font-size="12.5" font-weight="700" fill="#5AC8FF">after — balanced</text>
+  <text x="586" y="82" text-anchor="middle" font-size="12.5" font-weight="700" fill="#5AC8FF">after - balanced</text>
   <line x1="456" y1="208" x2="716" y2="208" stroke="#5C78FF"/>
   <rect x="470" y="138" width="40" height="70" fill="#223650" stroke="#28B9FF"/>
   <rect x="524" y="138" width="40" height="70" fill="#223650" stroke="#28B9FF"/>
@@ -795,22 +801,26 @@ OPTIMIZE invoices WHERE invoice_date = '2026-01-03' ZORDER BY (customer_id);</pr
   <rect x="632" y="138" width="40" height="70" fill="#223650" stroke="#28B9FF"/>
   <text x="586" y="224" text-anchor="middle" font-size="10.5" fill="#5AC8FF">even sizes = every task equal work</text>
 
-  <text x="24" y="262" font-size="12.5" fill="#E7E7EE">You can change the keys any time — Delta re-balances in the background, no full rewrite.</text>
+  <text x="24" y="262" font-size="12.5" fill="#E7E7EE">You can change the keys any time - Delta re-balances in the background, no full rewrite.</text>
 </svg>
-<figcaption>Liquid clustering merges small files and splits oversized ones, so data stays balanced — and the keys can change later.</figcaption>
+<figcaption>Liquid clustering merges small files and splits oversized ones, so data stays balanced - and the keys can change later.</figcaption>
 </figure>
 
 <!-- 19 -->
 <h2 id="vacuum" class="reveal"><span class="hico"><svg class="ico"><use href="#i-blocks"/></svg></span><span class="n">20.</span> VACUUM &amp; retention</h2>
 <p class="reveal">DELETE/UPDATE/OPTIMIZE only <strong>tombstone</strong> (mark as removed) old files; <code>VACUUM</code> actually deletes them from storage.</p>
-<div class="cb reveal"><span class="lang">SQL</span><pre>VACUUM invoices;                       <span class="c">-- removes tombstoned files older than the retention window (default 7 days)</span>
-<span class="c">-- lab only — never in production:</span>
+<div class="cb reveal"><span class="lang">SQL</span><pre>VACUUM invoices;   <span class="c">-- deletes removed files older than the retention window (default 7 days)</span>
+<span class="c">-- lab only - never in production:</span>
 SET spark.databricks.delta.retentionDurationCheck.enabled = false;
-VACUUM invoices RETAIN 0 HOURS;</pre></div>
+VACUUM invoices RETAIN 0 HOURS;
+
+<span class="c">-- Databricks, Runtime 16.4 LTS and newer (Public Preview): list files from the log, not storage</span>
+VACUUM invoices LITE;</pre></div>
+<p class="reveal">Two retention windows are easy to mix up. <strong>Data files</strong> stay 7 days after they are removed (<code>delta.deletedFileRetentionDuration</code>), and that is what <code>VACUUM</code> enforces. <strong>Log files</strong> stay 30 days (<code>delta.logRetentionDuration</code>) and are cleaned up automatically after checkpoints, not by <code>VACUUM</code>. Time travel needs both, so once <code>VACUUM</code> runs regularly, the shorter one, 7 days by default, is how far back you can really go. A normal <code>VACUUM</code> lists every file in the table's storage folder, which is slow on huge tables; <code>VACUUM LITE</code> finds the expired files from the log instead. It needs a full <code>VACUUM</code> to have run within the log retention window, and it cannot clean up files the log never knew about, such as leftovers of failed writes.</p>
 <p class="reveal">Two things people get wrong:</p>
 <ul class="reveal">
-<li><strong>VACUUM saves storage but does NOT make queries faster</strong> — Delta decides which files to read from the log, with or without tombstones.</li>
-<li><strong>VACUUM limits time travel</strong> — once a version's files are deleted, you can't go back to it. Set the retention window to at least the longest time any process (audit, reconciliation, re-processing) might need old data. Also run VACUUM <em>after</em> OPTIMIZE.</li>
+<li><strong>VACUUM saves storage but does NOT make queries faster</strong> - Delta decides which files to read from the log, with or without tombstones.</li>
+<li><strong>VACUUM limits time travel</strong> - once a version's files are deleted, you can't go back to it. Set the retention window to at least the longest time any process (audit, reconciliation, re-processing) might need old data. Also run VACUUM <em>after</em> OPTIMIZE.</li>
 </ul>
 <figure class="reveal">
 <svg viewBox="0 0 760 210" font-family="var(--font)">
@@ -832,17 +842,18 @@ VACUUM invoices RETAIN 0 HOURS;</pre></div>
   <text x="624" y="116" font-size="11" fill="#E7E7EE">only the</text><text x="624" y="130" font-size="11" fill="#E7E7EE">live files</text>
   <text x="24" y="192" font-size="11.5" fill="#E7E7EE">Time travel to versions that needed the deleted files is no longer possible.</text>
 </svg>
-<figcaption>Tombstoned files stay on disk until VACUUM removes them after the retention window — which also caps how far back time travel can go.</figcaption>
+<figcaption>Tombstoned files stay on disk until VACUUM removes them after the retention window - which also caps how far back time travel can go.</figcaption>
 </figure>
 
 <!-- 20 -->
 <h2 id="convert" class="reveal"><span class="hico"><svg class="ico"><use href="#i-blocks"/></svg></span><span class="n">21.</span> Converting to Delta</h2>
-<div class="cb reveal"><span class="lang">PySpark</span><pre><span class="c"># A) rewrite as Delta — gives fresh files + good sizes + stats (more work, moves data)</span>
+<div class="cb reveal"><span class="lang">PySpark</span><pre><span class="c"># A) rewrite as Delta - gives fresh files + good sizes + stats (more work, moves data)</span>
 spark.read.parquet("/path/raw").write.format("delta").mode("overwrite").save("/path/delta")
 
-<span class="c"># B) in-place — keeps the existing Parquet files, just adds a _delta_log (instant, no data moved)</span>
+<span class="c"># B) in-place - keeps the existing Parquet files, just adds a _delta_log (instant, no data moved)</span>
 from delta.tables import DeltaTable
 DeltaTable.convertToDelta(spark, "parquet.`/path/raw`")
+<span class="c"># same in SQL: CONVERT TO DELTA parquet.`/path/raw`</span>
 <span class="c"># if the Parquet is partitioned, pass the partition schema:</span>
 <span class="c"># DeltaTable.convertToDelta(spark, "parquet.`/path/raw`", "invoice_date DATE")</span>
 
@@ -856,8 +867,10 @@ spark.read.option("header", True).csv("/path/file").write.format("delta").save("
 <tr><th>&nbsp;</th><th>Managed</th><th>External</th></tr>
 <tr><td>Data location</td><td>Chosen by Unity Catalog</td><td>You choose (S3 / ADLS / GCS)</td></tr>
 <tr><td>DROP TABLE</td><td>data is <strong>deleted</strong> (after retention)</td><td>data is <strong>kept</strong></td></tr>
-<tr><td>Format</td><td>Delta only</td><td>Delta / Parquet / CSV / JSON</td></tr>
+<tr><td>Format</td><td>Delta (or Iceberg)</td><td>Delta / Parquet / CSV / JSON</td></tr>
+<tr><td>Automatic maintenance</td><td>predictive optimization, <code>CLUSTER BY AUTO</code>, file-size tuning</td><td>none: you schedule <code>OPTIMIZE</code> and <code>VACUUM</code></td></tr>
 </table>
+<p class="reveal">Databricks recommends <strong>managed</strong> tables by default, because only they get the automatic maintenance in the last row. Use external tables when other systems must reach the files at a path you control.</p>
 <div class="warn reveal" style="font-size:13.5px"><strong>Be careful:</strong> <code>DROP TABLE</code> on a <em>managed</em> table also deletes the data. Use an <em>external</em> table (with <code>LOCATION</code>) when you must keep the files even if the table is dropped.</div>
 <div class="cb reveal"><span class="lang">SQL</span><pre>CREATE OR REPLACE TABLE invoices_ext
 USING delta LOCATION 'abfss://lab-data@.../invoices_ext'   <span class="c">-- replace with your own storage path</span>
@@ -866,32 +879,34 @@ AS SELECT * FROM invoices;</pre></div>
 <!-- 22 -->
 <h2 id="clone" class="reveal"><span class="hico"><svg class="ico"><use href="#i-blocks"/></svg></span><span class="n">23.</span> Cloning</h2>
 <p class="reveal"><strong>Cloning</strong> copies a table into its own new table. There are two kinds, and the difference is simple: a <strong>shallow clone</strong> copies only the log (the list of files), so it <em>shares</em> the source's data files; a <strong>deep clone</strong> also copies the data files, so it stands completely on its own.</p>
-<div class="cb reveal"><span class="lang">SQL</span><pre>CREATE TABLE sales_shallow SHALLOW CLONE invoices;   <span class="c">-- copies only the log; shares the source's data files (instant, cheap)</span>
-CREATE TABLE sales_deep    DEEP CLONE   invoices;   <span class="c">-- copies the log AND the data (independent, self-contained)</span>
-CREATE TABLE sales_v0      SHALLOW CLONE invoices VERSION AS OF 0;   <span class="c">-- clone the table as it looked at version 0</span></pre></div>
+<div class="cb reveal"><span class="lang">SQL</span><pre>CREATE TABLE sales_shallow SHALLOW CLONE invoices;   <span class="c">-- log only, shares the source's files</span>
+CREATE TABLE sales_deep    DEEP CLONE   invoices;   <span class="c">-- log AND data (independent, self-contained)</span>
+CREATE TABLE sales_v0      SHALLOW CLONE invoices VERSION AS OF 0;   <span class="c">-- the table as of version 0</span></pre></div>
 <table class="reveal">
 <tr><th>&nbsp;</th><th>Shallow clone</th><th>Deep clone</th></tr>
 <tr><td>What it copies</td><td>Only the log (file list)</td><td>The log <strong>and</strong> all data files</td></tr>
 <tr><td>Speed &amp; cost</td><td>Instant, almost free</td><td>Slower, uses real storage</td></tr>
-<tr><td>Shares source's files?</td><td>Yes — points at them</td><td>No — keeps its own copy</td></tr>
-<tr><td>Independent of source?</td><td>No — breaks if the source's files are removed</td><td>Yes — fully self-contained</td></tr>
-<tr><td>Re-cloning the same target</td><td>—</td><td>Copies only what changed (incremental)</td></tr>
+<tr><td>Shares source's files?</td><td>Yes - points at them</td><td>No - keeps its own copy</td></tr>
+<tr><td>Independent of source?</td><td>No - breaks if the source's files are removed</td><td>Yes - fully self-contained</td></tr>
+<tr><td>Re-cloning the same target</td><td>-</td><td>Copies only what changed (incremental)</td></tr>
 <tr><td>Best for</td><td>Quick, one-time analysis or experiments</td><td>Disaster-recovery copies; filling <code>dev</code>/<code>uat</code> from <code>prod</code></td></tr>
 </table>
-<p class="reveal">Both clones start at their own <strong>version 0</strong>. A deep clone also keeps the source's partitioning, constraints and table properties — a plain CTAS (<code>CREATE TABLE AS SELECT</code>) does not.</p>
-<div class="warn reveal" style="font-size:13.5px"><strong>Shallow-clone warning:</strong> a shallow clone still points at the source's files. So <code>VACUUM</code> on the source will <em>not</em> delete a file the clone still uses — and if you force it, the clone breaks. Use a deep clone when the copy must be fully independent.</div>
+<p class="reveal">Both clones start at their own <strong>version 0</strong>. A deep clone also keeps the source's partitioning, constraints and table properties - a plain CTAS (<code>CREATE TABLE AS SELECT</code>) does not.</p>
+<div class="warn reveal" style="font-size:13.5px"><strong>Shallow-clone warning:</strong> a shallow clone still points at the source's files. So <code>VACUUM</code> on the source will <em>not</em> delete a file the clone still uses - and if you force it, the clone breaks. Use a deep clone when the copy must be fully independent.</div>
 
 <!-- 23 -->
 <h2 id="stream" class="reveal"><span class="hico"><svg class="ico"><use href="#i-network"/></svg></span><span class="n">24.</span> Streaming with Delta</h2>
-<p class="reveal">A Delta table is both a batch table and a streaming source/sink (a source is read-from, a sink is written-to) — the same table, no separate system.</p>
-<div class="note reveal" style="font-size:13.5px">The streaming examples use a <code>bronze</code> source and a <code>silver</code> target — create them like the <code>invoices</code> table in §00, and create a checkpoint Volume once: <code>CREATE VOLUME demo.delta_db.chk;</code>. (A Volume is a Unity Catalog place to store files.)</div>
+<p class="reveal">A Delta table is both a batch table and a streaming source/sink (a source is read-from, a sink is written-to) - the same table, no separate system.</p>
+<div class="note reveal" style="font-size:13.5px">The streaming examples use a <code>bronze</code> source and a <code>silver</code> target - create them like the <code>invoices</code> table in §01, and create a checkpoint Volume once: <code>CREATE VOLUME demo.delta_db.chk;</code>. (A Volume is a Unity Catalog place to store files.)</div>
 <div class="cb reveal"><span class="lang">PySpark</span><pre>from delta.tables import DeltaTable
 
 stream = spark.readStream.table("demo.delta_db.bronze")     <span class="c"># read a Delta table as a stream</span>
 
 (stream.writeStream
-   .option("checkpointLocation", "/Volumes/demo/delta_db/chk/silver")  <span class="c"># tracks progress for exactly-once (no duplicates, no misses)</span>
-   .trigger(availableNow=True)      <span class="c"># process all new data once, then stop (or processingTime="5 minutes" to keep running)</span>
+   <span class="c"># the checkpoint tracks progress: exactly-once, no duplicates, no misses</span>
+   .option("checkpointLocation", "/Volumes/demo/delta_db/chk/silver")
+   .trigger(availableNow=True)      <span class="c"># all new data once, then stop</span>
+   <span class="c"># or .trigger(processingTime="5 minutes") to keep running</span>
    .toTable("demo.delta_db.silver"))</pre></div>
 <div class="cb reveal"><span class="lang">PySpark · upsert each micro-batch with MERGE</span><pre>def upsert(batch_df, _):
     (DeltaTable.forName(spark, "demo.delta_db.silver").alias("t")
@@ -901,8 +916,8 @@ stream = spark.readStream.table("demo.delta_db.bronze")     <span class="c"># re
 (stream.writeStream.foreachBatch(upsert)
    .option("checkpointLocation", "/Volumes/demo/delta_db/chk/up").start())</pre></div>
 <p class="reveal">The checkpoint location stores how far the stream has read. On Unity Catalog, use a <strong>Volume</strong> path (<code>/Volumes/...</code>) for it.</p>
-<div class="callout why reveal"><span class="t">Why Databricks?</span> Databricks adds <strong>Auto Loader</strong> (<code>spark.readStream.format("cloudFiles")</code>) for cheap incremental file ingestion, and <strong>Delta Live Tables</strong> for pipelines you define by describing the result. Both build on this same Delta streaming base.</div>
-<div class="note reveal" style="font-size:13.5px"><strong>Two streaming gotchas:</strong> (1) updates or deletes on a streaming <em>source</em> table will stop the stream — add <code>.option("skipChangeCommits","true")</code> to ignore them. (2) Use <code>maxFilesPerTrigger</code> or <code>maxBytesPerTrigger</code> to limit how much each micro-batch reads.</div>
+<div class="callout why reveal"><span class="t">Why Databricks?</span> Databricks adds <strong>Auto Loader</strong> (<code>spark.readStream.format("cloudFiles")</code>) for cheap incremental file ingestion, and <strong>Lakeflow Spark Declarative Pipelines</strong> (formerly Delta Live Tables) for pipelines you define by describing the result. Both build on this same Delta streaming base.</div>
+<div class="note reveal" style="font-size:13.5px"><strong>Two streaming gotchas:</strong> (1) updates or deletes on a streaming <em>source</em> table will stop the stream - add <code>.option("skipChangeCommits","true")</code> to ignore them. (2) Use <code>maxFilesPerTrigger</code> or <code>maxBytesPerTrigger</code> to limit how much each micro-batch reads.</div>
 <figure class="reveal">
 <svg viewBox="0 0 760 200" font-family="var(--font)">
   <rect width="760" height="200" rx="12" fill="#20202C"/>
@@ -921,12 +936,12 @@ stream = spark.readStream.table("demo.delta_db.bronze")     <span class="c"># re
 
 <!-- 24 -->
 <h2 id="cdf" class="reveal"><span class="hico"><svg class="ico"><use href="#i-blocks"/></svg></span><span class="n">25.</span> Change Data Feed</h2>
-<p class="reveal">CDF makes Delta produce the exact row-level changes between versions — so later steps (silver, gold) can process <em>only what changed</em> instead of re-reading everything.</p>
+<p class="reveal">CDF makes Delta produce the exact row-level changes between versions - so later steps (silver, gold) can process <em>only what changed</em> instead of re-reading everything.</p>
 <div class="cb reveal"><span class="lang">SQL</span><pre>ALTER TABLE invoices SET TBLPROPERTIES ('delta.enableChangeDataFeed' = 'true');
 
 SELECT * FROM table_changes('invoices', 5);   <span class="c">-- changes since version 5</span>
 <span class="c">-- extra columns you get back:</span>
-<span class="c">--   _change_type    = insert | update_preimage (row before) | update_postimage (row after) | delete</span>
+<span class="c">--   _change_type    = insert | update_preimage (before) | update_postimage (after) | delete</span>
 <span class="c">--   _commit_version = which commit</span>
 <span class="c">--   _commit_timestamp</span></pre></div>
 <p class="reveal">This is the clean way to do incremental ETL (Extract, Transform, Load) and to keep <strong>SCD</strong> tables up to date, instead of recomputing everything. <strong>Note:</strong> CDF only records changes made <em>after</em> you enable it.</p>
@@ -953,7 +968,7 @@ SELECT * FROM table_changes('invoices', 5);   <span class="c">-- changes since v
     <rect x="344" y="144" width="392" height="24" fill="#223650" stroke="#6B6B78"/><text x="354" y="160" fill="#5AC8FF">insert             customer 7</text>
     <rect x="344" y="168" width="392" height="24" fill="#223650" stroke="#6B6B78"/><text x="354" y="184" fill="#E7E7EE">delete             customer 2</text>
   </g>
-  <text x="24" y="214" font-size="11.5" fill="#E7E7EE">Downstream (silver / gold) reads only these rows — incremental ETL, no full re-scan.</text>
+  <text x="24" y="214" font-size="11.5" fill="#E7E7EE">Downstream (silver / gold) reads only these rows - incremental ETL, no full re-scan.</text>
   <text x="24" y="233" font-size="10" fill="#E7E7EE">Each row also carries _commit_version and _commit_timestamp. CDF records changes made after you enable it.</text>
 </svg>
 <figcaption>Change Data Feed turns each commit into row-level change records, so later layers process only what changed.</figcaption>
@@ -962,16 +977,18 @@ SELECT * FROM table_changes('invoices', 5);   <span class="c">-- changes since v
 <!-- 25 -->
 <h2 id="share" class="reveal"><span class="hico"><svg class="ico"><use href="#i-blocks"/></svg></span><span class="n">26.</span> Sharing &amp; UniForm</h2>
 <ul class="reveal">
-<li><strong>Delta Sharing</strong> — an open way to share a live table with another team or company <em>without copying it</em>; they read your latest data through a secure connection.</li>
-<li><strong>UniForm</strong> — Delta also writes <em>Iceberg</em> (and Hudi) metadata next to its own log, so Iceberg/Hudi readers can read your Delta table. It means choosing Delta does not block other engines.</li>
+<li><strong>Delta Sharing</strong> - an open way to share a live table with another team or company <em>without copying it</em>; they read your latest data through a secure connection.</li>
+<li><strong>UniForm</strong> (Databricks now calls it <em>Iceberg reads</em>) - Delta also writes <em>Iceberg</em> metadata next to its own log, so Iceberg engines (Snowflake, Trino, Athena) can read your Delta table. It means choosing Delta does not block other engines.</li>
 </ul>
 <div class="cb reveal"><span class="lang">SQL</span><pre><span class="c">-- UniForm: also expose this table as Iceberg</span>
-ALTER TABLE invoices SET TBLPROPERTIES ('delta.universalFormat.enabledFormats' = 'iceberg');
+ALTER TABLE invoices SET TBLPROPERTIES (
+  'delta.enableIcebergCompatV2' = 'true',
+  'delta.universalFormat.enabledFormats' = 'iceberg');
 
 <span class="c">-- Delta Sharing: publish a share, then add a table to it (Unity Catalog)</span>
 CREATE SHARE sales_share;
 ALTER SHARE sales_share ADD TABLE demo.delta_db.invoices;</pre></div>
-<div class="callout note reveal"><strong>Important limit:</strong> UniForm works in one direction only — other engines should only <em>read</em>. It can also become unreliable with the newest features such as deletion vectors. So it's a good safety option, not a perfect automatic solution.</div>
+<div class="callout note reveal"><strong>Important limits:</strong> Iceberg clients can only <em>read</em>; writes still go through Delta. With Iceberg v2 metadata the table cannot use deletion vectors, so you trade cheap updates for Iceberg reads. Iceberg v3 (Beta on Databricks, experimental <code>IcebergCompatV3</code> in Delta 4.3) supports deletion vectors and removes that trade-off. Column mapping must be on, and the table must be written by name through Unity Catalog so the Iceberg metadata gets generated.</div>
 <figure class="reveal">
 <svg viewBox="0 0 760 230" font-family="var(--font)">
   <rect width="760" height="230" rx="12" fill="#20202C"/>
@@ -981,32 +998,35 @@ ALTER SHARE sales_share ADD TABLE demo.delta_db.invoices;</pre></div>
   <text x="380" y="140" text-anchor="middle" font-size="10" fill="#E7E7EE">_delta_log + Parquet</text>
   <line x1="298" y1="124" x2="180" y2="124" stroke="#28B9FF" stroke-width="2"/><polygon points="176,124 189,118 189,130" fill="#28B9FF"/>
   <text x="232" y="74" text-anchor="middle" font-size="9.5" fill="#28B9FF">UniForm: + Iceberg metadata</text>
-  <rect x="24" y="100" width="150" height="48" rx="8" fill="#223650" stroke="#28B9FF"/><text x="99" y="122" text-anchor="middle" font-size="10.5" fill="#5AC8FF">Iceberg / Hudi</text><text x="99" y="138" text-anchor="middle" font-size="9.5" fill="#E7E7EE">readers (read-only)</text>
+  <rect x="24" y="100" width="150" height="48" rx="8" fill="#223650" stroke="#28B9FF"/><text x="99" y="122" text-anchor="middle" font-size="10.5" fill="#5AC8FF">Iceberg</text><text x="99" y="138" text-anchor="middle" font-size="9.5" fill="#E7E7EE">readers (read-only)</text>
   <line x1="462" y1="124" x2="584" y2="124" stroke="#5AC8FF" stroke-width="2"/><polygon points="588,124 575,118 575,130" fill="#5AC8FF"/>
   <text x="540" y="184" text-anchor="middle" font-size="9.5" fill="#5AC8FF">Delta Sharing: secure, no copy</text>
   <rect x="586" y="100" width="150" height="48" rx="8" fill="#223650" stroke="#5AC8FF"/><text x="661" y="122" text-anchor="middle" font-size="10.5" fill="#5AC8FF">another team /</text><text x="661" y="138" text-anchor="middle" font-size="10.5" fill="#5AC8FF">company</text>
   <text x="24" y="210" font-size="11" fill="#E7E7EE">UniForm is read-only for other engines; Delta Sharing gives others your live data without copying it.</text>
 </svg>
-<figcaption>UniForm exposes the same table to Iceberg/Hudi readers; Delta Sharing lets other teams read it live without a copy.</figcaption>
+<figcaption>UniForm exposes the same table to Iceberg readers; Delta Sharing lets other teams read it live without a copy.</figcaption>
 </figure>
 
 <!-- 26 -->
-<h2 id="delta4" class="reveal"><span class="hico"><svg class="ico"><use href="#i-bulb"/></svg></span><span class="n">27.</span> What&#x27;s new in Delta 4.0</h2>
+<h2 id="delta4" class="reveal"><span class="hico"><svg class="ico"><use href="#i-bulb"/></svg></span><span class="n">27.</span> What&#x27;s new in Delta 4.x</h2>
 <ul class="reveal">
-<li><strong>Variant type</strong> (preview) — store free-form, JSON-like data efficiently, without first splitting it into columns.</li>
-<li><strong>Type widening</strong> — safe column type changes (int → bigint) with no data rewrite and a history of the change (§11).</li>
-<li><strong>Coordinated commits</strong> (preview) — a "commit coordinator" (such as Unity Catalog) lets several engines/clouds write to one table safely, and prepares for changes across multiple tables at once.</li>
-<li><strong>Delta Kernel &amp; Delta Connect</strong> — a small, portable library so non-Spark tools can read Delta correctly, plus a client/server way to use Delta.</li>
+<li><strong>4.0</strong> (September 2025, Spark 4.0): the <strong>Variant</strong> type for semi-structured JSON-like data without splitting it into columns first; <strong>type widening</strong> fully supported (§12); <strong>DROP FEATURE</strong> without truncating the table's history; <strong>Delta Connect</strong>, Delta through Spark Connect; and <strong>catalog-managed tables</strong> in preview.</li>
+<li><strong>Catalog-managed tables</strong> (production-ready in 4.1, March 2026): the catalog, such as Unity Catalog, becomes the authority for commits instead of the file system. That makes multi-engine writes safe, lets <code>CREATE TABLE AS SELECT</code> and <code>REPLACE TABLE AS SELECT</code> run as one atomic commit, and means maintenance such as <code>VACUUM</code> and <code>OPTIMIZE</code> must go through the catalog rather than a storage path. Earlier releases called the idea "coordinated commits".</li>
+<li><strong>4.2</strong> (April 2026): Variant, collation and geospatial types reach Delta Kernel, Variant shredding leaves preview, and UniForm can update its Iceberg metadata in the same commit.</li>
+<li><strong>4.3</strong> (June 2026): the Unity Catalog Delta APIs, Structured Streaming and Change Data Feed on catalog-managed tables, and batch CDC with <code>SELECT ... CHANGES FROM VERSION</code>.</li>
+<li><strong>4.4</strong> (August 2026, Spark 4.2): identity columns in Spark SQL DDL (<code>GENERATED ALWAYS AS IDENTITY</code>) and generated columns with Unity Catalog.</li>
+<li><strong>4.5</strong> (December 2026, Spark 4.1 to 4.3): native S3 conditional writes for safe concurrent commits on S3, where multi-cluster writers used to need the DynamoDB-based log store.</li>
+<li><strong>Delta Kernel</strong> - a small, portable library so engines other than Spark read and write Delta correctly; the new Flink connector (4.2) is built on it.</li>
 </ul>
 
 <h2 class="reveal" id="errors"><span class="n"></span> Common errors &amp; quick fixes</h2>
 <table class="reveal">
 <tr><th>Error you might see</th><th>What it means / fix</th></tr>
-<tr><td><code>ConcurrentAppendException</code> (or similar)</td><td>Two jobs changed the same files. Delta already retries; if it keeps failing, write to different partitions, or serialize the jobs.</td></tr>
-<tr><td>"schema mismatch detected"</td><td>Your write has different columns than the table. Add the column first, or use <code>MERGE</code> / <code>mergeSchema</code> (§10–§11).</td></tr>
-<tr><td><code>FileNotFound</code> on time travel</td><td>VACUUM deleted that old version's files (§19). Increase the retention window if you need to go back further.</td></tr>
-<tr><td>"table or view not found"</td><td>You're in a new session — re-run <code>USE demo.delta_db;</code> or use the full name <code>demo.delta_db.invoices</code>.</td></tr>
-<tr><td>Can't RENAME/DROP a column</td><td>Turn on column mapping first (§12).</td></tr>
+<tr><td><code>ConcurrentAppendException</code> (or similar)</td><td>Two jobs changed the same files. Delta already retries; if it keeps failing, turn on deletion vectors so row-level concurrency applies (§08), write to different partitions, or serialize the jobs.</td></tr>
+<tr><td>"schema mismatch detected"</td><td>Your write has different columns than the table. Add the column first, or use <code>MERGE</code> / <code>mergeSchema</code> (§11-§12).</td></tr>
+<tr><td><code>FileNotFound</code> on time travel</td><td>VACUUM deleted that old version's files (§20). Increase the retention window if you need to go back further.</td></tr>
+<tr><td>"table or view not found"</td><td>You're in a new session - re-run <code>USE demo.delta_db;</code> or use the full name <code>demo.delta_db.invoices</code>.</td></tr>
+<tr><td>Can't RENAME/DROP a column</td><td>Turn on column mapping first (§13).</td></tr>
 </table>
 
 <!-- 27 cheat sheet -->
@@ -1014,13 +1034,14 @@ ALTER SHARE sales_share ADD TABLE demo.delta_db.invoices;</pre></div>
 <table class="reveal">
 <tr><th>Question</th><th>Answer</th></tr>
 <tr><td>Update a copy from a source?</td><td><strong>MERGE</strong> on a key (safe by name, idempotent)</td></tr>
-<tr><td>Table updated often / change data?</td><td><strong>Deletion vectors</strong> (Merge-on-Read) — auto-enabled on new Databricks tables</td></tr>
+<tr><td>Table updated often / change data?</td><td><strong>Deletion vectors</strong> (Merge-on-Read), often auto-enabled on new Databricks tables</td></tr>
 <tr><td>Read-heavy, rarely updated?</td><td>Copy-on-Write is fine (deletion vectors off)</td></tr>
 <tr><td>Big table, filtered by date?</td><td>Partition by date (≈1 GB partitions) <em>or</em> liquid clustering</td></tr>
-<tr><td>Fast filtering on another key?</td><td><strong>Z-Order</strong> that key (within the partition) — or use liquid clustering</td></tr>
+<tr><td>Fast filtering on another key?</td><td><strong>Z-Order</strong> that key (within the partition) - or use liquid clustering</td></tr>
+<tr><td>Not sure which columns to cluster by?</td><td><code>CLUSTER BY AUTO</code> on a managed table</td></tr>
 <tr><td>Filter pattern keeps changing?</td><td><strong>Liquid clustering</strong> (change keys anytime)</td></tr>
 <tr><td>Too many small files?</td><td><strong>OPTIMIZE</strong> (+ optimizeWrite / autoCompact for streaming)</td></tr>
-<tr><td>Free disk / not keeping old versions?</td><td><strong>VACUUM</strong> (but it limits time travel — set retention first)</td></tr>
+<tr><td>Free disk / not keeping old versions?</td><td><strong>VACUUM</strong> (but it limits time travel - set retention first)</td></tr>
 <tr><td>Must keep data if table dropped?</td><td><strong>External</strong> table (with LOCATION)</td></tr>
 <tr><td>Continuous data?</td><td><strong>Streaming</strong> (readStream/writeStream) + <code>foreachBatch</code> MERGE</td></tr>
 <tr><td>Send only what changed downstream?</td><td><strong>Change Data Feed</strong></td></tr>
@@ -1028,7 +1049,7 @@ ALTER SHARE sales_share ADD TABLE demo.delta_db.invoices;</pre></div>
 </table>
 
 <!-- Glossary -->
-<h2 id="glossary" class="reveal"><span class="hico"><svg class="ico"><use href="#i-book"/></svg></span><span class="n">29.</span> ＊ · Glossary</h2>
+<h2 id="glossary" class="reveal"><span class="hico"><svg class="ico"><use href="#i-book"/></svg></span><span class="n">29.</span> Glossary</h2>
 <p class="reveal">Every term used in this article, defined in one place. Skim it first if you're new, or jump back here whenever a word feels rushed.</p>
 <div class="gloss reveal">
   <dl>
@@ -1047,10 +1068,10 @@ ALTER SHARE sales_share ADD TABLE demo.delta_db.invoices;</pre></div>
     <dt>Source / sink</dt><dd>A "source" is where data is read from; a "sink" is where it is written to (the destination).</dd>
     <dt>Medallion (bronze→silver→gold)</dt><dd>A common pattern of table layers: raw → cleaned → business-ready.</dd>
     <dt>Metastore / Unity Catalog</dt><dd>The service that stores table names, locations and permissions. Unity Catalog is Databricks' version.</dd>
-    <dt>Protocol version</dt><dd>The lowest Delta version a tool needs to read or write the table. Turning on a new feature can raise it — a one-way change.</dd>
+    <dt>Protocol version</dt><dd>The lowest Delta version a tool needs to read or write the table. Turning on a new feature can raise it. Some features can be removed again with <code>DROP FEATURE</code>; otherwise the upgrade is permanent.</dd>
     <dt>Volume (Unity Catalog)</dt><dd>A place in Unity Catalog to keep files (for example, streaming checkpoints). You use it with a <code>/Volumes/...</code> path.</dd>
-    <dt>SCD</dt><dd>Slowly Changing Dimension — a table that keeps the history of changes.</dd>
-    <dt>ETL</dt><dd>Extract, Transform, Load — moving data and reshaping it into clean tables.</dd>
+    <dt>SCD</dt><dd>Slowly Changing Dimension - a table that keeps the history of changes.</dd>
+    <dt>ETL</dt><dd>Extract, Transform, Load - moving data and reshaping it into clean tables.</dd>
   </dl>
 </div>
 

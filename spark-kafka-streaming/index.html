@@ -178,7 +178,7 @@ table.fit{min-width:0}</style>
   <h1>Spark, Kafka and Streaming for Data Engineers</h1>
   <p class="dek">The engine, the log and the stream, as interviews actually test them: how Spark runs a query and why it gets slow, how Kafka stores and delivers events, how a database change becomes a Kafka event, and how Structured Streaming turns all of it into tables, exactly once. Every snippet on this page ran for real, and every output is its real output.</p>
   <div class="herobar"></div>
-  <p class="byline">~1 hr 15 min read · Dec 2026 · a drill book: run every snippet yourself · 23 sections, 17 diagrams, 46 code blocks, all run for real</p>
+  <p class="byline">~1 hr 15 min read · Dec 2026 · a drill book: run every snippet yourself · 23 sections, 17 diagrams, 47 code blocks, all run for real</p>
 </header>
 
 <div class="wrap">
@@ -2533,6 +2533,59 @@ after 100k inserts:   (&#x27;debezium&#x27;, False, &#x27;14 MB&#x27;)</pre></di
 </table>
 </div>
 
+<h3 class="reveal">Connecting to a secured cluster</h3>
+<div class="prose reveal">
+<p>A production cluster never accepts anonymous clients. Authentication is plain Kafka client configuration, passed with the <code>kafka.</code> prefix like every other client setting: the protocol, the SASL mechanism, and a JAAS line that carries the credentials. Against a local broker that only accepts SASL/PLAIN logins:</p>
+</div>
+<pre class="reveal"><code><span class="ln"> 1</span>  <span class="k">import</span> os, re
+<span class="ln"> 2</span>  
+<span class="ln"> 3</span>  KAFKA = {<span class="g">"kafka.bootstrap.servers"</span>: <span class="g">"localhost:19092"</span>, <span class="g">"subscribe"</span>: <span class="g">"orders"</span>,
+<span class="ln"> 4</span>           <span class="g">"startingOffsets"</span>: <span class="g">"earliest"</span>,
+<span class="ln"> 5</span>           <span class="g">"kafka.request.timeout.ms"</span>: <span class="g">"4000"</span>, <span class="g">"kafka.default.api.timeout.ms"</span>: <span class="g">"8000"</span>}
+<span class="ln"> 6</span>  
+<span class="ln"> 7</span>  <span class="k">def</span> sasl(user, password):                          <span class="c"># SASL/PLAIN, like Confluent Cloud</span>
+<span class="ln"> 8</span>      <span class="k">return</span> {<span class="g">"kafka.security.protocol"</span>: <span class="g">"SASL_PLAINTEXT"</span>,   <span class="c"># SASL_SSL in production</span>
+<span class="ln"> 9</span>              <span class="g">"kafka.sasl.mechanism"</span>: <span class="g">"PLAIN"</span>,
+<span class="ln">10</span>              <span class="g">"kafka.sasl.jaas.config"</span>:
+<span class="ln">11</span>                  <span class="g">"org.apache.kafka.common.security.plain.PlainLoginModule required "</span>
+<span class="ln">12</span>                  <span class="g">f'username="</span>{user}<span class="g">" password="</span>{password}<span class="g">";'</span>}
+<span class="ln">13</span>  
+<span class="ln">14</span>  <span class="k">def</span> attempt(label, auth):
+<span class="ln">15</span>      <span class="k">try</span>:
+<span class="ln">16</span>          n = spark.read.format(<span class="g">"kafka"</span>).options(**KAFKA, **auth).load().count()
+<span class="ln">17</span>          print(<span class="g">f"</span>{label:<span class="g">16</span>}<span class="g"> ok, </span>{n}<span class="g"> records"</span>)
+<span class="ln">18</span>      <span class="k">except</span> Exception <span class="k">as</span> e:
+<span class="ln">19</span>          reason = re.findall(<span class="g">r"(\w+(?:Exception|Error)): ([^\n]{0,48})"</span>, str(e))
+<span class="ln">20</span>          print(<span class="g">f"</span>{label:<span class="g">16</span>}<span class="g"> failed: </span>{reason[-1][0] <span class="k">if</span> reason <span class="k">else</span> type(e).__name__}<span class="g">"</span>)
+<span class="ln">21</span>  
+<span class="ln">22</span>  attempt(<span class="g">"no credentials"</span>, {})
+<span class="ln">23</span>  attempt(<span class="g">"wrong password"</span>, sasl(<span class="g">"app"</span>, <span class="g">"guess"</span>))
+<span class="ln">24</span>  attempt(<span class="g">"right password"</span>, sasl(<span class="g">"app"</span>, os.environ[<span class="g">"KAFKA_PASSWORD"</span>]))  <span class="c"># from a secret</span></code></pre>
+<div class="res reveal"><p class="cap">output · Spark 4.0.5 · local[4] + Kafka 4.3.2 with SASL/PLAIN · real run</p><pre class="plan">no credentials   failed: TimeoutException
+wrong password   failed: SaslAuthenticationException
+right password   ok, 5 records</pre></div>
+<div class="prose reveal">
+<p>The first line is the lesson. Without credentials, the broker drops the connection and the client keeps retrying until it times out, so a missing or misspelled security option looks like a network problem, not an authentication problem. A wrong password fails fast with <code>SaslAuthenticationException</code>, which is the error you want to see. The password came from an environment variable here; on Databricks it comes from <code>dbutils.secrets.get(scope, key)</code>, never from the notebook.</p>
+</div>
+<div class="tablewrap reveal">
+<table>
+<thead><tr><th>Cluster</th><th>Settings (each with the <code>kafka.</code> prefix in Spark)</th></tr></thead>
+<tbody>
+<tr><td>Confluent Cloud, or any SASL/PLAIN or SCRAM cluster</td><td><code>security.protocol=SASL_SSL</code><br><code>sasl.mechanism=PLAIN</code> (or <code>SCRAM-SHA-512</code>)<br><code>sasl.jaas.config</code> with the API key as username and the secret as password<br>The run above, with TLS on top.</td></tr>
+<tr><td>Amazon MSK with IAM, open-source Spark</td><td><code>security.protocol=SASL_SSL</code><br><code>sasl.mechanism=AWS_MSK_IAM</code><br><code>sasl.jaas.config=software.amazon.msk.auth.iam.IAMLoginModule required;</code><br><code>sasl.client.callback.handler.class=</code><br><code>software.amazon.msk.auth.iam.IAMClientCallbackHandler</code><br>Add the <code>aws-msk-iam-auth</code> jar. Credentials come from the AWS default chain (instance role, environment). The IAM port is 9098.</td></tr>
+<tr><td>Amazon MSK with IAM, Databricks</td><td><code>databricks.serviceCredential</code> = a Unity Catalog service credential (Databricks Runtime 16.1+), and no other security options.<br>The recommended way. The older instance-profile setup uses the options above with the <code>shadedmskiam.</code> class prefix.</td></tr>
+<tr><td>mutual TLS</td><td><code>security.protocol=SSL</code> plus <code>ssl.keystore.*</code> and <code>ssl.truststore.*</code><br>Certificates in a Unity Catalog volume on Databricks.</td></tr>
+</tbody>
+</table>
+</div>
+<div class="prose reveal">
+<p>On Databricks, every Kafka class name in these options takes a shaded prefix: <code>kafkashaded.org.apache.kafka.common.security.plain.PlainLoginModule</code> for PLAIN or SCRAM, <code>shadedmskiam.</code> for the MSK IAM classes. The unshaded name from a tutorial fails with <code>RESTRICTED_STREAMING_OPTION_PERMISSION_ENFORCED</code>.</p>
+</div>
+<div class="def reveal">
+<p class="t">They will ask: "What do you need to read from Kafka in Spark?"</p>
+<p style="margin:0">The bootstrap servers, the topic (<code>subscribe</code>), and the security settings for that cluster: <code>kafka.security.protocol</code>, <code>kafka.sasl.mechanism</code> and a <code>kafka.sasl.jaas.config</code> with the credentials from a secret scope, or, for MSK on Databricks, a service credential. Add a checkpoint location for the stream, and that is a working source.</p>
+</div>
+
 <div class="prose reveal">
 <p>Here is a stream from the <code>orders</code> topic of §11 into a Delta bronze table, run twice:</p>
 </div>
@@ -3424,7 +3477,7 @@ same records: True</pre></div>
 
 <footer class="reveal">
   <p style="margin-bottom:8px"><a href="../essentials.html">← Back to all articles</a></p>
-  <p style="color:#6b6b78;font-size:13px;margin-bottom:8px">17 generated diagrams · 46 code blocks, run on Spark 4.0.5, Kafka 4.3.2, Debezium 3.7.1 and PostgreSQL 16.2</p>
+  <p style="color:#6b6b78;font-size:13px;margin-bottom:8px">17 generated diagrams · 47 code blocks, run on Spark 4.0.5, Kafka 4.3.2, Debezium 3.7.1 and PostgreSQL 16.2</p>
   <p>© 2026 · Hao Tieu Kim · Built with GitHub Pages</p>
 </footer>
 
