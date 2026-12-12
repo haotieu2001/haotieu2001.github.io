@@ -1,0 +1,1331 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Building on Databricks for Interviews</title>
+<meta name="description" content="What a data engineer builds on Databricks, for interviews: Auto Loader and Lakeflow Connect, Declarative Pipelines, expectations, AUTO CDC, Lakeflow Jobs, procedural SQL, metric views, Genie, Real-Time Mode, and the data side of ML and RAG."/>
+<meta property="og:type" content="article"/>
+<meta property="og:title" content="Building on Databricks for Interviews"/>
+<meta property="og:description" content="The builder side of Databricks: ingestion, Declarative Pipelines, AUTO CDC, Jobs, procedural SQL, metric views, Real-Time Mode, ML and RAG data."/>
+<meta property="og:url" content="https://haotieu2001.github.io/building-on-databricks/"/>
+<meta property="og:image" content="https://haotieu2001.github.io/og-cover.png"/>
+<meta property="og:image:width" content="1200"/>
+<meta property="og:image:height" content="630"/>
+<meta property="og:image:alt" content="Building on Databricks for Interviews"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="Building on Databricks for Interviews"/>
+<meta name="twitter:description" content="What a data engineer builds on Databricks, and the follow-up questions each feature answers."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+  :root{
+    --bg:#111117; --bg2:#16161d; --panel:#191921; --panel2:#1D1D26; --line:#2c2c38;
+    --ink:#F1F1F1; --soft:#cdd0dd; --muted:#9aa0b4; --dim:#6b6b78;
+    --blue:#5C78FF; --blue2:#5C78FF; --cyan:#28B9FF; --cyan2:#5AC8FF;
+    --warn:#FFB454;
+    --grad:linear-gradient(90deg,#28B9FF,#5C78FF);
+    --font:"JetBrainsMono Nerd Font","JetBrains Mono","Symbols Nerd Font",ui-monospace,"Cascadia Code",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.85;-webkit-font-smoothing:antialiased}
+  #bar{position:fixed;top:0;left:0;height:3px;width:0;z-index:50;background:var(--grad);box-shadow:0 0 12px #28B9FF99;transition:width .1s linear}
+  footer{border-top:1px solid var(--line);margin-top:50px;padding:24px 22px 90px;color:var(--dim);font-size:13px;max-width:820px;margin-left:auto;margin-right:auto}
+  .wrap{max-width:820px;margin:0 auto;padding:0 22px 120px}
+  .wrap > *{max-width:none !important;margin-left:0 !important;margin-right:0 !important}
+  .prose{max-width:760px;margin-left:auto;margin-right:auto}
+  p,li{color:#dcdce4}
+  a{color:var(--cyan2);text-decoration:none;border-bottom:1px dotted #5AC8FF66}
+  a:hover{color:#fff;border-bottom-color:#fff}
+  code{font-family:var(--font);background:#1D1D26;color:#5AC8FF;padding:1px 7px;border-radius:5px;font-size:.9em;border:1px solid var(--line)}
+  p code,li code{overflow-wrap:anywhere}
+  pre{background:#1D1D26;border:1px solid var(--line);border-radius:12px;padding:16px 20px;margin:20px auto;max-width:820px;overflow-x:auto}
+  pre code{background:none;border:none;padding:0;color:#dcdce4;font-size:13px;line-height:1.65;white-space:pre}
+  pre .c{color:#6B6B78}
+  pre .k{color:#fff;font-weight:700}
+  pre .g{color:#5AC8FF}
+  pre .p{color:#fff}
+  pre .ln{color:#9aa0b4;-webkit-user-select:none;user-select:none}
+  header.hero{padding:60px 22px 26px;text-align:center;position:relative}
+  .kicker{font-size:13px;color:var(--dim);margin-bottom:6px}
+  .kicker b{color:var(--cyan2)}
+  h1{font-size:clamp(28px,5vw,48px);line-height:1.15;margin:12px auto 12px;max-width:26ch;font-weight:800;color:#5AC8FF}
+  .dek{max-width:66ch;margin:0 auto;color:var(--muted);font-size:17px}
+  .herobar{height:3px;border-radius:3px;background:var(--grad);margin:22px auto 8px;max-width:420px;box-shadow:0 0 16px -4px #28B9FF88}
+  .byline{margin-top:14px;font-size:13px;color:var(--dim)}
+  h2{font-size:clamp(21px,3.2vw,28px);margin:52px 0 6px;font-weight:800;line-height:1.22;padding-top:14px;border-top:1px solid var(--line);display:flex;align-items:center;gap:10px}
+  h2 .n{color:var(--blue2)}
+  h3{font-size:19px;margin:34px 0 8px;font-weight:700;color:#fff}
+  h4{font-size:15px;margin:20px 0 4px;color:var(--cyan2);font-weight:700}
+  .lead{font-size:18px;color:#e7e7ee}
+  .sectionsub{color:var(--muted);margin-top:0}
+  figure.diagram{margin:30px auto;text-align:center;max-width:960px}
+  figure.diagram svg{width:100%;height:auto;display:block;background:#16161d;border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+  figure.diagram figcaption{font-size:12.5px;color:#cdd0dd;margin-top:10px;font-style:italic;line-height:1.6}
+  .tldr{border:1px solid #28B9FF44;background:linear-gradient(180deg,#191921,#16161d);border-radius:16px;padding:22px 26px;margin:30px auto;max-width:820px;box-shadow:0 0 24px -10px #28B9FF55}
+  .tldr h4{margin:0 0 8px;font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--cyan2)}
+  .callout{border-left:4px solid var(--cyan);background:var(--panel);border-radius:0 12px 12px 0;padding:14px 20px;margin:24px auto;max-width:780px}
+  .callout.mg{border-color:var(--blue2)}
+  .callout .t{color:var(--cyan2);font-weight:800}
+  .callout.mg .t{color:#8AA0FF}
+  .pain{border:1px solid var(--line);border-left:4px solid #FFB454;background:var(--panel);border-radius:0 14px 14px 0;padding:16px 20px;margin:16px auto;max-width:780px;box-shadow:0 0 20px -8px #FFB45444}
+  .pain h4{margin:0 0 4px;color:#FFC978}
+  .fix{border:1px solid var(--line);border-left:4px solid #28B9FF;background:var(--panel);border-radius:0 14px 14px 0;padding:16px 20px;margin:16px auto;max-width:780px;box-shadow:0 0 20px -6px #28B9FF55}
+  .fix h4{margin:0 0 4px;color:#5AC8FF}
+  .pull{font-size:21px;line-height:1.5;font-weight:700;color:#fff;margin:34px auto;max-width:760px;padding-left:18px;border-left:4px solid transparent;border-image:var(--grad) 1}
+  .def{border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:14px 18px;margin:18px auto;max-width:780px}
+  .def .t{font-weight:700;color:#fff;margin:0 0 4px}
+  .def .ex{color:var(--muted);font-size:14px;margin-top:6px}
+  .def .ex b{color:#5AC8FF}
+  .pat{border:1px solid var(--line);border-left:3px solid #28B9FF;background:var(--panel);border-radius:0 14px 14px 0;padding:16px 22px 18px;margin:22px auto;max-width:800px}
+  .pat.b{border-left-color:#5C78FF}
+  .pat h3{margin:0 0 2px;font-size:17.5px;color:#fff}
+  .pat .when{font-size:13.5px;color:var(--cyan2);margin:0 0 10px;line-height:1.6}
+  .pat.b .when{color:#8AA0FF}
+  .pat p{margin:9px 0}
+  .pat .watch{font-size:14px;color:var(--soft);margin:12px 0 0;border-top:1px dashed var(--line);padding-top:10px}
+  .pat .watch b{color:#FFC978}
+  .kv{font-size:14.5px;color:var(--soft);margin:5px 0}
+  .kv b{color:#fff}
+  .tablewrap{overflow-x:auto;margin:22px auto;max-width:900px}
+  table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:640px}
+  th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+  th{background:#23232c;color:#fff;font-weight:700}
+  tr:nth-child(even) td{background:#1a1a22}
+  td code{font-size:12.5px}
+  .promptline{color:var(--dim);font-size:13px;margin:54px 0 -6px}
+  .promptline b{color:var(--cyan2)}
+  details{border:1px solid var(--line);border-radius:12px;padding:6px 16px;margin:18px auto;max-width:780px;background:var(--panel)}
+  summary{cursor:pointer;font-weight:700;color:var(--cyan2);padding:8px 0}
+  .toc{background:#242739;border:1px solid var(--line);border-radius:14px;padding:16px 22px;margin:26px auto;max-width:820px;column-count:2;column-gap:28px}
+  .toc>strong{column-span:all;display:block;margin-bottom:6px;color:#fff}
+  .toc a{display:block;color:#5AC8FF;text-decoration:none;font-size:13.5px;line-height:1.9;break-inside:avoid;border:0}
+  .toc a:hover{color:#fff}
+  .toc .grp{column-span:all;display:block;margin:10px 0 2px;font-size:11.5px;letter-spacing:.16em;color:#9aa0b4}
+  @media (max-width:640px){.toc{column-count:1}}
+  hr{border:0;border-top:1px solid var(--line);margin:48px auto;max-width:760px}
+  .end{color:var(--muted);font-size:13px;max-width:760px;margin:28px auto}
+  .ico{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .hico{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:11px;flex:0 0 36px;background:#132a42;border:1px solid #2b4a80;color:#5AC8FF}
+  .hico .ico{width:19px;height:19px}
+  .toc a .ico{width:14px;height:14px;margin-right:9px;vertical-align:-2px;opacity:.9}
+  .cx{display:flex;flex-wrap:wrap;gap:8px;margin:16px auto;max-width:820px;justify-content:center}
+  .cx span{font-size:12px;border:1px solid var(--line);background:var(--panel2);border-radius:999px;padding:4px 13px;color:#cdd0dd}
+  .cx span b{color:#5AC8FF;font-weight:700}
+  .cx span.w b{color:#FFC978}
+  .tier{display:inline-block;font-size:11px;letter-spacing:.14em;border-radius:999px;padding:3px 12px;margin:0 0 4px;border:1px solid #28B9FF55;color:#5AC8FF;background:#28B9FF14}
+  .tier.b{border-color:#5C78FF55;color:#8AA0FF;background:#5C78FF14}
+  .tier.w{border-color:#FF6B9D55;color:#FF9BBD;background:#FF6B9D14}
+  .js .reveal{opacity:0;transform:translateY(20px);transition:opacity .7s ease,transform .7s ease}
+  .js .reveal.in{opacity:1;transform:none}
+  :focus-visible{outline:2px solid var(--cyan2);outline-offset:3px;border-radius:6px}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none !important;transition:none !important}.js .reveal{opacity:1 !important;transform:none !important}}
+  .nav{position:sticky;top:0;z-index:60;background:rgba(25,25,33,.85);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .nav-inner{max-width:1040px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+  .nav-brand{font-weight:800;letter-spacing:.16em;font-size:15px;text-decoration:none;border:0;color:#5AC8FF}
+  .nav-links{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+  .nav-links a{text-decoration:none;border:1px solid transparent;color:#9aa0b4;font-weight:700;font-size:13.5px;padding:6px 14px;border-radius:999px;transition:.2s}
+  .nav-links a:hover{color:#fff;border-color:var(--line);background:#242739}
+  .nav-links a.active{color:#5AC8FF;border-color:#28B9FF55;background:#28B9FF14}
+
+  .res{max-width:820px;margin:-8px auto 26px}
+  .res .cap{font-size:12px;color:var(--muted);margin:0 0 6px;letter-spacing:.04em}
+  .res pre.plan{margin:0;font-size:12.5px;color:#dcdce4;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+  .file{max-width:820px;margin:0 auto 6px;font-size:12px;color:var(--muted);letter-spacing:.04em}
+  code,pre,td,.res,.cx{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
+table.fit{min-width:0}</style>
+<script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+<div id="bar"></div>
+<nav class="nav"><div class="nav-inner"><a class="nav-brand" href="../index.html">HAO TIEU KIM</a><div class="nav-links"><a href="../index.html">Portfolio</a><a href="../blogs.html">Blogs</a><a href="../essentials.html" class="active">Data Engineer Essentials</a><a href="../adjacent-skills.html">Adjacent Skills</a></div></div></nav>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+<symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.6 8.4-2.1 5.1-5.1 2.1 2.1-5.1 5.1-2.1Z"/></symbol>
+<symbol id="i-gauge" viewBox="0 0 24 24"><path d="M3.5 18a9 9 0 1 1 17 0"/><path d="M12 18 16.5 9.5"/><circle cx="12" cy="18" r="1.5"/></symbol>
+<symbol id="i-array" viewBox="0 0 24 24"><rect x="2.5" y="8" width="6" height="8" rx="1.3"/><rect x="9" y="8" width="6" height="8" rx="1.3"/><rect x="15.5" y="8" width="6" height="8" rx="1.3"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><circle cx="5" cy="12" r="3"/><circle cx="19" cy="12" r="3"/><path d="M8.4 12h7.6"/><path d="M12.6 9.2 15.4 12l-2.8 2.8"/></symbol>
+<symbol id="i-hash" viewBox="0 0 24 24"><path d="M9 3.5 7 20.5M17 3.5l-2 17M3.8 8.5h17M2.9 15.5h17"/></symbol>
+<symbol id="i-sort" viewBox="0 0 24 24"><path d="M4 6.5h15M4 12h10M4 17.5h5"/><path d="M19 14.5v6M16.5 18 19 20.7 21.5 18"/></symbol>
+<symbol id="i-stack" viewBox="0 0 24 24"><rect x="4" y="15.5" width="16" height="5" rx="1.5"/><rect x="4" y="9.5" width="16" height="5" rx="1.5"/><path d="M12 6.5V2.8"/><path d="M9.2 5 12 2.5 14.8 5"/></symbol>
+<symbol id="i-recur" viewBox="0 0 24 24"><path d="M6.5 5.3A7.5 7.5 0 1 1 4 11"/><path d="M4 4.6v5.2h5.2"/></symbol>
+<symbol id="i-tree" viewBox="0 0 24 24"><circle cx="12" cy="4.6" r="2.1"/><circle cx="6" cy="12" r="2.1"/><circle cx="18" cy="12" r="2.1"/><circle cx="6" cy="19.4" r="2.1"/><path d="M10.6 6.2 7.4 10.4M13.4 6.2l3.2 4.2M6 14.1v3.2"/></symbol>
+<symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3.5" width="18" height="17" rx="2"/><path d="M3 9.2h18M3 14.8h18M9 3.5v17M15 3.5v17"/></symbol>
+<symbol id="i-heap" viewBox="0 0 24 24"><path d="M12 2.8 21 18.5H3L12 2.8Z"/><path d="M12 8.5 15.5 14.5h-7L12 8.5Z"/></symbol>
+<symbol id="i-window" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M8 6v12M14 6v12"/><path d="M17.5 3.5 20.5 3.5"/></symbol>
+<symbol id="i-graph" viewBox="0 0 24 24"><circle cx="5" cy="6" r="2.2"/><circle cx="19" cy="6" r="2.2"/><circle cx="12" cy="18" r="2.2"/><path d="M7.2 6h9.6M6.3 7.9l4.6 8.2M17.7 7.9l-4.6 8.2"/></symbol>
+<symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3.2 2.8 19.6h18.4L12 3.2Z"/><path d="M12 9.5v4.2M12 16.8h.01"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M8.5 6h12M8.5 12h12M8.5 18h12M3.7 6h.01M3.7 12h.01M3.7 18h.01"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12.2 2.7 2.7L16.2 9"/></symbol>
+<symbol id="i-map" viewBox="0 0 24 24"><path d="M9 3.5 3.5 6v14.5L9 18l6 2.5 5.5-2.5V3.5L15 6 9 3.5Z"/><path d="M9 3.5V18M15 6v14.5"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5.5 5.5"/></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3v5M12 16v5M3 12h5M16 12h5M5.6 5.6l3.5 3.5M14.9 14.9l3.5 3.5M5.6 18.4l3.5-3.5M14.9 9.1l3.5-3.5"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.3v7.4l6-3.7z"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
+<symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/></symbol>
+<symbol id="i-flow" viewBox="0 0 24 24"><path d="M3 7h11M3 12h15M3 17h9"/><path d="m17 4 3 3-3 3M15 14l3 3-3 3"/></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="1.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3M12 14.5v2.5"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.3 7.5 9.5 4.3-1.2 7.5-4.9 7.5-9.5V6z"/><path d="m8.8 12 2.2 2.2 4.2-4.4"/></symbol>
+<symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M14.8 9.2c-.5-.9-1.6-1.5-2.8-1.5-1.6 0-2.8.9-2.8 2.1 0 2.8 5.6 1.5 5.6 4.3 0 1.2-1.2 2.1-2.8 2.1-1.3 0-2.4-.6-2.9-1.6M12 6v1.7M12 16.3V18"/></symbol>
+<symbol id="i-bot" viewBox="0 0 24 24"><rect x="4.5" y="8" width="15" height="11" rx="2"/><path d="M12 4.5V8M9 13h.01M15 13h.01M9.5 16.5h5M2.5 12.5v2M21.5 12.5v2"/></symbol>
+<symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 15.5h6"/></symbol>
+<symbol id="i-memory" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1.5"/><path d="M8 6V3.5M12 6V3.5M16 6V3.5M8 20.5V18M12 20.5V18M16 20.5V18M8 10h8v4H8z"/></symbol>
+</defs></svg>
+<header class="hero">
+  <div class="kicker">~/essentials <b>❯</b> building on databricks</div>
+  <h1>Building on Databricks for Interviews</h1>
+  <p class="dek">The builder&#x27;s side of the platform: Auto Loader and Lakeflow Connect, Declarative Pipelines with expectations and AUTO CDC, Lakeflow Jobs, procedural SQL, metric views and Genie, Real-Time Mode, and the data a model or a RAG agent needs.</p>
+  <div class="herobar"></div>
+  <p class="byline">~49 min read · Dec 2026 · a drill book: answer each "they will ask" before reading on · 19 sections, 3 diagrams, 23 code blocks</p>
+</header>
+
+<div class="wrap">
+
+<div class="prose reveal">
+<p class="lead">Knowing that Databricks has "a feature for that" is not enough in a Databricks interview. The question is which feature, why that one, and where it stops working: <em>"Why a streaming table and not a materialized view?"</em> <em>"What happens when the file has a column you did not expect?"</em> <em>"The job failed at task six of ten. Now what?"</em></p>
+<p>This page answers those questions the way an interviewer expects: the design choice first, then the feature, then its limit. It covers what you build on the platform; the platform itself (accounts, networking, Unity Catalog design, cost) is in <a href="/databricks-data-engineering/">Databricks Data Platform Engineering on AWS</a>.</p>
+<p>How it was written: from the Databricks documentation and the Databricks Academy courses on data engineering, SQL, AI/BI, ML and AI agents, current as of December 2026. Unlike the other pages on this site, the code here was <b>not run</b>: Declarative Pipelines, Jobs, metric views and AI Functions need a Databricks workspace. Every code block is labeled that way. The open-source Spark underneath (nested data, <code>transformWithState</code>, streaming state) is run for real in <a href="/spark-kafka-streaming/">Spark, Kafka and Streaming</a>.</p>
+</div>
+
+<div class="toc reveal">
+  <strong>Contents</strong>
+  <span class="grp">THE ROUND</span>
+  <a href="#s01"><svg class="ico"><use href="#i-compass"/></svg>01 · How this is tested</a>
+  <a href="#s02"><svg class="ico"><use href="#i-map"/></svg>02 · The map</a>
+  <span class="grp">GETTING DATA IN</span>
+  <a href="#s03"><svg class="ico"><use href="#i-link"/></svg>03 · Ingestion: picking a method</a>
+  <a href="#s04"><svg class="ico"><use href="#i-search"/></svg>04 · Auto Loader and semi-structured data</a>
+  <span class="grp">PIPELINES</span>
+  <a href="#s05"><svg class="ico"><use href="#i-layers"/></svg>05 · Declarative Pipelines: tables, views and flows</a>
+  <a href="#s06"><svg class="ico"><use href="#i-check"/></svg>06 · Expectations and quarantine</a>
+  <a href="#s07"><svg class="ico"><use href="#i-recur"/></svg>07 · AUTO CDC: SCD type 1 and type 2</a>
+  <a href="#s08"><svg class="ico"><use href="#i-flow"/></svg>08 · Joins, append flows, multiplex and sinks</a>
+  <span class="grp">ORCHESTRATION</span>
+  <a href="#s09"><svg class="ico"><use href="#i-clock"/></svg>09 · Lakeflow Jobs: tasks, compute, triggers and parameters</a>
+  <a href="#s10"><svg class="ico"><use href="#i-tree"/></svg>10 · Control flow, failures and repair</a>
+  <span class="grp">SQL AND SERVING</span>
+  <a href="#s11"><svg class="ico"><use href="#i-doc"/></svg>11 · Procedural SQL: scripting, transactions and stored procedures</a>
+  <a href="#s12"><svg class="ico"><use href="#i-hash"/></svg>12 · Metric views</a>
+  <a href="#s13"><svg class="ico"><use href="#i-search"/></svg>13 · Analysts: SQL warehouses, Photon, dashboards and Genie</a>
+  <span class="grp">STREAMING</span>
+  <a href="#s14"><svg class="ico"><use href="#i-gauge"/></svg>14 · Real-Time Mode</a>
+  <span class="grp">DATA FOR AI</span>
+  <a href="#s15"><svg class="ico"><use href="#i-spark"/></svg>15 · Data for ML: feature tables, batch inference and monitoring</a>
+  <a href="#s16"><svg class="ico"><use href="#i-bot"/></svg>16 · Data for RAG and agents: parsing, chunking, AI Search and Lakebase</a>
+  <span class="grp">SHIPPING AND THE DAY ITSELF</span>
+  <a href="#s17"><svg class="ico"><use href="#i-play"/></svg>17 · Dev workflow: bundles, Databricks Connect and tests</a>
+  <a href="#s18"><svg class="ico"><use href="#i-graph"/></svg>18 · Design: a retailer&#x27;s orders, from files to answers</a>
+  <a href="#s19"><svg class="ico"><use href="#i-warn"/></svg>19 · Pitfalls and cheat sheet</a>
+</div>
+
+<!-- ============================================================ 01 -->
+<p class="promptline">~/databricks <b>❯</b> the round · what a Databricks shop actually asks</p>
+<h2 id="s01" class="reveal"><span class="hico"><svg class="ico"><use href="#i-compass"/></svg></span><span class="n">01.</span><span>How this is tested</span></h2>
+<p class="sectionsub reveal">Every question is a design choice with a Databricks feature behind it; name the feature, then the trade-off</p>
+
+<div class="prose reveal">
+<p>At a company that runs on Databricks, the data engineering round rarely asks "what is Auto Loader?". It asks you to build something: <em>"Files land in S3 every few minutes. Get them into a gold table the finance dashboard reads."</em> Then it changes one condition and watches what you reach for. The source sends a column nobody announced. The customer table needs history. The job must start when a file arrives, not at 2 a.m. Each of those has a named Databricks answer, and each answer has a limit you are expected to know.</p>
+<p>This page is the builder&#x27;s side of the platform. <a href="/databricks-data-engineering/">Databricks Data Platform Engineering on AWS</a> covers what the platform team owns: accounts, networking, Unity Catalog, governance and cost. This page covers what you write on top of it: ingestion, Declarative Pipelines, Lakeflow Jobs, procedural SQL, metric views, the analyst surfaces, and the data side of ML and RAG. The engine underneath is in <a href="/spark-kafka-streaming/">Spark, Kafka and Streaming</a>, and the tool-neutral concepts (idempotency, CDC, contracts, grain) are in <a href="/data-engineering-fundamentals/">Data Engineering Fundamentals</a>.</p>
+</div>
+
+<div class="tablewrap reveal">
+<table>
+<thead><tr><th>The follow-up</th><th>The Databricks answer</th><th>Here</th></tr></thead>
+<tbody>
+<tr><td>"Files keep arriving. How do you load only the new ones?"</td><td>Auto Loader, or <code>read_files</code> in a streaming table</td><td>§03-§04</td></tr>
+<tr><td>"A new column appeared and the job failed."</td><td>schema evolution modes, <code>_rescued_data</code></td><td>§04</td></tr>
+<tr><td>"Write the bronze, silver and gold layers."</td><td>Declarative Pipelines: streaming tables, materialized views</td><td>§05</td></tr>
+<tr><td>"Bad rows. Drop them or stop?"</td><td>expectations: warn, drop, fail; quarantine</td><td>§06</td></tr>
+<tr><td>"Keep history of customer changes."</td><td><code>AUTO CDC</code> with SCD type 1 or 2</td><td>§07</td></tr>
+<tr><td>"One topic carries ten event types."</td><td>multiplex: one bronze, fan out with flows; sinks</td><td>§08</td></tr>
+<tr><td>"Run it when the file lands, retry, alert."</td><td>Lakeflow Jobs: triggers, parameters, task values, repair</td><td>§09-§10</td></tr>
+<tr><td>"We are migrating stored procedures from SQL Server."</td><td>SQL scripting, stored procedures, transactions</td><td>§11</td></tr>
+<tr><td>"Revenue means three things in three dashboards."</td><td>metric views</td><td>§12</td></tr>
+<tr><td>"Business users want to ask questions themselves."</td><td>AI/BI dashboards, Genie, SQL warehouses</td><td>§13</td></tr>
+<tr><td>"We need sub-second latency."</td><td>Real-Time Mode</td><td>§14</td></tr>
+<tr><td>"Feed the ML team and the RAG agent."</td><td>feature tables, AI Functions, AI Search, Lakebase</td><td>§15-§16</td></tr>
+<tr><td>"How does this reach production?"</td><td>bundles, Databricks Connect, tests</td><td>§17</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="prose reveal">
+<p>A note on names, because they changed fast and interviewers use both. Delta Live Tables (DLT) became <b>Lakeflow Spark Declarative Pipelines</b> (SDP), and <code>APPLY CHANGES</code> became <code>AUTO CDC</code> with the same syntax. Databricks Workflows became <b>Lakeflow Jobs</b>. Databricks Asset Bundles became <b>Declarative Automation Bundles</b>; the command is still <code>databricks bundle</code>. Vector Search is now <b>AI Search</b>. Say the new name and mention the old one once; it shows you have used both.</p>
+</div>
+
+<div class="cx reveal"><span>name the feature, <b>then its limit</b></span><span>old names: <b>say both once</b></span><span class="w">pick by <b>what the source can give</b></span></div>
+
+<!-- ============================================================ 02 -->
+<p class="promptline">~/databricks <b>❯</b> the round · one picture before the details</p>
+<h2 id="s02" class="reveal"><span class="hico"><svg class="ico"><use href="#i-map"/></svg></span><span class="n">02.</span><span>The map</span></h2>
+<p class="sectionsub reveal">Where each piece sits between a raw file and an answer</p>
+
+<div class="prose reveal">
+<p>Everything on this page fits on one path. Sources land through <b>Lakeflow Connect</b> (managed connectors for databases and SaaS) or as files picked up by <b>Auto Loader</b>. <b>Declarative Pipelines</b> turn them into bronze, silver and gold tables. <b>Lakeflow Jobs</b> decides when all of that runs and what happens when it fails. On top, <b>metric views</b> define the numbers once, and <b>SQL warehouses</b>, <b>AI/BI dashboards</b> and <b>Genie</b> serve them. The same gold and silver tables feed <b>feature tables</b> for ML and <b>AI Search</b> indexes for RAG. Unity Catalog governs every box, which is why the platform page spends so long on it.</p>
+</div>
+
+<figure class="diagram reveal">
+<svg viewBox="0 0 880 420" role="img" style="font-variant-ligatures:none" aria-label="From left to right: files in S3 and databases or SaaS apps are ingested by Auto Loader and Lakeflow Connect into Declarative Pipelines (bronze, silver, gold with expectations, AUTO CDC, flows and sinks), which serve metric views, dashboards and Genie, feature tables and AI Search. Lakeflow Jobs runs everything; Unity Catalog governs everything.">
+  <defs><marker id="cm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28B9FF"/></marker><marker id="bm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8AA0FF"/></marker></defs>
+  <text x="440.0" y="26.0" font-size="11" fill="#E7E7EE" text-anchor="middle" letter-spacing="1.6">ONE PATH FROM A RAW FILE TO AN ANSWER</text>
+  <rect x="24.0" y="84.0" width="150.0" height="68.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
+  <text x="99.0" y="113.5" font-size="12.5" fill="#E7E7EE" text-anchor="middle" font-weight="800">files in S3</text>
+  <text x="99.0" y="131.5" font-size="11.5" fill="#C9CBD6" text-anchor="middle">UC volumes</text>
+  <rect x="208.0" y="84.0" width="160.0" height="68.0" rx="8" fill="#16324d" stroke="#28B9FF" stroke-width="1.4"/>
+  <text x="288.0" y="113.5" font-size="12.5" fill="#E7E7EE" text-anchor="middle" font-weight="800">Auto Loader</text>
+  <text x="288.0" y="131.5" font-size="11.5" fill="#C9CBD6" text-anchor="middle">read_files  §03-04</text>
+  <path d="M174.0 118.0 L208.0 118.0" fill="none" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#cm)"/>
+  <path d="M368.0 118.0 L404.0 118.0" fill="none" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#cm)"/>
+  <rect x="24.0" y="182.0" width="150.0" height="68.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
+  <text x="99.0" y="211.5" font-size="12.5" fill="#E7E7EE" text-anchor="middle" font-weight="800">databases, SaaS</text>
+  <text x="99.0" y="229.5" font-size="11.5" fill="#C9CBD6" text-anchor="middle">Postgres, Salesforce</text>
+  <rect x="208.0" y="182.0" width="160.0" height="68.0" rx="8" fill="#16324d" stroke="#28B9FF" stroke-width="1.4"/>
+  <text x="288.0" y="211.5" font-size="12.5" fill="#E7E7EE" text-anchor="middle" font-weight="800">Lakeflow Connect</text>
+  <text x="288.0" y="229.5" font-size="11.5" fill="#C9CBD6" text-anchor="middle">managed CDC  §03</text>
+  <path d="M174.0 216.0 L208.0 216.0" fill="none" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#cm)"/>
+  <path d="M368.0 216.0 L404.0 216.0" fill="none" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#cm)"/>
+  <rect x="404.0" y="52.0" width="214.0" height="230.0" rx="8" fill="#16324d" stroke="#28B9FF" stroke-width="1.4"/>
+  <text x="511.0" y="126.5" font-size="12.5" fill="#E7E7EE" text-anchor="middle" font-weight="800">PIPELINES</text>
+  <text x="511.0" y="144.5" font-size="11.5" fill="#C9CBD6" text-anchor="middle">bronze, silver, gold</text>
+  <text x="511.0" y="162.5" font-size="11.5" fill="#C9CBD6" text-anchor="middle">streaming tables, MVs §05</text>
+  <text x="511.0" y="180.5" font-size="11.5" fill="#C9CBD6" text-anchor="middle">expectations  §06</text>
+  <text x="511.0" y="198.5" font-size="11.5" fill="#C9CBD6" text-anchor="middle">AUTO CDC  §07</text>
+  <text x="511.0" y="216.5" font-size="11.5" fill="#C9CBD6" text-anchor="middle">flows, sinks  §08</text>
+  <rect x="656.0" y="52.0" width="200.0" height="50.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
+  <text x="756.0" y="72.5" font-size="12" fill="#E7E7EE" text-anchor="middle" font-weight="800">metric views</text>
+  <text x="756.0" y="90.5" font-size="11.5" fill="#C9CBD6" text-anchor="middle">§12</text>
+  <path d="M618.0 77.0 L656.0 77.0" fill="none" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#cm)"/>
+  <rect x="656.0" y="112.0" width="200.0" height="50.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
+  <text x="756.0" y="132.5" font-size="12" fill="#E7E7EE" text-anchor="middle" font-weight="800">dashboards, Genie</text>
+  <text x="756.0" y="150.5" font-size="11.5" fill="#C9CBD6" text-anchor="middle">§13</text>
+  <path d="M618.0 137.0 L656.0 137.0" fill="none" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#cm)"/>
+  <rect x="656.0" y="172.0" width="200.0" height="50.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
+  <text x="756.0" y="192.5" font-size="12" fill="#E7E7EE" text-anchor="middle" font-weight="800">feature tables</text>
+  <text x="756.0" y="210.5" font-size="11.5" fill="#C9CBD6" text-anchor="middle">§15</text>
+  <path d="M618.0 197.0 L656.0 197.0" fill="none" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#cm)"/>
+  <rect x="656.0" y="232.0" width="200.0" height="50.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
+  <text x="756.0" y="252.5" font-size="12" fill="#E7E7EE" text-anchor="middle" font-weight="800">AI Search index</text>
+  <text x="756.0" y="270.5" font-size="11.5" fill="#C9CBD6" text-anchor="middle">§16</text>
+  <path d="M618.0 257.0 L656.0 257.0" fill="none" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#cm)"/>
+  <rect x="24.0" y="304.0" width="832.0" height="44.0" rx="8" fill="#1e2550" stroke="#5C78FF" stroke-width="1.4" stroke-dasharray="4 3"/>
+  <text x="440.0" y="330.5" font-size="12" fill="#E7E7EE" text-anchor="middle" font-weight="800">LAKEFLOW JOBS: triggers, parameters, retries, repair  §09-10</text>
+  <rect x="24.0" y="360.0" width="832.0" height="44.0" rx="8" fill="#1e2550" stroke="#5C78FF" stroke-width="1.4" stroke-dasharray="4 3"/>
+  <text x="440.0" y="386.5" font-size="12" fill="#E7E7EE" text-anchor="middle" font-weight="800">UNITY CATALOG: permissions, lineage and audit under every box</text>
+</svg>
+<figcaption>Every section of this page is one box on this path. Unity Catalog permissions and lineage apply to all of it, and a job decides when each part runs.</figcaption>
+</figure>
+
+<div class="cx reveal"><span>one path, <b>many consumers</b></span><span>Unity Catalog <b>under every box</b></span><span>Jobs <b>decide when</b></span></div>
+
+<!-- ============================================================ 03 -->
+<p class="promptline">~/databricks <b>❯</b> getting data in · pick the method before the code</p>
+<h2 id="s03" class="reveal"><span class="hico"><svg class="ico"><use href="#i-link"/></svg></span><span class="n">03.</span><span>Ingestion: picking a method</span></h2>
+<p class="sectionsub reveal">Five ways in, chosen by where the data lives and how often it changes</p>
+
+<div class="prose reveal">
+<p>Files in cloud storage have three loaders, and the difference that matters is whether a rerun loads the same file twice. <b><code>CREATE TABLE AS SELECT ... FROM read_files(...)</code></b> reads everything every time: fine for a one-off or a small reference file, wrong for a folder that grows. <b><code>COPY INTO</code></b> remembers which files it already loaded and skips them, so a retried run is safe; it is plain SQL and suits thousands of files on a schedule. <b>Auto Loader</b> (<code>cloudFiles</code>, or <code>STREAM read_files</code> inside a streaming table) is the incremental engine built on Structured Streaming: it tracks files in its checkpoint, scales to millions of files per hour, evolves the schema, and runs as a stream or as a triggered batch.</p>
+</div>
+
+<p class="file reveal">example · Databricks SQL · per the docs and Databricks Academy, not run here</p>
+<pre class="reveal"><code><span class="ln"> 1</span>  <span class="c">-- 1. one-off: reads every file, every run</span>
+<span class="ln"> 2</span>  <span class="k">CREATE</span> <span class="k">TABLE</span> ref.countries <span class="k">AS</span>
+<span class="ln"> 3</span>  <span class="k">SELECT</span> * <span class="k">FROM</span> read_files(<span class="g">'/Volumes/raw/ref/countries'</span>, format =&gt; <span class="g">'csv'</span>, header =&gt; true);
+<span class="ln"> 4</span>  
+<span class="ln"> 5</span>  <span class="c">-- 2. COPY INTO: skips files it already loaded, so a retry is safe</span>
+<span class="ln"> 6</span>  <span class="k">CREATE</span> <span class="k">TABLE</span> <span class="k">IF</span> <span class="k">NOT</span> EXISTS bronze.orders_copy;
+<span class="ln"> 7</span>  <span class="k">COPY</span> <span class="k">INTO</span> bronze.orders_copy
+<span class="ln"> 8</span>  <span class="k">FROM</span> <span class="g">'/Volumes/raw/shop/orders'</span>
+<span class="ln"> 9</span>  <span class="k">FILEFORMAT</span> = JSON
+<span class="ln">10</span>  <span class="k">COPY_OPTIONS</span> (<span class="g">'mergeSchema'</span> = <span class="g">'true'</span>);
+<span class="ln">11</span>  
+<span class="ln">12</span>  <span class="c">-- 3. Auto Loader in SQL: a streaming table refreshed on a schedule</span>
+<span class="ln">13</span>  <span class="k">CREATE</span> <span class="k">OR</span> <span class="k">REFRESH</span> <span class="k">STREAMING</span> <span class="k">TABLE</span> bronze.orders
+<span class="ln">14</span>  <span class="k">SCHEDULE</span> <span class="k">EVERY</span> 1 <span class="k">HOUR</span>
+<span class="ln">15</span>  <span class="k">AS</span> <span class="k">SELECT</span> * <span class="k">FROM</span> <span class="k">STREAM</span> read_files(<span class="g">'/Volumes/raw/shop/orders'</span>, format =&gt; <span class="g">'json'</span>);</code></pre>
+
+<div class="prose reveal">
+<p>Data that is not in files has two more doors. <b>Lakeflow Connect managed connectors</b> pull from SaaS applications (Salesforce, Workday) and databases (SQL Server, PostgreSQL, MySQL) into streaming tables, with CDC handled for you. The two architectures differ, and the difference is a classic follow-up. A SaaS connector is one serverless pipeline that calls the public API. A database connector adds an <b>ingestion gateway</b>: a pipeline on classic compute that sits close to the database (inside your network if it must), reads the change log, and stages changes in a Unity Catalog volume; a second, serverless pipeline applies them. The gateway exists for networking (databases behind a firewall) and for load (one connection to the database, fanned out to many pipelines). When no managed connector exists, Partner Connect (Fivetran, Qlik and others) or your own CDC into Kafka (see <a href="/spark-kafka-streaming/#s14">CDC from the WAL to Kafka</a>) fill the gap.</p>
+<p>Two features avoid copying at all. <b>Lakehouse Federation</b> queries an external database in place through a foreign catalog: right for exploration and for a migration in progress, wrong as the production path for heavy queries, because every query hits the source. <b>Delta Sharing</b> and Marketplace give you live, read-only tables from another organization without a pipeline. The platform view of both is in <a href="/databricks-data-engineering/#s14">Sharing and federation</a>.</p>
+</div>
+
+<div class="tablewrap reveal">
+<table>
+<thead><tr><th>Method</th><th>Re-run safe</th><th>Scale</th><th>Use it for</th></tr></thead>
+<tbody>
+<tr><td>CTAS + <code>read_files</code></td><td>no, reads all files</td><td>small</td><td>one-off loads, small reference data</td></tr>
+<tr><td><code>COPY INTO</code></td><td>yes, skips loaded files</td><td>thousands of files</td><td>scheduled SQL loads, simple teams</td></tr>
+<tr><td>Auto Loader / <code>STREAM read_files</code></td><td>yes, checkpoint</td><td>millions of files per hour</td><td>the default for files that keep arriving</td></tr>
+<tr><td>Lakeflow Connect managed connector</td><td>yes, managed CDC</td><td>per source limits</td><td>SaaS apps and operational databases</td></tr>
+<tr><td>Lakehouse Federation</td><td>nothing is copied</td><td>limited by the source</td><td>exploration, migration, small lookups</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="def reveal">
+<p class="t">They will ask: "Files land in S3 all day. How do you ingest them?"</p>
+<p style="margin:0">Auto Loader into a bronze streaming table, reading from a Unity Catalog volume or external location, with the checkpoint tracking which files are done. Triggered every few minutes if the latency allows (cheap, the cluster stops), continuous only if it must be. Keep bronze close to raw: all columns, the source file name from <code>_metadata</code>, and <code>_rescued_data</code> so nothing is silently lost (§04). COPY INTO only if the team wants plain SQL and the file count stays in the thousands.</p>
+</div>
+
+<div class="cx reveal"><span>CTAS <b>re-reads all</b></span><span>COPY INTO <b>skips loaded</b></span><span>Auto Loader <b>the default</b></span><span class="w">Federation <b>hits the source</b></span></div>
+
+<!-- ============================================================ 04 -->
+<p class="promptline">~/databricks <b>❯</b> getting data in · the source sends something new</p>
+<h2 id="s04" class="reveal"><span class="hico"><svg class="ico"><use href="#i-search"/></svg></span><span class="n">04.</span><span>Auto Loader and semi-structured data</span></h2>
+<p class="sectionsub reveal">Schema inference, evolution modes, rescued data, file metadata, and JSON as STRING, STRUCT or VARIANT</p>
+
+<div class="prose reveal">
+<p>Auto Loader needs two locations besides the source: a <b>schema location</b>, where it stores the schema it inferred and every version after, and a <b>checkpoint</b>, where the stream records which files it processed. Lose the checkpoint and it reprocesses everything; share one between two streams and both break. Without type hints it infers JSON and CSV columns as strings, which is the safe default for bronze; <code>cloudFiles.inferColumnTypes</code> and <code>cloudFiles.schemaHints</code> narrow the types where you know them.</p>
+</div>
+
+<p class="file reveal">example · Python on Databricks · per the docs and Databricks Academy, not run here</p>
+<pre class="reveal"><code><span class="ln"> 1</span>  (spark.readStream.format(<span class="g">"cloudFiles"</span>)
+<span class="ln"> 2</span>      .option(<span class="g">"cloudFiles.format"</span>, <span class="g">"json"</span>)
+<span class="ln"> 3</span>      .option(<span class="g">"cloudFiles.schemaLocation"</span>, <span class="g">"/Volumes/main/bronze/_schemas/orders"</span>)
+<span class="ln"> 4</span>      .option(<span class="g">"cloudFiles.schemaEvolutionMode"</span>, <span class="g">"addNewColumns"</span>)    <span class="c"># the default</span>
+<span class="ln"> 5</span>      .option(<span class="g">"cloudFiles.schemaHints"</span>, <span class="g">"amount DECIMAL(12,2), order_ts TIMESTAMP"</span>)
+<span class="ln"> 6</span>      .load(<span class="g">"/Volumes/main/raw/orders"</span>)
+<span class="ln"> 7</span>      .select(<span class="g">"*"</span>,
+<span class="ln"> 8</span>              <span class="g">"_metadata.file_name"</span>,                                  <span class="c"># hidden column:</span>
+<span class="ln"> 9</span>              <span class="g">"_metadata.file_modification_time"</span>)                     <span class="c"># select it explicitly</span>
+<span class="ln">10</span>      .writeStream
+<span class="ln">11</span>      .option(<span class="g">"checkpointLocation"</span>, <span class="g">"/Volumes/main/bronze/_checkpoints/orders"</span>)
+<span class="ln">12</span>      .trigger(availableNow=<span class="k">True</span>)                                     <span class="c"># drain, then stop</span>
+<span class="ln">13</span>      .toTable(<span class="g">"main.bronze.orders"</span>))</code></pre>
+
+<div class="prose reveal">
+<p>When a file brings a column the schema does not have, the <b>evolution mode</b> decides what happens. The default, <code>addNewColumns</code>, stops the stream with an error, records the new column in the schema location, and succeeds on restart, which is why Auto Loader jobs should run with retries. The others trade that interruption for something else:</p>
+</div>
+
+<div class="tablewrap reveal">
+<table>
+<thead><tr><th>Mode</th><th>A new column arrives</th><th>Choose it when</th></tr></thead>
+<tbody>
+<tr><td><code>addNewColumns</code> (default)</td><td>stream fails once, schema updated, restart picks it up</td><td>bronze should grow with the source; jobs have retries</td></tr>
+<tr><td><code>rescue</code></td><td>schema never changes; the new field goes to <code>_rescued_data</code></td><td>the table schema is a contract and must not move</td></tr>
+<tr><td><code>failOnNewColumns</code></td><td>stream fails and stays failed until someone acts</td><td>every change needs a human decision</td></tr>
+<tr><td><code>none</code></td><td>new columns are ignored</td><td>you only want known columns (rare; data is lost)</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="prose reveal">
+<p>The <b>rescued data column</b> is the safety net under all of them. When a value does not fit its column, a <code>"$100"</code> in a <code>BIGINT</code> column, or a field the schema does not know, Auto Loader puts NULL in the column and writes the original value into <code>_rescued_data</code> as JSON, with the source file path. A row without problems has NULL there. <code>read_files</code> and <code>spark.read</code> offer the same column. Monitoring <code>count(*) WHERE _rescued_data IS NOT NULL</code> per load is the cheapest data-quality alarm you will ever build.</p>
+<p>The hidden <b><code>_metadata</code> column</b> exists on every file-based read: <code>file_path</code>, <code>file_name</code>, <code>file_size</code>, <code>file_modification_time</code> and more. It only appears if you select it. Store at least the file name in bronze: when a bad number shows up in gold, it is how you find the file, the partner and the day.</p>
+</div>
+
+<h3 class="reveal">JSON: STRING, STRUCT or VARIANT</h3>
+
+<div class="prose reveal">
+<p>Nested JSON can live in a table three ways. As a <b>STRING</b>, it accepts anything and you extract fields at query time with the colon syntax (<code>raw:customer.city</code>), parsing the text on every read. As a <b>STRUCT</b>, parsed once with <code>from_json</code> and a schema (<code>schema_of_json</code> can draft one from a sample), it is typed and fast, but a field the schema lacks is dropped. As a <b>VARIANT</b>, created with <code>parse_json</code>, it stores the document in an efficient binary form without a fixed schema, so new fields survive and reads are much faster than on a string; you extract with the same colon syntax and cast. VARIANT is the usual choice for bronze when the shape drifts, STRUCT for silver where the shape is agreed. The Spark functions behind all three (<code>from_json</code>, <code>explode</code>, <code>transform</code>) are run for real in <a href="/spark-kafka-streaming/#s09">Spark §09</a>.</p>
+</div>
+
+<p class="file reveal">example · Databricks SQL · per the docs and Databricks Academy, not run here</p>
+<pre class="reveal"><code><span class="ln">1</span>  <span class="k">CREATE</span> <span class="k">OR</span> <span class="k">REFRESH</span> <span class="k">STREAMING</span> <span class="k">TABLE</span> bronze.events <span class="k">AS</span>
+<span class="ln">2</span>  <span class="k">SELECT</span> parse_json(value) <span class="k">AS</span> doc,                      <span class="c">-- VARIANT: keeps unknown fields</span>
+<span class="ln">3</span>         _metadata.file_name <span class="k">AS</span> source_file
+<span class="ln">4</span>  <span class="k">FROM</span> <span class="k">STREAM</span> read_files(<span class="g">'/Volumes/raw/app/events'</span>, format =&gt; <span class="g">'text'</span>);
+<span class="ln">5</span>  
+<span class="ln">6</span>  <span class="k">SELECT</span> doc:user.id::<span class="k">STRING</span>            <span class="k">AS</span> user_id,     <span class="c">-- path extraction, then cast</span>
+<span class="ln">7</span>         doc:items[0].sku::<span class="k">STRING</span>       <span class="k">AS</span> first_sku,
+<span class="ln">8</span>         doc:amount::<span class="k">DECIMAL</span>(12,2)      <span class="k">AS</span> amount
+<span class="ln">9</span>  <span class="k">FROM</span> bronze.events;</code></pre>
+
+<div class="def reveal">
+<p class="t">They will ask: "A partner changed a column from a number to text and the pipeline is green. Why, and how would you have caught it?"</p>
+<p style="margin:0">With schema hints or an inferred numeric type, values that no longer parse become NULL in the column and land in <code>_rescued_data</code>, so nothing fails. Catch it with an expectation or a monitor on the rescued column (count per load, alert above zero) and on null rates of key columns. If the schema is a contract, use <code>rescue</code> mode so the table never changes shape, and quarantine or alert on rescued rows (§06).</p>
+</div>
+
+<div class="cx reveal"><span>schemaLocation <b>+ checkpoint</b></span><span>addNewColumns <b>restart</b></span><span>_rescued_data <b>keeps it</b></span><span class="w">_metadata <b>select it</b></span></div>
+
+<!-- ============================================================ 05 -->
+<p class="promptline">~/databricks <b>❯</b> pipelines · declare the tables, not the steps</p>
+<h2 id="s05" class="reveal"><span class="hico"><svg class="ico"><use href="#i-layers"/></svg></span><span class="n">05.</span><span>Declarative Pipelines: tables, views and flows</span></h2>
+<p class="sectionsub reveal">Streaming tables for appends, materialized views for answers, and the engine works out the order</p>
+
+<div class="prose reveal">
+<p>In a Declarative Pipeline you declare datasets and the queries that fill them; the engine builds the dependency graph, orders the work, manages checkpoints and retries, and records everything in an event log. There are three kinds of dataset, and choosing between them is most of the design:</p>
+</div>
+
+<div class="tablewrap reveal">
+<table>
+<thead><tr><th>Dataset</th><th>Processes</th><th>Use it for</th><th>Watch out</th></tr></thead>
+<tbody>
+<tr><td><b>streaming table</b></td><td>only new input, once (append semantics)</td><td>ingestion, append-only transforms, CDC targets</td><td>a changed query does not reprocess old rows unless you full-refresh</td></tr>
+<tr><td><b>materialized view</b></td><td>the full result, kept correct; refreshed incrementally when the engine can</td><td>joins, aggregates, gold tables, anything that must reflect updates and deletes</td><td>refresh cost; non-deterministic functions force a full recompute</td></tr>
+<tr><td><b>view</b> / temporary view</td><td>nothing stored; computed when read</td><td>intermediate logic, reuse inside the pipeline</td><td>cannot be a streaming source</td></tr>
+</tbody>
+</table>
+</div>
+
+<p class="file reveal">example · Databricks SQL · per the docs and Databricks Academy, not run here</p>
+<pre class="reveal"><code><span class="ln"> 1</span>  <span class="c">-- bronze: incremental ingestion</span>
+<span class="ln"> 2</span>  <span class="k">CREATE</span> <span class="k">OR</span> <span class="k">REFRESH</span> <span class="k">STREAMING</span> <span class="k">TABLE</span> bronze.orders <span class="k">AS</span>
+<span class="ln"> 3</span>  <span class="k">SELECT</span> *, current_timestamp() <span class="k">AS</span> ingested_at, _metadata.file_name <span class="k">AS</span> source_file
+<span class="ln"> 4</span>  <span class="k">FROM</span> <span class="k">STREAM</span> read_files(<span class="g">'/Volumes/raw/shop/orders'</span>, format =&gt; <span class="g">'json'</span>);
+<span class="ln"> 5</span>  
+<span class="ln"> 6</span>  <span class="c">-- silver: still append-only, so still a streaming table</span>
+<span class="ln"> 7</span>  <span class="k">CREATE</span> <span class="k">OR</span> <span class="k">REFRESH</span> <span class="k">STREAMING</span> <span class="k">TABLE</span> silver.orders <span class="k">AS</span>
+<span class="ln"> 8</span>  <span class="k">SELECT</span> order_id, customer_id, CAST(amount <span class="k">AS</span> <span class="k">DECIMAL</span>(12,2)) <span class="k">AS</span> amount,
+<span class="ln"> 9</span>         to_timestamp(order_ts) <span class="k">AS</span> order_ts
+<span class="ln">10</span>  <span class="k">FROM</span> <span class="k">STREAM</span> bronze.orders;
+<span class="ln">11</span>  
+<span class="ln">12</span>  <span class="c">-- gold: an aggregate must see corrections, so a materialized view</span>
+<span class="ln">13</span>  <span class="k">CREATE</span> <span class="k">OR</span> <span class="k">REFRESH</span> <span class="k">MATERIALIZED</span> <span class="k">VIEW</span> gold.daily_revenue <span class="k">AS</span>
+<span class="ln">14</span>  <span class="k">SELECT</span> date(order_ts) <span class="k">AS</span> order_date, SUM(amount) <span class="k">AS</span> revenue, COUNT(*) <span class="k">AS</span> orders
+<span class="ln">15</span>  <span class="k">FROM</span> silver.orders
+<span class="ln">16</span>  <span class="k">GROUP</span> <span class="k">BY</span> date(order_ts);</code></pre>
+
+<div class="prose reveal">
+<p><code>STREAM</code> is the important word: it reads the source incrementally. Leave it out and a streaming table cannot be defined from that source, while a materialized view reads it in full. The Python API declares the same things with decorators in the <code>pyspark.pipelines</code> module:</p>
+</div>
+
+<p class="file reveal">example · Python on Databricks · per the docs and Databricks Academy, not run here</p>
+<pre class="reveal"><code><span class="ln"> 1</span>  <span class="k">from</span> pyspark <span class="k">import</span> pipelines <span class="k">as</span> dp
+<span class="ln"> 2</span>  <span class="k">from</span> pyspark.sql <span class="k">import</span> functions <span class="k">as</span> F
+<span class="ln"> 3</span>  
+<span class="ln"> 4</span>  @dp.table(name=<span class="g">"silver.orders"</span>)                   <span class="c"># streaming table: returns a stream</span>
+<span class="ln"> 5</span>  @dp.expect_or_drop(<span class="g">"valid_amount"</span>, <span class="g">"amount &gt;= 0"</span>)
+<span class="ln"> 6</span>  <span class="k">def</span> silver_orders():
+<span class="ln"> 7</span>      <span class="k">return</span> (spark.readStream.table(<span class="g">"bronze.orders"</span>)
+<span class="ln"> 8</span>              .select(<span class="g">"order_id"</span>, <span class="g">"customer_id"</span>, F.col(<span class="g">"amount"</span>).cast(<span class="g">"decimal(12,2)"</span>)))
+<span class="ln"> 9</span>  
+<span class="ln">10</span>  @dp.materialized_view(name=<span class="g">"gold.revenue_by_customer"</span>)
+<span class="ln">11</span>  <span class="k">def</span> revenue_by_customer():
+<span class="ln">12</span>      <span class="k">return</span> (spark.read.table(<span class="g">"silver.orders"</span>)
+<span class="ln">13</span>              .groupBy(<span class="g">"customer_id"</span>).agg(F.sum(<span class="g">"amount"</span>).alias(<span class="g">"revenue"</span>)))</code></pre>
+
+<div class="prose reveal">
+<p>Pipeline settings answer the operational questions. <b>Triggered</b> mode updates every table once and stops; <b>continuous</b> mode keeps running for low latency at the cost of always-on compute. Compute is serverless by default, or classic with your own cluster policy. A <b>full refresh</b> truncates streaming tables and reprocesses from the source, which is a disaster if the source no longer has old data, so protect such tables with the table property <code>pipelines.reset.allowed = false</code>. The <b>event log</b> records every update, row counts, expectation results and lineage, and can be published as a table you query and alert on.</p>
+</div>
+
+<div class="def reveal">
+<p class="t">They will ask: "Streaming table or materialized view for the silver layer?"</p>
+<p style="margin:0">Streaming table if silver is append-only (clean, cast, filter each new bronze row once): it is cheapest and processes each row exactly once. Materialized view if silver must reflect updates or deletes in its inputs, or joins tables that both change. Gold aggregates are almost always materialized views, because a late correction in silver must change yesterday&#x27;s total. And a streaming table only sees new rows: if the logic changes, old rows keep the old logic until a full refresh.</p>
+</div>
+
+<div class="cx reveal"><span>streaming table <b>each row once</b></span><span>MV <b>always correct</b></span><span>view <b>not stored</b></span><span class="w">full refresh <b>replays</b></span></div>
+
+<!-- ============================================================ 06 -->
+<p class="promptline">~/databricks <b>❯</b> pipelines · bad rows are a decision, not an accident</p>
+<h2 id="s06" class="reveal"><span class="hico"><svg class="ico"><use href="#i-check"/></svg></span><span class="n">06.</span><span>Expectations and quarantine</span></h2>
+<p class="sectionsub reveal">Warn, drop or fail per rule, and keep the rejected rows somewhere you can see them</p>
+
+<div class="prose reveal">
+<p>An <b>expectation</b> is a named boolean rule on a dataset, checked row by row. Its action decides what a failing row does. <b>Warn</b> (the default) keeps the row and counts the failure. <b>Drop</b> removes the row and counts it. <b>Fail</b> stops the update of that one flow; the rest of the pipeline continues, and someone has to fix the data and rerun. All results land in the event log, so quality becomes a metric over time, not an incident.</p>
+</div>
+
+<p class="file reveal">example · Databricks SQL · per the docs and Databricks Academy, not run here</p>
+<pre class="reveal"><code><span class="ln">1</span>  <span class="k">CREATE</span> <span class="k">OR</span> <span class="k">REFRESH</span> <span class="k">STREAMING</span> <span class="k">TABLE</span> silver.orders (
+<span class="ln">2</span>    <span class="k">CONSTRAINT</span> valid_channel <span class="k">EXPECT</span> (channel <span class="k">IN</span> (<span class="g">'app'</span>, <span class="g">'web'</span>, <span class="g">'store'</span>)),        <span class="c">-- warn</span>
+<span class="ln">3</span>    <span class="k">CONSTRAINT</span> valid_amount  <span class="k">EXPECT</span> (amount &gt;= 0)          <span class="k">ON</span> <span class="k">VIOLATION</span> <span class="k">DROP</span> <span class="k">ROW</span>,
+<span class="ln">4</span>    <span class="k">CONSTRAINT</span> has_order_id  <span class="k">EXPECT</span> (order_id <span class="k">IS</span> <span class="k">NOT</span> <span class="k">NULL</span>) <span class="k">ON</span> <span class="k">VIOLATION</span> <span class="k">FAIL</span> <span class="k">UPDATE</span>
+<span class="ln">5</span>  )
+<span class="ln">6</span>  <span class="k">AS</span> <span class="k">SELECT</span> * <span class="k">FROM</span> <span class="k">STREAM</span> bronze.orders;</code></pre>
+
+<div class="prose reveal">
+<p>Drop has a cost: the rows are gone from the pipeline, and only their count survives. When someone will need to fix and replay them, <b>quarantine</b> instead: write the same rule twice, once to keep the good rows and once, inverted, to keep the bad ones in their own table. The quarantine table is what the data owner reviews, and the count in it is what you alert on. Pick the action per rule by asking who pays for a wrong row: a missing key would corrupt a merge downstream (fail), a negative amount is a known producer bug (quarantine), an unknown channel is informational (warn).</p>
+</div>
+
+<p class="file reveal">example · Databricks SQL · per the docs and Databricks Academy, not run here</p>
+<pre class="reveal"><code><span class="ln">1</span>  <span class="k">CREATE</span> <span class="k">OR</span> <span class="k">REFRESH</span> <span class="k">STREAMING</span> <span class="k">TABLE</span> silver.orders_valid <span class="k">AS</span>
+<span class="ln">2</span>  <span class="k">SELECT</span> * <span class="k">FROM</span> <span class="k">STREAM</span> bronze.orders <span class="k">WHERE</span> amount &gt;= 0 <span class="k">AND</span> order_id <span class="k">IS</span> <span class="k">NOT</span> <span class="k">NULL</span>;
+<span class="ln">3</span>  
+<span class="ln">4</span>  <span class="k">CREATE</span> <span class="k">OR</span> <span class="k">REFRESH</span> <span class="k">STREAMING</span> <span class="k">TABLE</span> quarantine.orders_invalid <span class="k">AS</span>
+<span class="ln">5</span>  <span class="k">SELECT</span> *, current_timestamp() <span class="k">AS</span> quarantined_at
+<span class="ln">6</span>  <span class="k">FROM</span> <span class="k">STREAM</span> bronze.orders <span class="k">WHERE</span> <span class="k">NOT</span> (amount &gt;= 0 <span class="k">AND</span> order_id <span class="k">IS</span> <span class="k">NOT</span> <span class="k">NULL</span>);</code></pre>
+
+<div class="prose reveal">
+<p>Expectations check rows. Checks across rows (uniqueness of a key, a row count close to yesterday&#x27;s, totals that reconcile with the source) belong in a materialized view that computes the check, or in a job task that runs after the pipeline and fails the run, see §10. One detail from the docs: a materialized view with expectations is always fully recomputed, not incrementally refreshed, so put row rules on the streaming tables upstream.</p>
+</div>
+
+<div class="def reveal">
+<p class="t">They will ask: "Some orders have negative amounts. What do you do in the pipeline?"</p>
+<p style="margin:0">Not drop silently. Quarantine them: the silver table keeps valid rows, a quarantine table keeps the rest with a timestamp and the rule that failed, and an alert fires when the quarantine count rises. Tell the producer, because it is their bug. Use fail only for rules whose violation would corrupt everything downstream, such as a NULL merge key. Warn for rules you are still learning about.</p>
+</div>
+
+<div class="cx reveal"><span>warn <b>keep</b></span><span>drop <b>discard</b></span><span>fail <b>stop the flow</b></span><span class="w">quarantine <b>when someone must fix it</b></span></div>
+
+<!-- ============================================================ 07 -->
+<p class="promptline">~/databricks <b>❯</b> pipelines · the source changes rows, not just adds them</p>
+<h2 id="s07" class="reveal"><span class="hico"><svg class="ico"><use href="#i-recur"/></svg></span><span class="n">07.</span><span>AUTO CDC: SCD type 1 and type 2</span></h2>
+<p class="sectionsub reveal">One statement replaces a hand-written MERGE: keys, ordering, deletes and history</p>
+
+<div class="prose reveal">
+<p>A change feed (from Lakeflow Connect, Debezium, or a source that exports changes) is a stream of inserts, updates and deletes, possibly out of order and possibly with several changes per key in one batch. Applying it with <code>MERGE</code> by hand means deduplicating per key, ordering by a sequence, handling deletes, and, for history, closing the old row and opening the new one. <b><code>AUTO CDC</code></b> (formerly <code>APPLY CHANGES</code>) does all of it declaratively, and the clauses are the interview:</p>
+</div>
+
+<p class="file reveal">example · Databricks SQL · per the docs and Databricks Academy, not run here</p>
+<pre class="reveal"><code><span class="ln"> 1</span>  <span class="k">CREATE</span> <span class="k">OR</span> <span class="k">REFRESH</span> <span class="k">STREAMING</span> <span class="k">TABLE</span> silver.customers;
+<span class="ln"> 2</span>  
+<span class="ln"> 3</span>  <span class="k">CREATE</span> <span class="k">FLOW</span> customers_cdc <span class="k">AS</span>
+<span class="ln"> 4</span>  <span class="k">AUTO</span> <span class="k">CDC</span> <span class="k">INTO</span> silver.customers
+<span class="ln"> 5</span>  <span class="k">FROM</span> <span class="k">STREAM</span> bronze.customer_changes
+<span class="ln"> 6</span>  <span class="k">KEYS</span> (customer_id)                               <span class="c">-- how a change finds its row</span>
+<span class="ln"> 7</span>  <span class="k">APPLY</span> <span class="k">AS</span> <span class="k">DELETE</span> <span class="k">WHEN</span> op = <span class="g">'DELETE'</span>               <span class="c">-- which changes are deletes</span>
+<span class="ln"> 8</span>  <span class="k">SEQUENCE</span> <span class="k">BY</span> change_ts                            <span class="c">-- the order of truth, not arrival</span>
+<span class="ln"> 9</span>  <span class="k">COLUMNS</span> * <span class="k">EXCEPT</span> (op, change_ts)                 <span class="c">-- drop the CDC bookkeeping</span>
+<span class="ln">10</span>  <span class="k">STORED</span> <span class="k">AS</span> <span class="k">SCD</span> <span class="k">TYPE</span> 1;                            <span class="c">-- keep only the latest</span></code></pre>
+
+<div class="prose reveal">
+<p><code>SEQUENCE BY</code> is what makes it correct: if the update from 10:05 arrives after the one from 10:07, the 10:07 version still wins. A hand-written merge that takes the last arrived row gets this wrong. Change <code>STORED AS SCD TYPE 1</code> to <b><code>SCD TYPE 2</code></b> and the target keeps every version, with two columns the engine maintains: <code>__START_AT</code> and <code>__END_AT</code>, taken from the sequence column. The current row has <code>__END_AT</code> NULL. A delete closes the row instead of removing it.</p>
+</div>
+
+<div class="tablewrap reveal">
+<table>
+<thead><tr><th>customer_id</th><th>city</th><th>__START_AT</th><th>__END_AT</th><th>meaning</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Hanoi</td><td>2026-05-01</td><td>2026-05-20</td><td>old version, closed by the 05-20 update</td></tr>
+<tr><td>1</td><td>Da Nang</td><td>2026-05-20</td><td>NULL</td><td>current version</td></tr>
+<tr><td>2</td><td>Hue</td><td>2026-05-01</td><td>2026-06-02</td><td>deleted on 06-02: closed, not removed</td></tr>
+<tr><td>3</td><td>Can Tho</td><td>2026-06-10</td><td>NULL</td><td>inserted, current</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="prose reveal">
+<p>Two more clauses come up. <code>TRACK HISTORY ON * EXCEPT (last_login)</code> limits which columns create a new version, so a column that changes every day does not explode the table. <code>APPLY AS TRUNCATE WHEN</code> handles a source that signals "everything was reloaded". When the source can only give full snapshots, not changes, <code>create_auto_cdc_from_snapshot_flow</code> in Python compares consecutive snapshots and derives the changes for you. Downstream, query SCD2 with an as-of join: the row whose <code>__START_AT</code> is at or before the fact&#x27;s time and whose <code>__END_AT</code> is after it or NULL. The modeling side, and SCD2 in plain SQL, is in <a href="/data-modeling/">Data Modeling</a>.</p>
+</div>
+
+<div class="def reveal">
+<p class="t">They will ask: "Changes arrive out of order and some keys change twice in one batch. How do you keep the customer table right?"</p>
+<p style="margin:0"><code>AUTO CDC</code> with <code>KEYS</code> on the business key and <code>SEQUENCE BY</code> a source-side sequence (a commit LSN or a change timestamp), never the arrival time. It keeps the latest change per key within a batch and ignores a change older than what the target already has. Type 1 if only the current state matters; type 2 with <code>TRACK HISTORY ON</code> the columns the business wants to analyze over time.</p>
+</div>
+
+<div class="cx reveal"><span>KEYS <b>find the row</b></span><span>SEQUENCE BY <b>truth order</b></span><span>SCD2 <b>__END_AT NULL</b></span><span class="w">never <b>by arrival</b></span></div>
+
+<!-- ============================================================ 08 -->
+<p class="promptline">~/databricks <b>❯</b> pipelines · more than one source, more than one target</p>
+<h2 id="s08" class="reveal"><span class="hico"><svg class="ico"><use href="#i-flow"/></svg></span><span class="n">08.</span><span>Joins, append flows, multiplex and sinks</span></h2>
+<p class="sectionsub reveal">Enrich a stream, fan one topic out to many tables, and write outside the lakehouse</p>
+
+<div class="prose reveal">
+<p>Joins in a pipeline come in three shapes. A <b>stream-snapshot</b> join enriches each new row of a streaming table with the current state of a dimension: cheap, but a later change to the dimension does not rewrite rows already joined. A join inside a <b>materialized view</b> recomputes against the latest data on both sides, so it is always correct and costs a refresh. A <b>stream-stream</b> join matches events from two streams that arrive close in time and needs watermarks to bound its state, exactly as in plain Structured Streaming (<a href="/spark-kafka-streaming/#s18">Spark §18</a>).</p>
+</div>
+
+<h3 class="reveal">Append flows: many sources, one table</h3>
+
+<div class="prose reveal">
+<p>A streaming table normally has one defining query. An <b>append flow</b> adds more writers to the same table: orders from three regional Kafka topics into one <code>bronze.orders</code>, or a one-time backfill flow next to the live flow. Each flow has its own checkpoint, so a new flow can be added later without restarting the others.</p>
+</div>
+
+<p class="file reveal">example · Python on Databricks · per the docs and Databricks Academy, not run here</p>
+<pre class="reveal"><code><span class="ln"> 1</span>  <span class="k">from</span> pyspark <span class="k">import</span> pipelines <span class="k">as</span> dp
+<span class="ln"> 2</span>  
+<span class="ln"> 3</span>  dp.create_streaming_table(<span class="g">"bronze.orders"</span>)
+<span class="ln"> 4</span>  
+<span class="ln"> 5</span>  <span class="k">for</span> region <span class="k">in</span> [<span class="g">"eu"</span>, <span class="g">"us"</span>, <span class="g">"apac"</span>]:
+<span class="ln"> 6</span>      @dp.append_flow(target=<span class="g">"bronze.orders"</span>, name=<span class="g">f"orders_</span>{region}<span class="g">"</span>)
+<span class="ln"> 7</span>      <span class="k">def</span> ingest(region=region):                       <span class="c"># bind the loop variable</span>
+<span class="ln"> 8</span>          <span class="k">return</span> (spark.readStream.format(<span class="g">"kafka"</span>)
+<span class="ln"> 9</span>                  .option(<span class="g">"kafka.bootstrap.servers"</span>, <span class="g">"broker:9092"</span>)
+<span class="ln">10</span>                  .option(<span class="g">"subscribe"</span>, <span class="g">f"orders_</span>{region}<span class="g">"</span>)
+<span class="ln">11</span>                  .load())</code></pre>
+
+<h3 class="reveal">Multiplex: one topic, many event types</h3>
+
+<div class="prose reveal">
+<p>When one source carries many event types (a single Kafka topic with clicks, carts and payments), reading it ten times costs ten scans and ten checkpoints. The <b>multiplex</b> pattern reads it once into one bronze table, then fans out: each silver streaming table filters bronze by event type and applies its own schema. One scan, one checkpoint for the source, independent tables downstream.</p>
+</div>
+
+<h3 class="reveal">Sinks: writing outside the pipeline&#x27;s tables</h3>
+
+<div class="prose reveal">
+<p>Pipeline tables are managed by the pipeline. A <b>sink</b> lets a flow write somewhere else: a Kafka or Event Hubs topic for an operational consumer (reverse ETL), or an external Delta table whose properties you control. That last case matters for interoperability: streaming tables and materialized views cannot have Delta UniForm enabled, so to expose a table to Iceberg readers (Snowflake, Trino, Athena) you write it through a Delta sink to a plain table with UniForm on. Sinks take append flows only.</p>
+</div>
+
+<p class="file reveal">example · Python on Databricks · per the docs and Databricks Academy, not run here</p>
+<pre class="reveal"><code><span class="ln">1</span>  <span class="k">from</span> pyspark <span class="k">import</span> pipelines <span class="k">as</span> dp
+<span class="ln">2</span>  
+<span class="ln">3</span>  dp.create_sink(name=<span class="g">"orders_out"</span>, format=<span class="g">"kafka"</span>,
+<span class="ln">4</span>                 options={<span class="g">"kafka.bootstrap.servers"</span>: <span class="g">"broker:9092"</span>, <span class="g">"topic"</span>: <span class="g">"orders_clean"</span>})
+<span class="ln">5</span>  
+<span class="ln">6</span>  @dp.append_flow(name=<span class="g">"publish_orders"</span>, target=<span class="g">"orders_out"</span>)
+<span class="ln">7</span>  <span class="k">def</span> publish_orders():
+<span class="ln">8</span>      <span class="k">return</span> (spark.readStream.table(<span class="g">"silver.orders"</span>)
+<span class="ln">9</span>              .selectExpr(<span class="g">"CAST(order_id AS STRING) AS key"</span>, <span class="g">"to_json(struct(*)) AS value"</span>))</code></pre>
+
+<div class="def reveal">
+<p class="t">They will ask: "One Kafka topic carries 30 event types. Design the bronze and silver layers."</p>
+<p style="margin:0">One streaming table reads the topic once into bronze, keeping the raw payload (as VARIANT or string), the event type, and Kafka metadata. Each silver table is a streaming table that filters bronze by type and parses its own schema, so a schema change in one event type touches one table. New types become new silver tables without touching ingestion. Thirty separate readers of the topic would cost thirty scans and thirty checkpoints.</p>
+</div>
+
+<div class="cx reveal"><span>append flow <b>many writers</b></span><span>multiplex <b>read once</b></span><span>sink <b>Kafka, Delta</b></span><span class="w">stream-snapshot <b>no rejoin</b></span></div>
+
+<!-- ============================================================ 09 -->
+<p class="promptline">~/databricks <b>❯</b> orchestration · when it runs, with what, on which values</p>
+<h2 id="s09" class="reveal"><span class="hico"><svg class="ico"><use href="#i-clock"/></svg></span><span class="n">09.</span><span>Lakeflow Jobs: tasks, compute, triggers and parameters</span></h2>
+<p class="sectionsub reveal">A job is a DAG of tasks; the trigger decides when, the parameters decide what</p>
+
+<div class="prose reveal">
+<p>A <b>job</b> is a graph of <b>tasks</b>. A task runs one thing: a notebook, a Python script or wheel, a SQL query or file, a pipeline update, a dbt project, another job, or a control-flow step (§10). Dependencies are edges, so independent tasks run in parallel and a task starts when its upstream tasks finish. A pipeline is one task in a job; the job is what schedules it, chains it with what comes before and after, and alerts when it breaks.</p>
+</div>
+
+<div class="tablewrap reveal">
+<table>
+<thead><tr><th>Compute</th><th>Good for</th><th>Avoid for</th></tr></thead>
+<tbody>
+<tr><td><b>serverless</b> (jobs)</td><td>most production work: starts in seconds, no cluster to size, billed per use</td><td>workloads needing custom libraries or settings serverless does not allow</td></tr>
+<tr><td><b>job cluster</b></td><td>classic compute created for the run and terminated after; can be shared by the run&#x27;s tasks</td><td>very short tasks (startup time dominates)</td></tr>
+<tr><td><b>SQL warehouse</b></td><td>SQL tasks, dashboards and alerts refreshed by the job</td><td>Python and Spark code</td></tr>
+<tr><td><b>all-purpose cluster</b></td><td>development only</td><td>production: it bills while idle and is shared with people</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="prose reveal">
+<p>Four <b>triggers</b> start a job, and picking the right one removes most scheduling hacks. A <b>schedule</b> (cron, with a time zone) runs at fixed times. A <b>file arrival</b> trigger starts a run when new files appear in a Unity Catalog volume or external location. A <b>table update</b> trigger starts a run when watched tables change: up to ten Unity Catalog tables, firing when any or all of them updated, with a minimum time between runs so a busy table does not start a run per commit. <b>Continuous</b> starts a new run as soon as the previous one ends, with automatic restarts, for streaming jobs. And every job can be started manually or through the API, CLI or a bundle.</p>
+</div>
+
+<div class="prose reveal">
+<p>Values flow into tasks three ways. <b>Job parameters</b> are defined once and pushed to every task; they override task parameters with the same key and can be overridden per run. <b>Task parameters</b> are per task. Both arrive in a notebook as widgets (<code>dbutils.widgets.get("catalog")</code>) and in SQL as named parameters. <b>Task values</b> are set during a run by an upstream task and read downstream, which is how a task passes a computed result such as a row count or a file path:</p>
+</div>
+
+<p class="file reveal">example · Python on Databricks · per the docs and Databricks Academy, not run here</p>
+<pre class="reveal"><code><span class="ln">1</span>  <span class="c"># task "validate": compute something and publish it for later tasks</span>
+<span class="ln">2</span>  bad = spark.sql(<span class="g">"SELECT count(*) FROM quarantine.orders_invalid WHERE quarantined_at &gt;= current_date()"</span>).first()[0]
+<span class="ln">3</span>  dbutils.jobs.taskValues.set(key=<span class="g">"bad_rows"</span>, value=bad)
+<span class="ln">4</span>  
+<span class="ln">5</span>  <span class="c"># task "publish", downstream of "validate": read it</span>
+<span class="ln">6</span>  bad = dbutils.jobs.taskValues.get(taskKey=<span class="g">"validate"</span>, key=<span class="g">"bad_rows"</span>, default=0)</code></pre>
+
+<div class="prose reveal">
+<p>In the job definition itself, <b>dynamic value references</b> in double braces fill parameters at run time: <code>{{job.run_id}}</code>, <code>{{job.start_time.iso_date}}</code>, <code>{{job.parameters.env}}</code>, <code>{{task.retry_count}}</code>, and <code>{{tasks.validate.values.bad_rows}}</code> for an upstream task value. A SQL task exposes its result the same way (<code>{{tasks.list_regions.output.rows}}</code>), which is how a query can drive a for-each loop. Use the run date from <code>{{job.start_time.iso_date}}</code> or a parameter, not <code>current_date()</code> inside the code, so a rerun for last Tuesday processes last Tuesday (<a href="/data-engineering-fundamentals/#s10">idempotency, Fundamentals §10</a>).</p>
+</div>
+
+<div class="def reveal">
+<p class="t">They will ask: "The job must start when the partner&#x27;s file arrives, not at 2 a.m. How?"</p>
+<p style="margin:0">A file arrival trigger on the volume or external location the partner writes to. The first task ingests with Auto Loader or a pipeline update, so a late or duplicate file is handled by the checkpoint, not by the trigger. Set a minimum time between triggers if the partner writes many small files, and an alert on a duration threshold so "the file never came" is noticed. If the signal is a table changing rather than a file, use a table update trigger instead.</p>
+</div>
+
+<div class="cx reveal"><span>4 triggers <b>incl. file arrival</b></span><span>task values <b>pass results</b></span><span class="w">current_date() <b>use run date</b></span></div>
+
+<!-- ============================================================ 10 -->
+<p class="promptline">~/databricks <b>❯</b> orchestration · branches, loops, failures and repair</p>
+<h2 id="s10" class="reveal"><span class="hico"><svg class="ico"><use href="#i-tree"/></svg></span><span class="n">10.</span><span>Control flow, failures and repair</span></h2>
+<p class="sectionsub reveal">Run-if, if/else and for-each turn a list of tasks into a workflow; repair reruns only what failed</p>
+
+<div class="prose reveal">
+<p>By default a task runs when all its upstream tasks succeeded. <b>Run if</b> changes that per task: <i>all succeeded</i>, <i>at least one succeeded</i>, <i>none failed</i> (upstream may have been skipped), <i>all done</i> (run regardless, the place for cleanup and notifications), <i>at least one failed</i> and <i>all failed</i> (the place for a fallback or an incident task). An <b>if/else</b> task branches on a condition with <code>==</code>, <code>!=</code>, <code>&gt;</code>, <code>&gt;=</code>, <code>&lt;</code>, <code>&lt;=</code> over parameters and task values, for example <code>{{tasks.validate.values.bad_rows}} == 0</code>. A <b>for each</b> task runs one nested task once per item of an input array, passed as <code>{{input}}</code>, with a configurable concurrency; downstream tasks wait for the whole loop.</p>
+</div>
+
+<figure class="diagram reveal">
+<svg viewBox="0 0 880 340" role="img" style="font-variant-ligatures:none" aria-label="A job graph: a file arrival trigger starts a pipeline task, then a validate task that sets the task value bad_rows, then an if/else task. If bad_rows equals 0, a for-each task publishes each region; otherwise a task notifies the owner. A report task runs if all done. Every task has retries, timeouts and notifications, and repair run reruns only failed tasks.">
+  <defs><marker id="cj" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28B9FF"/></marker><marker id="bj" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8AA0FF"/></marker></defs>
+  <text x="440.0" y="26.0" font-size="11" fill="#E7E7EE" text-anchor="middle" letter-spacing="1.6">A JOB WITH A BRANCH, A LOOP AND A CLEAN-UP TASK</text>
+  <rect x="24.0" y="96.0" width="136.0" height="72.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
+  <text x="92.0" y="127.5" font-size="12.5" fill="#E7E7EE" text-anchor="middle" font-weight="800">trigger</text>
+  <text x="92.0" y="145.5" font-size="11.5" fill="#C9CBD6" text-anchor="middle">file arrival</text>
+  <rect x="184.0" y="96.0" width="136.0" height="72.0" rx="8" fill="#16324d" stroke="#28B9FF" stroke-width="1.4"/>
+  <text x="252.0" y="127.5" font-size="12.5" fill="#E7E7EE" text-anchor="middle" font-weight="800">refresh</text>
+  <text x="252.0" y="145.5" font-size="11.5" fill="#C9CBD6" text-anchor="middle">pipeline task</text>
+  <rect x="344.0" y="96.0" width="136.0" height="72.0" rx="8" fill="#16324d" stroke="#28B9FF" stroke-width="1.4"/>
+  <text x="412.0" y="127.5" font-size="12.5" fill="#E7E7EE" text-anchor="middle" font-weight="800">validate</text>
+  <text x="412.0" y="145.5" font-size="11.5" fill="#C9CBD6" text-anchor="middle">sets bad_rows</text>
+  <rect x="504.0" y="96.0" width="140.0" height="72.0" rx="8" fill="#16324d" stroke="#28B9FF" stroke-width="1.4"/>
+  <text x="574.0" y="127.5" font-size="12.5" fill="#E7E7EE" text-anchor="middle" font-weight="800">if / else</text>
+  <text x="574.0" y="145.5" font-size="11.5" fill="#C9CBD6" text-anchor="middle">bad_rows == 0</text>
+  <rect x="720.0" y="52.0" width="136.0" height="62.0" rx="8" fill="#16324d" stroke="#28B9FF" stroke-width="1.4"/>
+  <text x="788.0" y="78.5" font-size="12.5" fill="#E7E7EE" text-anchor="middle" font-weight="800">for each</text>
+  <text x="788.0" y="96.5" font-size="11.5" fill="#C9CBD6" text-anchor="middle">region: publish</text>
+  <rect x="720.0" y="150.0" width="136.0" height="62.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
+  <text x="788.0" y="176.5" font-size="12.5" fill="#E7E7EE" text-anchor="middle" font-weight="800">notify</text>
+  <text x="788.0" y="194.5" font-size="11.5" fill="#C9CBD6" text-anchor="middle">the data owner</text>
+  <path d="M160.0 132.0 L184.0 132.0" fill="none" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#cj)"/>
+  <path d="M320.0 132.0 L344.0 132.0" fill="none" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#cj)"/>
+  <path d="M480.0 132.0 L504.0 132.0" fill="none" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#cj)"/>
+  <path d="M644.0 112.0 L676.0 112.0 L676.0 83.0 L720.0 83.0" fill="none" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#cj)"/>
+  <path d="M644.0 152.0 L676.0 152.0 L676.0 181.0 L720.0 181.0" fill="none" stroke="#8AA0FF" stroke-width="1.5" marker-end="url(#bj)"/>
+  <text x="684.0" y="104.0" font-size="11" fill="#5AC8FF" text-anchor="start">yes</text>
+  <text x="684.0" y="166.0" font-size="11" fill="#8AA0FF" text-anchor="start">no</text>
+  <rect x="24.0" y="236.0" width="832.0" height="40.0" rx="8" fill="#1e2550" stroke="#5C78FF" stroke-width="1.4" stroke-dasharray="4 3"/>
+  <text x="440.0" y="260.5" font-size="11.5" fill="#E7E7EE" text-anchor="middle" font-weight="800">report task, run if = All done: runs after either branch, success or failure</text>
+  <rect x="24.0" y="286.0" width="832.0" height="40.0" rx="8" fill="#1e2550" stroke="#5C78FF" stroke-width="1.4" stroke-dasharray="4 3"/>
+  <text x="440.0" y="310.5" font-size="11.5" fill="#E7E7EE" text-anchor="middle" font-weight="800">every task: retries if idempotent · timeout · notifications · repair run reruns failed only</text>
+</svg>
+<figcaption>The validate task publishes a task value; the if/else task reads it through a dynamic value reference. The report task uses run if = All done, so it runs whichever branch was taken.</figcaption>
+</figure>
+
+<div class="prose reveal">
+<p>Failures are handled in layers. <b>Retries</b> per task absorb transient errors (a throttled API, a lost spot instance); set them on tasks that are idempotent, and not on a task whose second attempt would double a write. <b>Timeouts</b> and <b>duration thresholds</b> catch the job that hangs or slowly gets slower. <b>Notifications</b> per job or task go to email, Slack, PagerDuty or a webhook on start, success, failure or a breached threshold. When a run fails anyway, <b>repair run</b> reruns only the failed tasks and those downstream of them, reusing the successful ones, optionally with changed parameters. That is only safe because each task is idempotent: rerunning a task for the same window must leave the same tables.</p>
+</div>
+
+<div class="prose reveal">
+<p>For production, run the job as a <b>service principal</b>, not a person, so it does not break when someone leaves; take the code from Git at a branch or tag, or deploy it with a bundle (§17); and watch the job system tables, <code>system.lakeflow.jobs</code>, <code>job_run_timeline</code> and <code>job_task_run_timeline</code>, for durations, failure rates and cost over time. The platform view of that monitoring is in <a href="/databricks-data-engineering/#s21">Observability and audit</a>.</p>
+</div>
+
+<div class="def reveal">
+<p class="t">They will ask: "Process 40 country feeds daily. One country often fails. Design the job."</p>
+<p style="margin:0">A for-each task over the list of countries (a parameter, or the output of a SQL task), concurrency sized to the warehouse or cluster, each iteration idempotent per country and date. Retries on the nested task for transient errors. After the loop, a check task with run-if <i>all done</i> that reports which countries failed, and repair run to rerun only those. Publish gold only if the critical countries succeeded: an if/else on a task value, not a manual decision at 3 a.m.</p>
+</div>
+
+<div class="cx reveal"><span>run if <b>All done</b></span><span>if/else <b>task values</b></span><span>for each <b>{{input}}</b></span><span class="w">retries <b>idempotent only</b></span></div>
+
+<!-- ============================================================ 11 -->
+<p class="promptline">~/databricks <b>❯</b> SQL · logic that used to live in the warehouse</p>
+<h2 id="s11" class="reveal"><span class="hico"><svg class="ico"><use href="#i-doc"/></svg></span><span class="n">11.</span><span>Procedural SQL: scripting, transactions and stored procedures</span></h2>
+<p class="sectionsub reveal">Variables, branches, loops and error handlers in SQL, plus procedures governed by Unity Catalog</p>
+
+<div class="prose reveal">
+<p>Teams migrating from SQL Server, Oracle or Teradata bring thousands of lines of procedural SQL. Databricks SQL now runs most of it natively. <b>SQL scripting</b> wraps statements in a <code>BEGIN ... END</code> compound block with local variables (<code>DECLARE</code>, <code>SET</code>), <code>IF / ELSEIF / ELSE</code> and <code>CASE</code>, four loops (<code>WHILE</code>, <code>REPEAT</code>, <code>LOOP</code> with <code>LEAVE</code> and <code>ITERATE</code>, and <code>FOR</code> over a query&#x27;s rows), and error handling with <code>DECLARE ... HANDLER</code>, <code>SIGNAL</code> and <code>RESIGNAL</code>. Without a handler, any error ends the block. <code>EXECUTE IMMEDIATE</code> runs dynamic SQL built in a variable.</p>
+</div>
+
+<p class="file reveal">example · Databricks SQL · per the docs and Databricks Academy, not run here</p>
+<pre class="reveal"><code><span class="ln"> 1</span>  <span class="k">BEGIN</span>
+<span class="ln"> 2</span>    <span class="k">DECLARE</span> month_total <span class="k">DECIMAL</span>(12,2) <span class="k">DEFAULT</span> 0;
+<span class="ln"> 3</span>    <span class="k">DECLARE</span> <span class="k">EXIT</span> <span class="k">HANDLER</span> <span class="k">FOR</span> <span class="k">SQLEXCEPTION</span>
+<span class="ln"> 4</span>      <span class="k">BEGIN</span>
+<span class="ln"> 5</span>        <span class="k">INSERT</span> <span class="k">INTO</span> ops.load_errors <span class="k">VALUES</span> (current_timestamp(), <span class="g">'rebates failed'</span>);
+<span class="ln"> 6</span>        <span class="k">RESIGNAL</span>;                                   <span class="c">-- log it, then fail the task</span>
+<span class="ln"> 7</span>      <span class="k">END</span>;
+<span class="ln"> 8</span>  
+<span class="ln"> 9</span>    <span class="k">SET</span> month_total = (<span class="k">SELECT</span> SUM(amount) <span class="k">FROM</span> silver.orders
+<span class="ln">10</span>                       <span class="k">WHERE</span> order_ts &gt;= date_trunc(<span class="g">'MONTH'</span>, current_date()));
+<span class="ln">11</span>  
+<span class="ln">12</span>    <span class="k">IF</span> month_total &gt; 10000 <span class="k">THEN</span>
+<span class="ln">13</span>      <span class="k">FOR</span> row <span class="k">AS</span> <span class="k">SELECT</span> customer_id, amount <span class="k">FROM</span> silver.orders
+<span class="ln">14</span>                 <span class="k">WHERE</span> order_ts &gt;= date_trunc(<span class="g">'MONTH'</span>, current_date()) <span class="k">DO</span>
+<span class="ln">15</span>        <span class="k">IF</span> row.amount &lt; 0 <span class="k">THEN</span>
+<span class="ln">16</span>          <span class="k">SIGNAL</span> <span class="k">SQLSTATE</span> <span class="g">'45000'</span> <span class="k">SET</span> <span class="k">MESSAGE_TEXT</span> = <span class="g">'negative order amount'</span>;
+<span class="ln">17</span>        <span class="k">END</span> <span class="k">IF</span>;
+<span class="ln">18</span>        <span class="k">INSERT</span> <span class="k">INTO</span> gold.rebates <span class="k">VALUES</span> (row.customer_id, row.amount * 0.05);
+<span class="ln">19</span>      <span class="k">END</span> <span class="k">FOR</span>;
+<span class="ln">20</span>    <span class="k">END</span> <span class="k">IF</span>;
+<span class="ln">21</span>  <span class="k">END</span>;</code></pre>
+
+<div class="prose reveal">
+<p>The <code>FOR</code> loop above is there to show the syntax; in production that insert is one set-based <code>INSERT ... SELECT</code>, which Spark runs in parallel. Keep loops for what really is sequential: a list of tables to maintain, a sequence of steps that depend on each other. Row-by-row cursors exist from Databricks Runtime 18.1, for the rare logic that cannot be set-based.</p>
+<p><b>Multi-statement transactions</b> make several writes atomic. <code>BEGIN ATOMIC ... END</code> commits all statements in the block or none, the fix for "the debit ran and the credit did not". Interactive <code>BEGIN TRANSACTION ... COMMIT</code> sessions run on SQL warehouses only, not on serverless notebooks or through <code>spark.sql()</code>.</p>
+</div>
+
+<p class="file reveal">example · Databricks SQL · per the docs and Databricks Academy, not run here</p>
+<pre class="reveal"><code><span class="ln">1</span>  <span class="c">-- several writes, all or nothing</span>
+<span class="ln">2</span>  <span class="k">BEGIN</span> <span class="k">ATOMIC</span>
+<span class="ln">3</span>    <span class="k">UPDATE</span> ledger.accounts <span class="k">SET</span> balance = balance - 100 <span class="k">WHERE</span> account_id = 1;
+<span class="ln">4</span>    <span class="k">UPDATE</span> ledger.accounts <span class="k">SET</span> balance = balance + 100 <span class="k">WHERE</span> account_id = 2;
+<span class="ln">5</span>  <span class="k">END</span>;</code></pre>
+
+<p class="file reveal">example · Databricks SQL · per the docs and Databricks Academy, not run here</p>
+<pre class="reveal"><code><span class="ln"> 1</span>  <span class="k">CREATE</span> <span class="k">OR</span> <span class="k">REPLACE</span> <span class="k">PROCEDURE</span> ops.load_daily_sales(<span class="k">IN</span> run_date <span class="k">DATE</span>, <span class="k">OUT</span> rows_loaded <span class="k">INT</span>)
+<span class="ln"> 2</span>  <span class="k">LANGUAGE</span> <span class="k">SQL</span>
+<span class="ln"> 3</span>  <span class="k">SQL</span> <span class="k">SECURITY</span> <span class="k">INVOKER</span>
+<span class="ln"> 4</span>  <span class="k">AS</span> <span class="k">BEGIN</span>
+<span class="ln"> 5</span>    <span class="k">INSERT</span> <span class="k">INTO</span> gold.daily_sales <span class="k">REPLACE</span> <span class="k">WHERE</span> sale_date = run_date   <span class="c">-- atomic swap of one day</span>
+<span class="ln"> 6</span>      <span class="k">SELECT</span> date(order_ts) <span class="k">AS</span> sale_date, store_id, SUM(amount) <span class="k">AS</span> revenue
+<span class="ln"> 7</span>      <span class="k">FROM</span> silver.orders
+<span class="ln"> 8</span>      <span class="k">WHERE</span> date(order_ts) = run_date
+<span class="ln"> 9</span>      <span class="k">GROUP</span> <span class="k">BY</span> <span class="k">ALL</span>;
+<span class="ln">10</span>    <span class="k">SET</span> rows_loaded = (<span class="k">SELECT</span> count(*) <span class="k">FROM</span> gold.daily_sales <span class="k">WHERE</span> sale_date = run_date);
+<span class="ln">11</span>  <span class="k">END</span>;
+<span class="ln">12</span>  
+<span class="ln">13</span>  <span class="k">DECLARE</span> <span class="k">VARIABLE</span> loaded <span class="k">INT</span>;                                  <span class="c">-- receives the OUT value</span>
+<span class="ln">14</span>  <span class="k">CALL</span> ops.load_daily_sales(<span class="k">DATE</span><span class="g">'2026-12-10'</span>, loaded);
+<span class="ln">15</span>  <span class="k">SELECT</span> loaded;</code></pre>
+
+<div class="prose reveal">
+<p>A <b>stored procedure</b> is a Unity Catalog object (<code>catalog.schema.procedure</code>) with <code>IN</code>, <code>OUT</code> and <code>INOUT</code> parameters, granted and audited like a table, and callable from a notebook, a SQL task in a job, or a dashboard. <code>INSERT INTO ... REPLACE WHERE</code> swaps exactly one day of the target in a single atomic commit, which makes the procedure idempotent: call it twice for the same day and the table is the same.</p>
+<p>The migration rule of thumb from the course is worth repeating in an interview: <i>execution logic</i> (IF, WHILE, cursors, TRY/CATCH) moves into SQL scripting and procedures, while <i>orchestration logic</i> (SQL Agent schedules, dependencies, retries) moves into Lakeflow Jobs. T-SQL <code>TRY/CATCH</code> becomes a handler with <code>SIGNAL</code>; a SQL Agent schedule becomes a job trigger; a cursor becomes a set-based statement where possible. The result is usually cleaner than the original, where both concerns were tangled together.</p>
+</div>
+
+<div class="def reveal">
+<p class="t">They will ask: "We have 400 SQL Server stored procedures. How do you migrate them?"</p>
+<p style="margin:0">Translate rather than rewrite: most procedural constructs map directly to SQL scripting and Unity Catalog stored procedures, with TRY/CATCH becoming handlers and SIGNAL. Replace cursors and row loops with set-based SQL where you can, because that is where the performance is. Move scheduling and dependencies out of the procedures into Lakeflow Jobs, run the procedures as SQL tasks, and make each one idempotent per run date. Validate each migrated procedure by running old and new side by side on the same inputs and diffing the outputs.</p>
+</div>
+
+<div class="cx reveal"><span>handler + SIGNAL <b>= TRY/CATCH</b></span><span>BEGIN ATOMIC <b>all or none</b></span><span class="w">loops <b>set-based first</b></span></div>
+
+<!-- ============================================================ 12 -->
+<p class="promptline">~/databricks <b>❯</b> serving · define the number once</p>
+<h2 id="s12" class="reveal"><span class="hico"><svg class="ico"><use href="#i-hash"/></svg></span><span class="n">12.</span><span>Metric views</span></h2>
+<p class="sectionsub reveal">A governed definition of measures and dimensions that every dashboard, notebook and Genie answer reuses</p>
+
+<div class="prose reveal">
+<p>A <b>metric view</b> is a Unity Catalog object that stores a semantic model in YAML: a source (a table, a view, a query or another metric view), optional joins to dimension tables, a filter, <b>dimensions</b> to slice by, and <b>measures</b> with their aggregation. Consumers never write the aggregation themselves, so "revenue" cannot mean three different things. It is the Databricks implementation of the semantic layer described in <a href="/data-engineering-fundamentals/#s13">Fundamentals §13</a>.</p>
+</div>
+
+<p class="file reveal">example · Databricks SQL · per the docs and Databricks Academy, not run here</p>
+<pre class="reveal"><code><span class="ln"> 1</span>  <span class="k">CREATE</span> <span class="k">OR</span> <span class="k">REPLACE</span> <span class="k">VIEW</span> gold.sales_metrics
+<span class="ln"> 2</span>  <span class="k">WITH</span> <span class="k">METRICS</span>
+<span class="ln"> 3</span>  <span class="k">LANGUAGE</span> <span class="k">YAML</span>
+<span class="ln"> 4</span>  <span class="k">AS</span> $$
+<span class="ln"> 5</span>  version: 1.1
+<span class="ln"> 6</span>  source: silver.orders
+<span class="ln"> 7</span>  filter: status = <span class="g">'completed'</span>
+<span class="ln"> 8</span>  joins:
+<span class="ln"> 9</span>    - name: customer
+<span class="ln">10</span>      source: gold.dim_customer
+<span class="ln">11</span>      on: source.customer_id = customer.customer_id
+<span class="ln">12</span>  dimensions:
+<span class="ln">13</span>    - name: order_month
+<span class="ln">14</span>      expr: DATE_TRUNC(<span class="g">'MONTH'</span>, order_ts)
+<span class="ln">15</span>    - name: region
+<span class="ln">16</span>      expr: customer.region
+<span class="ln">17</span>      synonyms: [<span class="g">'area'</span>, <span class="g">'market'</span>]
+<span class="ln">18</span>  measures:
+<span class="ln">19</span>    - name: revenue
+<span class="ln">20</span>      expr: SUM(amount)
+<span class="ln">21</span>      format: <span class="g">'$#,##0'</span>
+<span class="ln">22</span>    - name: orders
+<span class="ln">23</span>      expr: COUNT(<span class="k">DISTINCT</span> order_id)
+<span class="ln">24</span>    - name: avg_order_value
+<span class="ln">25</span>      expr: MEASURE(revenue) / MEASURE(orders)       <span class="c">-- composed from other measures</span>
+<span class="ln">26</span>  $$;</code></pre>
+
+<div class="prose reveal">
+<p>Querying it looks like SQL with one rule: a measure is wrapped in <code>MEASURE()</code> and the engine applies the declared aggregation at whatever grain you group by. That is why a ratio such as average order value stays correct by region and by month: it is computed from the two sums at the query&#x27;s grain, never averaged from pre-aggregated rows. Filter dimensions in <code>WHERE</code> and measure results in <code>HAVING</code>; <code>SELECT *</code> and joins at query time are not allowed, by design.</p>
+</div>
+
+<p class="file reveal">example · Databricks SQL · per the docs and Databricks Academy, not run here</p>
+<pre class="reveal"><code><span class="ln">1</span>  <span class="k">SELECT</span> region, order_month,
+<span class="ln">2</span>         MEASURE(revenue)          <span class="k">AS</span> revenue,
+<span class="ln">3</span>         MEASURE(avg_order_value)  <span class="k">AS</span> aov
+<span class="ln">4</span>  <span class="k">FROM</span> gold.sales_metrics
+<span class="ln">5</span>  <span class="k">WHERE</span> order_month &gt;= <span class="k">DATE</span><span class="g">'2026-01-01'</span>
+<span class="ln">6</span>  <span class="k">GROUP</span> <span class="k">BY</span> region, order_month
+<span class="ln">7</span>  <span class="k">HAVING</span> MEASURE(revenue) &gt; 10000;</code></pre>
+
+<div class="prose reveal">
+<p>Three features turn it from a view into a semantic layer. <b>Composability</b>: dimensions can build on other dimensions, measures on other measures with <code>MEASURE()</code>, and a whole metric view can use another as its source, adding a filter or measures for one team while the core definitions stay owned centrally. <b>Window measures</b> add a <code>window</code> with an <code>order</code> dimension, a <code>range</code> (<code>current</code>, <code>cumulative</code>, <code>trailing 1 year</code> and so on) and a <code>semiadditive</code> rule, which replaces the CTE-and-LAG SQL behind year-over-year and year-to-date numbers. <b>Materialization</b> pre-computes the hot query shapes on a schedule, and the optimizer rewrites matching queries to read them:</p>
+</div>
+
+<p class="file reveal">example · YAML · per the docs and Databricks Academy, not run here</p>
+<pre class="reveal"><code><span class="ln"> 1</span>  <span class="c"># fragment: source and dimensions (incl. order_year, region, order_month) as above</span>
+<span class="ln"> 2</span>  <span class="k">measures</span>:
+<span class="ln"> 3</span>    - <span class="k">name</span>: current_revenue
+<span class="ln"> 4</span>      <span class="k">expr</span>: SUM(amount)
+<span class="ln"> 5</span>    - <span class="k">name</span>: prior_year_revenue
+<span class="ln"> 6</span>      <span class="k">expr</span>: SUM(amount)
+<span class="ln"> 7</span>      <span class="k">window</span>:
+<span class="ln"> 8</span>        - <span class="k">order</span>: order_year
+<span class="ln"> 9</span>          <span class="k">range</span>: trailing 1 year          <span class="c"># same measure, one year back</span>
+<span class="ln">10</span>          <span class="k">semiadditive</span>: last
+<span class="ln">11</span>    - <span class="k">name</span>: yoy_change
+<span class="ln">12</span>      <span class="k">expr</span>: MEASURE(current_revenue) - MEASURE(prior_year_revenue)
+<span class="ln">13</span>  <span class="k">materialization</span>:
+<span class="ln">14</span>    <span class="k">schedule</span>: every 6 hours
+<span class="ln">15</span>    <span class="k">mode</span>: relaxed
+<span class="ln">16</span>    <span class="k">materialized_views</span>:
+<span class="ln">17</span>      - <span class="k">name</span>: by_region_month
+<span class="ln">18</span>        <span class="k">type</span>: aggregated
+<span class="ln">19</span>        <span class="k">dimensions</span>: [region, order_month]
+<span class="ln">20</span>        <span class="k">measures</span>: [revenue, orders]</code></pre>
+
+<div class="prose reveal">
+<p>Security follows the data: row filters, column masks and ABAC policies on the source tables apply to every query through the metric view. When they do, the engine skips the materialization and reads the source, so per-user rules are never bypassed. Display names, synonyms and formats in the YAML are what dashboards and Genie show and match on; in SQL you always use the YAML name.</p>
+</div>
+
+<div class="def reveal">
+<p class="t">They will ask: "Finance, sales and marketing report different revenue. Fix it."</p>
+<p style="margin:0">Agree on the definition first (gross or net, which statuses, which currency), then encode it once as a measure in a metric view owned by one team, on a certified gold source. Point the three dashboards and the Genie Agent at the metric view instead of the raw table. Team-specific variants become metric views that use the core one as their source. Add synonyms so Genie maps "sales" and "turnover" to the same measure, and materialize the shapes the dashboards query most.</p>
+</div>
+
+<div class="cx reveal"><span>MEASURE() <b>at query grain</b></span><span>compose <b>measures</b></span><span>window <b>YoY, YTD</b></span><span class="w">RLS <b>skips materialization</b></span></div>
+
+<!-- ============================================================ 13 -->
+<p class="promptline">~/databricks <b>❯</b> serving · the people who read the tables</p>
+<h2 id="s13" class="reveal"><span class="hico"><svg class="ico"><use href="#i-search"/></svg></span><span class="n">13.</span><span>Analysts: SQL warehouses, Photon, dashboards and Genie</span></h2>
+<p class="sectionsub reveal">Where gold tables meet their readers, and what the engineer still owns</p>
+
+<div class="prose reveal">
+<p>Analysts query through a <b>SQL warehouse</b>: serverless compute sized in T-shirt sizes, with Intelligent Workload Management scaling clusters for concurrency and stopping when idle. Separate warehouses per audience (BI, ad-hoc, Genie) keep one heavy user from slowing a CFO dashboard. Underneath runs <b>Photon</b>, Databricks&#x27; vectorized engine written in C++, on by default on SQL warehouses and serverless compute. It needs no code change but does not run everything: Python UDFs and some operators fall back to the standard engine, and the query profile shows how much of a query ran in Photon. Predictive I/O speeds up selective reads on top.</p>
+<p><b>AI/BI dashboards</b> are built from datasets (a Unity Catalog table, a metric view, or a metric view local to the dashboard), with visuals, filters, parameters and pages. Publishing decides whose identity runs the queries: <i>Share data permission</i> runs them as the publisher, so every viewer sees the same rows from a shared cache, while <i>Individual data permission</i> runs them as each viewer, who then needs SELECT on the data, and row filters and masks apply per person. Scheduled refreshes and subscriptions email snapshots.</p>
+<p><b>Genie</b> answers questions in natural language by writing SQL over the tables and metric views it is given. A curated <b>Genie Agent</b> (a Genie space) is a governed, shareable set of data sources plus instructions, example queries and trusted SQL; ad-hoc Genie from Catalog Explorer is single-table and session-only. The engineer&#x27;s part decides the quality: clean, well-commented gold tables, metric views with synonyms, a small number of curated sources rather than a whole schema, and benchmark questions with known answers to test it against. Genie Code is the separate AI assistant that drafts SQL, pipelines and metric view definitions for you.</p>
+</div>
+
+<div class="def reveal">
+<p class="t">They will ask: "Business users want to ask data questions in plain language. What do you set up?"</p>
+<p style="margin:0">A Genie Agent on top of metric views, not raw tables, so every answer uses the governed definitions. Add instructions, example SQL for common questions, and synonyms. Give it its own SQL warehouse. Test with a set of benchmark questions whose answers you know, and review the questions users actually ask to add missing synonyms. Unity Catalog permissions still apply, so users only see what they could query themselves.</p>
+</div>
+
+<div class="cx reveal"><span>warehouse <b>per audience</b></span><span>Photon <b>by default</b></span><span>individual <b>RLS per viewer</b></span><span class="w">Genie <b>= its sources</b></span></div>
+
+<!-- ============================================================ 14 -->
+<p class="promptline">~/databricks <b>❯</b> streaming · when seconds are too slow</p>
+<h2 id="s14" class="reveal"><span class="hico"><svg class="ico"><use href="#i-gauge"/></svg></span><span class="n">14.</span><span>Real-Time Mode</span></h2>
+<p class="sectionsub reveal">Sub-second Structured Streaming on Databricks, and the limits that come with it</p>
+
+<div class="prose reveal">
+<p>Structured Streaming normally runs in micro-batches: plan a batch, run it, commit, repeat, which puts end-to-end latency in the seconds (<a href="/spark-kafka-streaming/#s15">Spark §15</a>). <b>Real-Time Mode</b> (Databricks Runtime 16.4 LTS and later) replaces that loop with a continuous, always-on dataflow for operational workloads such as fraud scoring, alerting and personalization, with end-to-end latency in milliseconds. You switch it on with a trigger. The interval in the trigger is how often progress is checkpointed, not the latency:</p>
+</div>
+
+<p class="file reveal">example · Python on Databricks · per the docs and Databricks Academy, not run here</p>
+<pre class="reveal"><code><span class="ln"> 1</span>  (spark.readStream.format(<span class="g">"kafka"</span>)
+<span class="ln"> 2</span>      .option(<span class="g">"kafka.bootstrap.servers"</span>, <span class="g">"broker:9092"</span>)
+<span class="ln"> 3</span>      .option(<span class="g">"subscribe"</span>, <span class="g">"payments"</span>)
+<span class="ln"> 4</span>      .load()
+<span class="ln"> 5</span>      .selectExpr(<span class="g">"CAST(key AS STRING) AS key"</span>, <span class="g">"score(value) AS value"</span>)   <span class="c"># your logic</span>
+<span class="ln"> 6</span>      .writeStream.format(<span class="g">"kafka"</span>)
+<span class="ln"> 7</span>      .option(<span class="g">"kafka.bootstrap.servers"</span>, <span class="g">"broker:9092"</span>)
+<span class="ln"> 8</span>      .option(<span class="g">"topic"</span>, <span class="g">"payment_scores"</span>)
+<span class="ln"> 9</span>      .option(<span class="g">"checkpointLocation"</span>, <span class="g">"/Volumes/main/rt/_checkpoints/scores"</span>)
+<span class="ln">10</span>      .outputMode(<span class="g">"update"</span>)                       <span class="c"># the only mode Real-Time Mode supports</span>
+<span class="ln">11</span>      .trigger(realTime=<span class="g">"5 minutes"</span>)              <span class="c"># checkpoint every 5 min; latency is sub-second</span>
+<span class="ln">12</span>      .start())</code></pre>
+
+<div class="tablewrap reveal">
+<table>
+<thead><tr><th>Requirement</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>classic compute, dedicated or standard access mode; not serverless, not Declarative Pipelines</td><td>the query holds its task slots continuously</td></tr>
+<tr><td><code>spark.databricks.streaming.realTimeMode.enabled true</code> in the cluster&#x27;s Spark config</td><td>turns the mode on for the cluster</td></tr>
+<tr><td>autoscaling off, on-demand instances</td><td>losing a slot or a spot instance stops the pipeline</td></tr>
+<tr><td>enough slots for every stage at once (at least one per Kafka partition, plus shuffle stages)</td><td>all stages run simultaneously, not one after another</td></tr>
+<tr><td>sources: Kafka, Event Hubs, Kinesis (EFO), MSK; sinks: Kafka, Event Hubs, <code>foreachWriter</code></td><td>message buses in and out; files and Delta are not the target</td></tr>
+<tr><td>update output mode only</td><td>append and complete are not supported</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="prose reveal">
+<p>Supported operations cover most stateless and stateful work: projections, UDFs, aggregations, tumbling and sliding windows, deduplication, and custom state with <code>transformWithState</code> (<a href="/spark-kafka-streaming/#s17">Spark §17</a>). Progress metrics add latency fields to the usual ones, which is what you put on the dashboard. The decision is about the latency the consumer really needs, the same question as batch versus streaming in <a href="/data-engineering-fundamentals/#s07">Fundamentals §07</a>.</p>
+</div>
+
+<div class="tablewrap reveal">
+<table>
+<thead><tr><th>Latency the consumer needs</th><th>Pattern</th></tr></thead>
+<tbody>
+<tr><td>hours</td><td>triggered job or pipeline, <code>availableNow</code>, cluster stops</td></tr>
+<tr><td>minutes</td><td>triggered every few minutes, or a continuous pipeline</td></tr>
+<tr><td>seconds</td><td>continuous micro-batch stream</td></tr>
+<tr><td>under a second, message bus to message bus</td><td>Real-Time Mode</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="def reveal">
+<p class="t">They will ask: "Fraud scoring must answer in under a second. Lakehouse or not?"</p>
+<p style="margin:0">Real-Time Mode reading the payments topic and writing scores to another topic for the payment service, on a fixed-size classic cluster with autoscaling off and one slot per partition per stage. Keep the model call fast (a lookup or a light model), and land the same events in Delta in a separate, normal micro-batch stream for analytics and retraining. Sub-second into a Delta table is not the goal; the operational consumer reads the topic.</p>
+</div>
+
+<div class="cx reveal"><span>realTime= <b>checkpoint interval</b></span><span>output <b>update only</b></span><span class="w">cluster <b>fixed, on-demand</b></span></div>
+
+<!-- ============================================================ 15 -->
+<p class="promptline">~/databricks <b>❯</b> AI · what the data engineer owns in ML</p>
+<h2 id="s15" class="reveal"><span class="hico"><svg class="ico"><use href="#i-spark"/></svg></span><span class="n">15.</span><span>Data for ML: feature tables, batch inference and monitoring</span></h2>
+<p class="sectionsub reveal">Training data, scoring at scale and drift checks are pipelines; the model is someone else&#x27;s</p>
+
+<div class="prose reveal">
+<p>The ML team owns the model. The data engineer owns three things around it: the <b>features</b> it learns from, the <b>pipeline that scores</b> new data with it, and the <b>monitoring</b> that says when the data has drifted. On Databricks each of those is a table in Unity Catalog, which is why they fit the rest of this page.</p>
+<p>A <b>feature table</b> is a Delta table in Unity Catalog with a primary key (and, for time series, a timestamp key). Any such table can be used for features, and lineage connects it to the models trained on it. The point of the feature engineering client is <b>point-in-time correctness</b>: a training set joins each label to the feature values as they were at the label&#x27;s timestamp, not as they are today, which prevents the model from learning from the future. The same feature definitions are then looked up automatically at scoring time, so training and serving cannot drift apart.</p>
+</div>
+
+<p class="file reveal">example · Python on Databricks · per the docs and Databricks Academy, not run here</p>
+<pre class="reveal"><code><span class="ln"> 1</span>  <span class="k">from</span> databricks.feature_engineering <span class="k">import</span> FeatureEngineeringClient, FeatureLookup
+<span class="ln"> 2</span>  
+<span class="ln"> 3</span>  fe = FeatureEngineeringClient()
+<span class="ln"> 4</span>  fe.create_table(name=<span class="g">"ml.features.customer_daily"</span>,         <span class="c"># a Delta table with a PK</span>
+<span class="ln"> 5</span>                  primary_keys=[<span class="g">"customer_id"</span>, <span class="g">"as_of"</span>],
+<span class="ln"> 6</span>                  timeseries_columns=[<span class="g">"as_of"</span>],
+<span class="ln"> 7</span>                  df=customer_features_df)                   <span class="c"># computed by your pipeline</span>
+<span class="ln"> 8</span>  
+<span class="ln"> 9</span>  training = fe.create_training_set(
+<span class="ln">10</span>      df=labels_df,                                          <span class="c"># customer_id, label_ts, churned</span>
+<span class="ln">11</span>      feature_lookups=[FeatureLookup(table_name=<span class="g">"ml.features.customer_daily"</span>,
+<span class="ln">12</span>                                     lookup_key=<span class="g">"customer_id"</span>,
+<span class="ln">13</span>                                     timestamp_lookup_key=<span class="g">"label_ts"</span>)],   <span class="c"># point in time</span>
+<span class="ln">14</span>      label=<span class="g">"churned"</span>)</code></pre>
+
+<div class="prose reveal">
+<p><b>Batch inference</b> is a job like any other. Load the registered model by its alias, so the ML team can promote a new version (<code>@champion</code>) without the scoring job changing, wrap it as a Spark UDF so scoring runs across the cluster, and write predictions to a Delta table. For models served behind an endpoint, including LLMs, <code>ai_query</code> calls the endpoint from SQL for every row of a table, which turns "classify these 2 million tickets" into one statement in a pipeline.</p>
+</div>
+
+<p class="file reveal">example · Python on Databricks · per the docs and Databricks Academy, not run here</p>
+<pre class="reveal"><code><span class="ln">1</span>  <span class="k">import</span> mlflow
+<span class="ln">2</span>  <span class="k">from</span> pyspark.sql <span class="k">import</span> functions <span class="k">as</span> F
+<span class="ln">3</span>  
+<span class="ln">4</span>  predict = mlflow.pyfunc.spark_udf(spark, <span class="g">"models:/ml.models.churn@champion"</span>)   <span class="c"># alias, not a version</span>
+<span class="ln">5</span>  scored = (spark.read.table(<span class="g">"ml.features.customer_today"</span>)
+<span class="ln">6</span>            .withColumn(<span class="g">"churn_score"</span>, predict(*feature_cols))
+<span class="ln">7</span>            .withColumn(<span class="g">"scored_at"</span>, F.current_timestamp()))
+<span class="ln">8</span>  scored.write.mode(<span class="g">"overwrite"</span>).option(<span class="g">"replaceWhere"</span>, <span class="g">"as_of = current_date()"</span>) \
+<span class="ln">9</span>        .saveAsTable(<span class="g">"ml.predictions.churn"</span>)</code></pre>
+
+<p class="file reveal">example · Databricks SQL · per the docs and Databricks Academy, not run here</p>
+<pre class="reveal"><code><span class="ln">1</span>  <span class="k">SELECT</span> ticket_id,
+<span class="ln">2</span>         ai_query(<span class="g">'support-classifier'</span>, body)   <span class="k">AS</span> category,     <span class="c">-- a serving endpoint</span>
+<span class="ln">3</span>         ai_classify(body, <span class="k">ARRAY</span>(<span class="g">'billing'</span>, <span class="g">'bug'</span>, <span class="g">'account'</span>, <span class="g">'other'</span>)) <span class="k">AS</span> quick_label
+<span class="ln">4</span>  <span class="k">FROM</span> silver.support_tickets
+<span class="ln">5</span>  <span class="k">WHERE</span> created_at &gt;= current_date() - INTERVAL 1 <span class="k">DAY</span>;</code></pre>
+
+<div class="prose reveal">
+<p><b>Data Profiling</b> (the feature earlier called Lakehouse Monitoring) attaches a monitor to a table and computes statistics on a schedule into two metric tables, profile metrics and drift metrics, with a generated dashboard. The profile type matches the table: <i>snapshot</i> for any table, <i>time series</i> for tables with a timestamp, <i>inference</i> for a table of model inputs and predictions (adding model quality when labels arrive). Custom metrics and SQL alerts on the metric tables turn "the input distribution shifted" into a page, and a job can retrain on it. The same mechanism watches gold tables that no model reads.</p>
+</div>
+
+<div class="def reveal">
+<p class="t">They will ask: "The churn model got worse in production. What do you check as the data engineer?"</p>
+<p style="margin:0">First the inputs: the drift metrics on the scoring table and on the feature tables (a column&#x27;s null rate, a category that appeared, a shifted distribution), and whether an upstream schema or definition changed. Then the pipeline: features computed for the right date, the point-in-time join in training, and the scoring job loading the alias the team thinks it loads. Data issues are found far more often than model issues, and they are yours to fix.</p>
+</div>
+
+<div class="cx reveal"><span>feature table <b>Delta + PK</b></span><span>lookup <b>point in time</b></span><span>model <b>@champion</b></span><span class="w">drift <b>inputs first</b></span></div>
+
+<!-- ============================================================ 16 -->
+<p class="promptline">~/databricks <b>❯</b> AI · the pipeline behind a RAG agent</p>
+<h2 id="s16" class="reveal"><span class="hico"><svg class="ico"><use href="#i-bot"/></svg></span><span class="n">16.</span><span>Data for RAG and agents: parsing, chunking, AI Search and Lakebase</span></h2>
+<p class="sectionsub reveal">Documents become rows, rows become chunks, chunks become an index that stays in sync</p>
+
+<div class="prose reveal">
+<p>A retrieval agent is only as good as the index under it, and the index is a data pipeline. On Databricks it runs in SQL with <b>AI Functions</b>, and each step is a table you can inspect, test and rerun.</p>
+</div>
+
+<figure class="diagram reveal">
+<svg viewBox="0 0 896 300" role="img" style="font-variant-ligatures:none" aria-label="From left to right: PDFs in a Unity Catalog volume are parsed with ai_parse_document, enriched with ai_classify and ai_extract, chunked with ai_prep_search into a chunk table with Change Data Feed on, which keeps a Delta Sync AI Search index in sync. Agents read the index through Unity Catalog functions and managed MCP servers.">
+  <defs><marker id="cr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28B9FF"/></marker><marker id="br" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8AA0FF"/></marker></defs>
+  <text x="448.0" y="26.0" font-size="11" fill="#E7E7EE" text-anchor="middle" letter-spacing="1.6">DOCUMENTS TO AN INDEX THAT STAYS IN SYNC</text>
+  <rect x="24.0" y="56.0" width="128.0" height="92.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
+  <text x="88.0" y="88.5" font-size="12" fill="#E7E7EE" text-anchor="middle" font-weight="800">SOURCE</text>
+  <text x="88.0" y="106.5" font-size="11" fill="#C9CBD6" text-anchor="middle">PDFs in a</text>
+  <text x="88.0" y="124.5" font-size="11" fill="#C9CBD6" text-anchor="middle">UC volume</text>
+  <rect x="168.0" y="56.0" width="128.0" height="92.0" rx="8" fill="#16324d" stroke="#28B9FF" stroke-width="1.4"/>
+  <text x="232.0" y="88.5" font-size="12" fill="#E7E7EE" text-anchor="middle" font-weight="800">PARSE</text>
+  <text x="232.0" y="106.5" font-size="11" fill="#C9CBD6" text-anchor="middle">ai_parse_document</text>
+  <text x="232.0" y="124.5" font-size="11" fill="#C9CBD6" text-anchor="middle">text + layout</text>
+  <path d="M152.0 102.0 L168.0 102.0" fill="none" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#cr)"/>
+  <rect x="312.0" y="56.0" width="128.0" height="92.0" rx="8" fill="#16324d" stroke="#28B9FF" stroke-width="1.4"/>
+  <text x="376.0" y="88.5" font-size="12" fill="#E7E7EE" text-anchor="middle" font-weight="800">ENRICH</text>
+  <text x="376.0" y="106.5" font-size="11" fill="#C9CBD6" text-anchor="middle">ai_classify</text>
+  <text x="376.0" y="124.5" font-size="11" fill="#C9CBD6" text-anchor="middle">ai_extract</text>
+  <path d="M296.0 102.0 L312.0 102.0" fill="none" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#cr)"/>
+  <rect x="456.0" y="56.0" width="128.0" height="92.0" rx="8" fill="#16324d" stroke="#28B9FF" stroke-width="1.4"/>
+  <text x="520.0" y="88.5" font-size="12" fill="#E7E7EE" text-anchor="middle" font-weight="800">CHUNK</text>
+  <text x="520.0" y="106.5" font-size="11" fill="#C9CBD6" text-anchor="middle">ai_prep_search</text>
+  <text x="520.0" y="124.5" font-size="11" fill="#C9CBD6" text-anchor="middle">embed / retrieve</text>
+  <path d="M440.0 102.0 L456.0 102.0" fill="none" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#cr)"/>
+  <rect x="600.0" y="56.0" width="128.0" height="92.0" rx="8" fill="#16324d" stroke="#28B9FF" stroke-width="1.4"/>
+  <text x="664.0" y="88.5" font-size="12" fill="#E7E7EE" text-anchor="middle" font-weight="800">CHUNK TABLE</text>
+  <text x="664.0" y="106.5" font-size="11" fill="#C9CBD6" text-anchor="middle">Delta, Change</text>
+  <text x="664.0" y="124.5" font-size="11" fill="#C9CBD6" text-anchor="middle">Data Feed on</text>
+  <path d="M584.0 102.0 L600.0 102.0" fill="none" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#cr)"/>
+  <rect x="744.0" y="56.0" width="128.0" height="92.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
+  <text x="808.0" y="88.5" font-size="12" fill="#E7E7EE" text-anchor="middle" font-weight="800">AI SEARCH</text>
+  <text x="808.0" y="106.5" font-size="11" fill="#C9CBD6" text-anchor="middle">Delta Sync</text>
+  <text x="808.0" y="124.5" font-size="11" fill="#C9CBD6" text-anchor="middle">index</text>
+  <path d="M728.0 102.0 L744.0 102.0" fill="none" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#cr)"/>
+  <rect x="24.0" y="190.0" width="848.0" height="40.0" rx="8" fill="#1e2550" stroke="#5C78FF" stroke-width="1.4" stroke-dasharray="4 3"/>
+  <text x="448.0" y="214.5" font-size="11.5" fill="#E7E7EE" text-anchor="middle" font-weight="800">agents query it: UC functions and managed MCP servers, UC permissions apply</text>
+  <path d="M808.0 148.0 L808.0 190.0" fill="none" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#cr)"/>
+  <rect x="24.0" y="244.0" width="848.0" height="40.0" rx="8" fill="#1e2550" stroke="#5C78FF" stroke-width="1.4" stroke-dasharray="4 3"/>
+  <text x="448.0" y="268.5" font-size="11.5" fill="#E7E7EE" text-anchor="middle" font-weight="800">a PDF is edited or deleted: its chunk rows change, CDF carries only those to the index</text>
+</svg>
+<figcaption>Each step is a Delta table you can query and test. Change Data Feed on the chunk table is what lets the index update only the chunks that changed.</figcaption>
+</figure>
+
+<p class="file reveal">example · Databricks SQL · per the docs and Databricks Academy, not run here</p>
+<pre class="reveal"><code><span class="ln"> 1</span>  <span class="c">-- 1. parse: PDFs in a volume become structured content (a VARIANT)</span>
+<span class="ln"> 2</span>  <span class="k">CREATE</span> <span class="k">OR</span> <span class="k">REPLACE</span> <span class="k">TABLE</span> rag.parsed <span class="k">AS</span>
+<span class="ln"> 3</span>  <span class="k">SELECT</span> path, ai_parse_document(content, map(<span class="g">'version'</span>, <span class="g">'2.0'</span>)) <span class="k">AS</span> parsed
+<span class="ln"> 4</span>  <span class="k">FROM</span> read_files(<span class="g">'/Volumes/kb/raw/policies'</span>, format =&gt; <span class="g">'binaryFile'</span>);
+<span class="ln"> 5</span>  
+<span class="ln"> 6</span>  <span class="c">-- 2. text and labels: elements to rows, joined in order, then classified</span>
+<span class="ln"> 7</span>  <span class="k">CREATE</span> <span class="k">OR</span> <span class="k">REPLACE</span> <span class="k">TABLE</span> rag.docs <span class="k">AS</span>
+<span class="ln"> 8</span>  <span class="k">SELECT</span> path, parsed_text,
+<span class="ln"> 9</span>         ai_classify(parsed_text, <span class="k">ARRAY</span>(<span class="g">'hr'</span>, <span class="g">'finance'</span>, <span class="g">'it'</span>)) <span class="k">AS</span> domain
+<span class="ln">10</span>  <span class="k">FROM</span> (<span class="k">SELECT</span> path,
+<span class="ln">11</span>               listagg(e.value:content::<span class="k">STRING</span>, <span class="g">'\n'</span>) WITHIN <span class="k">GROUP</span> (<span class="k">ORDER</span> <span class="k">BY</span> e.pos) <span class="k">AS</span> parsed_text
+<span class="ln">12</span>        <span class="k">FROM</span> rag.parsed, <span class="k">LATERAL</span> variant_explode(parsed:document:elements) <span class="k">AS</span> e
+<span class="ln">13</span>        <span class="k">GROUP</span> <span class="k">BY</span> path);
+<span class="ln">14</span>  
+<span class="ln">15</span>  <span class="c">-- 3. chunk at semantic boundaries; each chunk has chunk_id, chunk_position,</span>
+<span class="ln">16</span>  <span class="c">--    chunk_to_embed (with title and section) and chunk_to_retrieve (clean text)</span>
+<span class="ln">17</span>  <span class="k">SELECT</span> path, domain, ai_prep_search(parsed_text) <span class="k">AS</span> chunks <span class="k">FROM</span> rag.docs;
+<span class="ln">18</span>  <span class="c">-- explode that array into rag.chunks, one row per chunk, then:</span>
+<span class="ln">19</span>  
+<span class="ln">20</span>  <span class="c">-- 4. Change Data Feed lets the index sync only what changed</span>
+<span class="ln">21</span>  <span class="k">ALTER</span> <span class="k">TABLE</span> rag.chunks <span class="k">SET</span> <span class="k">TBLPROPERTIES</span> (delta.enableChangeDataFeed = true);</code></pre>
+
+<div class="prose reveal">
+<p><code>ai_parse_document</code> extracts text, tables and layout from PDFs and images into a VARIANT with document elements and pages, which <code>variant_explode</code> turns into rows. <code>ai_extract</code> and <code>ai_classify</code> add structured fields and labels the agent can filter on. <code>ai_prep_search</code> splits the text at semantic boundaries rather than every N characters. In production each step is a pipeline table refreshed on file arrival, not a one-off <code>CREATE TABLE</code>. Chunking is a trade-off you should be able to explain: chunks must fit the embedding model&#x27;s input (text past the limit is silently cut), a 10-20% overlap keeps facts from being split at a boundary, and small chunks are precise while large ones carry context. The text you <i>embed</i> and the text you <i>return</i> differ on purpose: "The fee is $50" means nothing to an embedding model, so <code>chunk_to_embed</code> prepends the title and section; the model answering the question gets the clean <code>chunk_to_retrieve</code>.</p>
+</div>
+
+<div class="tablewrap reveal">
+<table>
+<thead><tr><th>AI Search index type</th><th>Embeddings</th><th>Stays in sync</th><th>Use it when</th></tr></thead>
+<tbody>
+<tr><td>Delta Sync, managed embeddings</td><td>computed by Databricks from a text column</td><td>yes, from the Delta table via Change Data Feed</td><td>the default for document RAG</td></tr>
+<tr><td>Delta Sync, self-managed</td><td>a vector column you compute</td><td>yes, via Change Data Feed</td><td>you need a specific embedding model or pipeline</td></tr>
+<tr><td>Direct Vector Access</td><td>you write vectors through the API</td><td>no, you upsert and delete</td><td>vectors come from outside the lakehouse</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="prose reveal">
+<p>With a Delta Sync index, the pipeline owns freshness: a changed policy document becomes changed chunk rows, Change Data Feed carries only those to the index, and a deleted document disappears from search. Searches can be semantic (vectors), keyword (BM25) or hybrid, which combines both with reciprocal rank fusion and usually wins on names, codes and acronyms that embeddings blur. Unity Catalog permissions apply to the index like to a table.</p>
+<p><b>Lakebase</b>, Databricks&#x27; managed Postgres, adds a second option for operational applications: <b>Lakebase Search</b> extensions bring vector search (a <code>lakebase_ann</code> index, pgvector-compatible) and BM25 keyword search (a <code>lakebase_bm25</code> index) into the same database the application already uses, so a query can search, join and filter operational rows in one SQL statement and one transaction. Delta tables reach Lakebase through synced tables (reverse ETL). Choose AI Search for document RAG over lakehouse content at scale, Lakebase Search when the app&#x27;s own data lives in Postgres and results must join it.</p>
+</div>
+
+<div class="prose reveal">
+<p>Agents reach data through tools, and the governed tools are Unity Catalog objects: <b>UC functions</b> (SQL or Python) registered as tools, and <b>Databricks managed MCP servers</b> that expose AI Search indexes, Genie spaces, Databricks SQL and UC functions through the Model Context Protocol with Unity Catalog permissions intact. For the data engineer that means the same discipline as for dashboards: the agent should call a narrow, documented function over a certified table, not run free SQL over the raw schema. Agent evaluation, tracing and judges are the ML side; the evaluation dataset of questions and expected answers is a table you will be asked to build. The full RAG theory is in the separate RAG guide, not on this site.</p>
+</div>
+
+<div class="def reveal">
+<p class="t">They will ask: "Design the ingestion for a policy-document chatbot that must reflect changes within an hour."</p>
+<p style="margin:0">Auto Loader on the volume into a bronze table of files, <code>ai_parse_document</code> into a parsed table, metadata extraction and chunking into a chunk table with a stable chunk id (document id plus position) and Change Data Feed on. A Delta Sync AI Search index with managed embeddings on the chunk text, hybrid search for names and codes. The pipeline is triggered hourly or by file arrival, and a deleted or replaced document deletes its chunks, so the index drops them. Keep the document&#x27;s permissions as a column and filter on it, or split indexes per audience.</p>
+</div>
+
+<div class="cx reveal"><span>parse, chunk <b>index</b></span><span>CDF <b>keeps it fresh</b></span><span>hybrid <b>names, codes</b></span><span class="w">chunk ids <b>stable</b></span></div>
+
+<!-- ============================================================ 17 -->
+<p class="promptline">~/databricks <b>❯</b> shipping · from a laptop to production</p>
+<h2 id="s17" class="reveal"><span class="hico"><svg class="ico"><use href="#i-play"/></svg></span><span class="n">17.</span><span>Dev workflow: bundles, Databricks Connect and tests</span></h2>
+<p class="sectionsub reveal">Code in Git, deployed per environment by a bundle, tested before it runs on real data</p>
+
+<div class="prose reveal">
+<p>A <b>Declarative Automation Bundle</b> (formerly Databricks Asset Bundle) is a project folder with a <code>databricks.yml</code> that declares jobs, pipelines, dashboards and their code, plus <b>targets</b> (dev, staging, prod) with their own workspace, catalog and identity. <b>Variables</b> keep one definition for all targets. <code>databricks bundle validate</code>, <code>deploy -t prod</code> and <code>run</code> are the whole lifecycle, and a CI system runs them on merge. Templates (<code>databricks bundle init</code> with <code>default-python</code>, <code>default-sql</code>, <code>dbt-sql</code> or <code>mlops-stacks</code>) give a working starting layout.</p>
+</div>
+
+<p class="file reveal">example · YAML · per the docs and Databricks Academy, not run here</p>
+<pre class="reveal"><code><span class="ln"> 1</span>  <span class="k">bundle</span>:
+<span class="ln"> 2</span>    <span class="k">name</span>: shop_pipelines
+<span class="ln"> 3</span>  
+<span class="ln"> 4</span>  <span class="k">variables</span>:
+<span class="ln"> 5</span>    <span class="k">catalog</span>:
+<span class="ln"> 6</span>      <span class="k">default</span>: dev_shop
+<span class="ln"> 7</span>  
+<span class="ln"> 8</span>  <span class="k">resources</span>:
+<span class="ln"> 9</span>    <span class="k">pipelines</span>:
+<span class="ln">10</span>      <span class="k">orders</span>:
+<span class="ln">11</span>        <span class="k">name</span>: orders-${bundle.target}
+<span class="ln">12</span>        <span class="k">catalog</span>: ${var.catalog}
+<span class="ln">13</span>        <span class="k">libraries</span>:
+<span class="ln">14</span>          - <span class="k">file</span>: { path: ./pipelines/orders.sql }
+<span class="ln">15</span>    <span class="k">jobs</span>:
+<span class="ln">16</span>      <span class="k">daily</span>:
+<span class="ln">17</span>        <span class="k">name</span>: daily-${bundle.target}
+<span class="ln">18</span>        <span class="k">tasks</span>:
+<span class="ln">19</span>          - <span class="k">task_key</span>: refresh_orders
+<span class="ln">20</span>            <span class="k">pipeline_task</span>: { pipeline_id: ${resources.pipelines.orders.id} }
+<span class="ln">21</span>  
+<span class="ln">22</span>  <span class="k">targets</span>:
+<span class="ln">23</span>    <span class="k">dev</span>:
+<span class="ln">24</span>      <span class="k">mode</span>: development          <span class="c"># prefixes names with your user, pauses schedules</span>
+<span class="ln">25</span>      <span class="k">default</span>: true
+<span class="ln">26</span>    <span class="k">prod</span>:
+<span class="ln">27</span>      <span class="k">mode</span>: production
+<span class="ln">28</span>      <span class="k">variables</span>: { catalog: prod_shop }
+<span class="ln">29</span>      <span class="k">run_as</span>: { service_principal_name: <span class="g">"sp-shop-prod"</span> }</code></pre>
+
+<div class="prose reveal">
+<p><b>Databricks Connect</b> lets the IDE run Spark code against a workspace&#x27;s compute: <code>DatabricksSession.builder.getOrCreate()</code> replaces the local session, so you write, debug and unit-test transformations in VS Code or PyCharm while the data stays in the workspace. Structure the code so it is testable: transformations as plain functions that take and return DataFrames, kept in modules, not in notebook cells. Then <b>unit tests</b> run those functions on small hand-made DataFrames (locally or through Connect), and <b>integration tests</b> deploy the bundle to a test target and run the real pipeline and job on a small dataset, checking row counts and expectations in the event log.</p>
+<p>The platform side, who may deploy where, CI identities and infrastructure as code, is in <a href="/databricks-data-engineering/#s20">CI/CD for infrastructure and bundles</a>, and general CI patterns are in <a href="/cicd-essentials/">CI/CD Essentials</a>.</p>
+</div>
+
+<div class="def reveal">
+<p class="t">They will ask: "How do your pipelines get from a pull request to production?"</p>
+<p style="margin:0">The code and the bundle live in one repository. A pull request runs unit tests on the transformation functions and <code>bundle validate</code>; merging deploys to a staging target where integration tests run the pipeline on test data. A tagged release deploys to the prod target, which runs as a service principal and writes to the prod catalog through a bundle variable. Nobody edits production jobs in the UI; the next deploy would overwrite it anyway.</p>
+</div>
+
+<div class="cx reveal"><span>one bundle <b>many targets</b></span><span>run_as <b>service principal</b></span><span class="w">production <b>no UI edits</b></span></div>
+
+<!-- ============================================================ 18 -->
+<p class="promptline">~/databricks <b>❯</b> the design round · one pipeline from end to end</p>
+<h2 id="s18" class="reveal"><span class="hico"><svg class="ico"><use href="#i-graph"/></svg></span><span class="n">18.</span><span>Design: a retailer&#x27;s orders, from files to answers</span></h2>
+<p class="sectionsub reveal">The kind of prompt a Databricks shop gives, answered with the pieces above</p>
+
+<div class="prose reveal">
+<p><em>"Store systems drop order files to S3 every few minutes. The customer table lives in PostgreSQL. Finance needs daily revenue by region by 7 a.m., with corrections applied. The marketing team wants to ask questions themselves, and the support chatbot should know the return policy."</em></p>
+</div>
+
+<div class="tablewrap reveal">
+<table>
+<thead><tr><th>Need</th><th>Design</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>order files</td><td>Auto Loader into <code>bronze.orders</code> (streaming table), <code>_metadata.file_name</code>, <code>rescue</code> mode</td><td>incremental, nothing lost, schema is a contract (§03-§04)</td></tr>
+<tr><td>customer table</td><td>Lakeflow Connect database connector (gateway + CDC) into bronze, <code>AUTO CDC</code> SCD2 into <code>silver.customers</code></td><td>history of region changes for correct attribution (§07)</td></tr>
+<tr><td>clean orders</td><td><code>silver.orders</code> streaming table with expectations, quarantine for bad amounts</td><td>bad rows visible and owned (§06)</td></tr>
+<tr><td>daily revenue</td><td><code>gold.daily_revenue</code> materialized view, as-of join to the SCD2 customer</td><td>late corrections change past days (§05)</td></tr>
+<tr><td>one definition</td><td>metric view <code>gold.sales_metrics</code> over gold</td><td>finance and marketing use the same numbers (§12)</td></tr>
+<tr><td>by 7 a.m.</td><td>one job: pipeline task, a check task (row counts, quarantine rate), if/else to publish or alert; schedule at 5 a.m. plus a duration alert</td><td>a failed check stops publication, not the business (§09-§10)</td></tr>
+<tr><td>self-service</td><td>AI/BI dashboard and a Genie Agent on the metric view, own SQL warehouse</td><td>governed answers (§13)</td></tr>
+<tr><td>return policy chatbot</td><td>parse, chunk, Delta Sync AI Search index on the policy documents</td><td>stays in sync with edits (§16)</td></tr>
+<tr><td>shipping it</td><td>one bundle with dev and prod targets, prod runs as a service principal</td><td>repeatable deploys (§17)</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="prose reveal">
+<p>Then the interviewer changes a condition. <i>"Finance wants it hourly."</i> Change the trigger, not the design: a schedule every hour, or a table update trigger on silver. <i>"A store re-sends yesterday&#x27;s file."</i> Auto Loader skips files it has seen by name; a corrected file under a new name arrives as new rows, so the silver layer must dedupe on the order key with the latest version winning. <i>"The customer moved region last month. Whose revenue is it?"</i> That is a business rule: the SCD2 as-of join gives revenue to the region at the time of the order, the type 1 table would move it. Ask which one they want before you build it.</p>
+</div>
+
+<div class="cx reveal"><span>trigger <b>not redesign</b></span><span>SCD2 as-of <b>attribution by time</b></span><span class="w">ask <b>the business rule first</b></span></div>
+
+<!-- ============================================================ 19 -->
+<p class="promptline">~/databricks <b>❯</b> the round · the mistakes that cost the offer</p>
+<h2 id="s19" class="reveal"><span class="hico"><svg class="ico"><use href="#i-warn"/></svg></span><span class="n">19.</span><span>Pitfalls and cheat sheet</span></h2>
+<p class="sectionsub reveal">What goes wrong in real pipelines, and a table to read the night before</p>
+
+<div class="pain reveal"><h4>One checkpoint for two streams, or a deleted checkpoint</h4><p style="margin:0">Two Auto Loader streams sharing a checkpoint corrupt each other; deleting a checkpoint reprocesses every file. Every stream gets its own checkpoint, next to the table it writes, and nobody deletes it to "fix" a stream.</p></div>
+
+<div class="pain reveal"><h4>Full refresh on a streaming table whose source forgot the past</h4><p style="margin:0">A full refresh truncates and replays from the source. If the Kafka topic kept seven days, the table now has seven days. Set <code>pipelines.reset.allowed = false</code> on such tables.</p></div>
+
+<div class="pain reveal"><h4>Sequencing CDC by arrival time</h4><p style="margin:0">Changes that arrive out of order overwrite newer data with older. <code>SEQUENCE BY</code> a source-side order (commit sequence or change timestamp), never ingestion time.</p></div>
+
+<div class="pain reveal"><h4>A gold aggregate as a streaming table</h4><p style="margin:0">It counts each row once, when it arrives, and never sees the correction that comes tomorrow. Aggregates that must reflect updates are materialized views.</p></div>
+
+<div class="pain reveal"><h4><code>current_date()</code> inside the job</h4><p style="margin:0">A rerun or a repair for last Tuesday processes today. Pass the run date as a parameter from <code>{{job.start_time.iso_date}}</code> and make every write replace exactly that window.</p></div>
+
+<div class="pain reveal"><h4>Retries on a task that appends</h4><p style="margin:0">A retry after a partial write appends twice. Retry only idempotent tasks: replace a window, merge by key, or let a checkpoint guard the write.</p></div>
+
+<div class="pain reveal"><h4>Genie over the raw schema</h4><p style="margin:0">Genie writes plausible SQL over messy tables and confidently returns wrong numbers. Give it metric views and a few curated gold tables, with instructions and synonyms.</p></div>
+
+<div class="pain reveal"><h4>Real-Time Mode on autoscaling or spot</h4><p style="margin:0">A continuous query holds its slots; losing one stops the pipeline. Fixed size, on-demand, enough slots for every stage.</p></div>
+
+<div class="tablewrap reveal">
+<table>
+<thead><tr><th>Concept</th><th>Remember</th></tr></thead>
+<tbody>
+<tr><td>Ingestion</td><td>CTAS re-reads all; COPY INTO skips loaded files; Auto Loader is the incremental default; Lakeflow Connect for SaaS and databases (gateway for DBs)</td></tr>
+<tr><td>Auto Loader</td><td>schema location + checkpoint; <code>addNewColumns</code> fails once then evolves; <code>rescue</code> keeps schema fixed; <code>_rescued_data</code>, <code>_metadata</code></td></tr>
+<tr><td>JSON</td><td>STRING (colon paths, slow), STRUCT (typed, fixed), VARIANT (flexible, fast; bronze)</td></tr>
+<tr><td>Pipelines</td><td>streaming table = each new row once; materialized view = always correct result; view = not stored; full refresh replays the source</td></tr>
+<tr><td>Expectations</td><td>warn (default), drop, fail the flow; quarantine table when someone must fix rows</td></tr>
+<tr><td>AUTO CDC</td><td>KEYS, APPLY AS DELETE WHEN, SEQUENCE BY, COLUMNS, STORED AS SCD TYPE 1 or 2; <code>__START_AT</code>/<code>__END_AT</code>; TRACK HISTORY ON</td></tr>
+<tr><td>Flows and sinks</td><td>append flow = extra writer; multiplex = read once, fan out; sinks to Kafka or external Delta (UniForm)</td></tr>
+<tr><td>Jobs</td><td>triggers: schedule, file arrival, table update, continuous; job params override task params; task values; <code>{{ }}</code> references</td></tr>
+<tr><td>Control flow</td><td>run if (all done for cleanup), if/else, for each with <code>{{input}}</code>; repair run reruns failed tasks only</td></tr>
+<tr><td>Procedural SQL</td><td>BEGIN...END, DECLARE, IF, FOR/WHILE/REPEAT/LOOP, HANDLER + SIGNAL, BEGIN ATOMIC; procedures in UC with IN/OUT/INOUT</td></tr>
+<tr><td>Metric views</td><td>YAML source, joins, dimensions, measures; <code>MEASURE()</code>; compose; window measures; materialization; RLS flows through</td></tr>
+<tr><td>Analysts</td><td>warehouse per audience; Photon by default; individual data permission for per-viewer RLS; Genie on metric views</td></tr>
+<tr><td>Real-Time Mode</td><td><code>trigger(realTime=...)</code> = checkpoint interval; update mode; classic fixed cluster; message bus in and out</td></tr>
+<tr><td>ML data</td><td>feature table = Delta + PK; point-in-time lookups; score by alias with <code>spark_udf</code>; <code>ai_query</code>; Data Profiling drift tables</td></tr>
+<tr><td>RAG data</td><td>ai_parse_document, ai_extract/ai_classify, ai_prep_search; chunk table with CDF; Delta Sync index; hybrid search; Lakebase Search for app data</td></tr>
+<tr><td>Shipping</td><td>bundle: variables, targets, run_as; Databricks Connect; unit tests on functions, integration tests on a test target</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="cx reveal"><span>incremental <b>by default</b></span><span>every write <b>idempotent</b></span><span>one definition <b>per number</b></span></div>
+
+<hr/>
+<p class="end reveal">Written from the Databricks documentation and Databricks Academy courses (data engineering, SQL analytics, AI/BI, ML and agents), December 2026. Code blocks are examples, not recorded runs; they need a Databricks workspace. Product names change often on this platform: where a feature was renamed, the page uses the new name and gives the old one once. The diagrams are generated and checked for overlaps and arrow endpoints.</p>
+
+</div>
+
+<footer class="reveal">
+  <p style="margin-bottom:8px"><a href="../essentials.html">← Back to all articles</a></p>
+  <p style="color:#6b6b78;font-size:13px;margin-bottom:8px">3 generated diagrams · 23 code blocks from the docs, not run here</p>
+  <p>© 2026 · Hao Tieu Kim · Built with GitHub Pages</p>
+</footer>
+
+<script>
+(function(){
+  var bar = document.getElementById('bar');
+  function onScroll(){
+    var h = document.documentElement;
+    var max = h.scrollHeight - h.clientHeight;
+    bar.style.width = max > 0 ? (h.scrollTop / max * 100) + '%' : '0%';
+  }
+  document.addEventListener('scroll', onScroll, {passive:true});
+  onScroll();
+
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if (e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); }
+    });
+  }, {rootMargin:'0px 0px -8% 0px'});
+  document.querySelectorAll('.reveal').forEach(function(el){ io.observe(el); });
+})();
+</script>
+<script>(()=>{const fit=()=>document.querySelectorAll("table").forEach(t=>{const h=t.tHead&&t.tHead.rows[0];if(!h||h.cells.length>3)return;t.classList.add("fit");if(t.scrollWidth>t.parentElement.clientWidth+1)t.classList.remove("fit")});addEventListener("load",fit);addEventListener("resize",fit)})()</script>
+</body>
+</html>
