@@ -163,7 +163,7 @@ table.fit{min-width:0}</style>
   <h1>Python Coding Interviews for Data Engineers</h1>
   <p class="dek">Only what the coding round tests: the Python you type without thinking, the verbal questions, eight plain-Python drills, eight LeetCode patterns, and the PySpark round. Every solution is drawn as a sequence of states or walked line by line, and every code block was run.</p>
   <div class="herobar"></div>
-  <p class="byline">~40 min read · Dec 2026 · a drill book: practise it, do not just read it · 20 sections, 9 diagrams, 26 executed code blocks</p>
+  <p class="byline">~40 min read · Dec 2026 · a drill book: practise it, do not just read it · 20 sections, 9 diagrams, 27 executed code blocks</p>
 </header>
 
 <div class="wrap">
@@ -561,6 +561,90 @@ table.fit{min-width:0}</style>
 <div class="def reveal"><p class="t">How do you sort by two keys, one descending?</p><p style="margin:0">Return a tuple from <code>key</code> and negate the numeric one: <code>sorted(rows, key=lambda r: (-r["count"], r["name"]))</code>. Python's sort is stable, so equal keys keep their input order.</p></div>
 <div class="def reveal"><p class="t">When would you use a dataclass?</p><p style="margin:0">For a record with named fields, so you get <code>__init__</code>, <code>__repr__</code> and <code>__eq__</code> for free. <code>frozen=True</code> makes it immutable and hashable. The class drill below builds one.</p></div>
 <div class="def reveal"><p class="t">How do you handle a bad record?</p><p style="margin:0">Catch the specific exception you expect, never a bare <code>except:</code>, and route the record to a reject list with a reason, so one bad row does not kill a million good ones.</p></div>
+
+<h3 class="reveal">Classes, exceptions and logging: the follow-ups</h3>
+<div class="prose reveal">
+<p>When the warm-up goes well, the next questions are about classes, error handling and logging. One block shows all three, and the cards below point back at its output.</p>
+</div>
+
+<pre class="reveal"><code><span class="ln"> 1</span>  <span class="k">import</span> logging
+<span class="ln"> 2</span>  
+<span class="ln"> 3</span>  <span class="k">class</span> Source:
+<span class="ln"> 4</span>      <span class="k">def</span> __init__(self, name):
+<span class="ln"> 5</span>          self.name = name
+<span class="ln"> 6</span>          self._retries = 3          <span class="c"># "internal": a convention only</span>
+<span class="ln"> 7</span>          self.__token = <span class="g">"secret"</span>    <span class="c"># name-mangled to _Source__token</span>
+<span class="ln"> 8</span>  
+<span class="ln"> 9</span>      @classmethod
+<span class="ln">10</span>      <span class="k">def</span> from_config(cls, cfg):     <span class="c"># alternative constructor: gets the class</span>
+<span class="ln">11</span>          <span class="k">return</span> cls(cfg[<span class="g">"name"</span>])
+<span class="ln">12</span>  
+<span class="ln">13</span>      @staticmethod
+<span class="ln">14</span>      <span class="k">def</span> is_valid(name):            <span class="c"># no self, no cls: a plain helper</span>
+<span class="ln">15</span>          <span class="k">return</span> name.isidentifier()
+<span class="ln">16</span>  
+<span class="ln">17</span>      <span class="k">def</span> describe(self):
+<span class="ln">18</span>          <span class="k">return</span> <span class="g">f"source </span>{self.name}<span class="g">"</span>
+<span class="ln">19</span>  
+<span class="ln">20</span>  <span class="k">class</span> S3Source(Source):
+<span class="ln">21</span>      <span class="k">def</span> __init__(self, name, bucket):
+<span class="ln">22</span>          super().__init__(name)     <span class="c"># run the parent's __init__ first</span>
+<span class="ln">23</span>          self.bucket = bucket
+<span class="ln">24</span>  
+<span class="ln">25</span>      <span class="k">def</span> describe(self):            <span class="c"># override, but reuse the parent's text</span>
+<span class="ln">26</span>          <span class="k">return</span> super().describe() + <span class="g">f" in s3://</span>{self.bucket}<span class="g">"</span>
+<span class="ln">27</span>  
+<span class="ln">28</span>  <span class="k">class</span> BadRecord(ValueError):       <span class="c"># a custom exception: subclass a built-in</span>
+<span class="ln">29</span>      <span class="k">pass</span>
+<span class="ln">30</span>  
+<span class="ln">31</span>  src = Source.from_config({<span class="g">"name"</span>: <span class="g">"orders"</span>})
+<span class="ln">32</span>  s = S3Source(<span class="g">"orders"</span>, <span class="g">"raw"</span>)
+<span class="ln">33</span>  print(type(src).__name__, Source.is_valid(<span class="g">"orders"</span>), s._retries)
+<span class="ln">34</span>  print(s.describe())
+<span class="ln">35</span>  <span class="k">try</span>:
+<span class="ln">36</span>      s.__token
+<span class="ln">37</span>  <span class="k">except</span> AttributeError <span class="k">as</span> e:
+<span class="ln">38</span>      print(<span class="g">"AttributeError:"</span>, e)
+<span class="ln">39</span>  print(s._Source__token)            <span class="c"># still reachable: Python has no private</span>
+<span class="ln">40</span>  
+<span class="ln">41</span>  <span class="k">def</span> parse(line):
+<span class="ln">42</span>      <span class="k">try</span>:
+<span class="ln">43</span>          value = int(line)
+<span class="ln">44</span>      <span class="k">except</span> ValueError <span class="k">as</span> e:
+<span class="ln">45</span>          <span class="k">raise</span> BadRecord(<span class="g">f"not a number: </span>{line!r}<span class="g">"</span>) <span class="k">from</span> e
+<span class="ln">46</span>      <span class="k">else</span>:
+<span class="ln">47</span>          <span class="k">return</span> value               <span class="c"># runs only if nothing was raised</span>
+<span class="ln">48</span>      <span class="k">finally</span>:
+<span class="ln">49</span>          print(<span class="g">"checked"</span>, repr(line))   <span class="c"># runs either way</span>
+<span class="ln">50</span>  
+<span class="ln">51</span>  <span class="k">for</span> line <span class="k">in</span> [<span class="g">"42"</span>, <span class="g">"4x"</span>]:
+<span class="ln">52</span>      <span class="k">try</span>:
+<span class="ln">53</span>          print(parse(line))
+<span class="ln">54</span>      <span class="k">except</span> BadRecord <span class="k">as</span> e:
+<span class="ln">55</span>          print(<span class="g">"BadRecord:"</span>, e, <span class="g">"| cause:"</span>, type(e.__cause__).__name__)
+<span class="ln">56</span>  
+<span class="ln">57</span>  log = logging.getLogger(<span class="g">"pipeline"</span>)
+<span class="ln">58</span>  log.info(<span class="g">"hidden: the default level is WARNING"</span>)
+<span class="ln">59</span>  log.warning(<span class="g">"shown"</span>)
+<span class="ln">60</span>  
+<span class="ln">61</span>  <span class="c"># output (real run)</span>
+<span class="ln">62</span>  <span class="c"># Source True 3</span>
+<span class="ln">63</span>  <span class="c"># source orders in s3://raw</span>
+<span class="ln">64</span>  <span class="c"># AttributeError: 'S3Source' object has no attribute '__token'</span>
+<span class="ln">65</span>  <span class="c"># secret</span>
+<span class="ln">66</span>  <span class="c"># checked '42'</span>
+<span class="ln">67</span>  <span class="c"># 42</span>
+<span class="ln">68</span>  <span class="c"># checked '4x'</span>
+<span class="ln">69</span>  <span class="c"># BadRecord: not a number: '4x' | cause: ValueError</span>
+<span class="ln">70</span>  <span class="c"># shown</span></code></pre>
+
+<div class="def reveal"><p class="t">How does Python run your code?</p><p style="margin:0">CPython first compiles the whole file to bytecode, then its virtual machine runs the bytecode. That is why a syntax error on the last line stops the first line from running. Imported modules keep their bytecode in <code>__pycache__</code> as <code>.pyc</code> files, so the next import skips the compile.</p></div>
+<div class="def reveal"><p class="t">Class vs object, and inheritance?</p><p style="margin:0">A class is the blueprint; an object is one instance with its own attributes. A subclass inherits the methods and can override them, and <code>super()</code> calls the parent&#x27;s version: <code>S3Source</code> uses it in <code>__init__</code> and to extend <code>describe</code>.</p></div>
+<div class="def reveal"><p class="t">Does Python have private attributes?</p><p style="margin:0">No. <code>_retries</code> is a convention that means "internal". <code>__token</code> is name-mangled to <code>_Source__token</code>, which only prevents clashes in subclasses: the output shows it is still reachable.</p></div>
+<div class="def reveal"><p class="t"><code>@staticmethod</code> vs <code>@classmethod</code>?</p><p style="margin:0">A classmethod receives the class, so it suits alternative constructors such as <code>from_config</code>, and a subclass calling it gets an instance of the subclass. A staticmethod receives neither the class nor the object: a plain helper kept in the class for organisation.</p></div>
+<div class="def reveal"><p class="t"><code>try</code> / <code>except</code> / <code>else</code> / <code>finally</code>?</p><p style="margin:0"><code>except</code> runs on the error you name; <code>else</code> runs only when nothing was raised; <code>finally</code> runs either way, which is where connections get closed. The output prints <code>checked</code> for both the good and the bad line.</p></div>
+<div class="def reveal"><p class="t">How do you write a custom exception?</p><p style="margin:0">Subclass a built-in, usually <code>Exception</code> or <code>ValueError</code>, so callers can catch your error by name. <code>raise ... from e</code> keeps the original error as <code>__cause__</code>, and the traceback shows both.</p></div>
+<div class="def reveal"><p class="t"><code>print</code> or <code>logging</code>?</p><p style="margin:0"><code>logging</code> has levels (DEBUG, INFO, WARNING, ERROR, CRITICAL), timestamps and handlers that ship to a file or CloudWatch; <code>print</code> has none of that. The default level is WARNING, which is why <code>log.info</code> printed nothing above. Use <code>logging.getLogger(__name__)</code> in each module and call <code>logging.basicConfig</code> once, at the entry point.</p></div>
 
 <h3 class="reveal">If they ask for a small class</h3>
 <div class="prose reveal">
@@ -2208,7 +2292,7 @@ table.fit{min-width:0}</style>
 
 <footer class="reveal">
   <p style="margin-bottom:8px"><a href="../essentials.html">← Back to all articles</a></p>
-  <p style="color:#6b6b78;font-size:13px;margin-bottom:8px">9 generated diagrams · 26 executed code blocks</p>
+  <p style="color:#6b6b78;font-size:13px;margin-bottom:8px">9 generated diagrams · 27 executed code blocks</p>
   <p>© 2026 · Hao Tieu Kim · Built with GitHub Pages</p>
 </footer>
 

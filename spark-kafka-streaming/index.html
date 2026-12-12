@@ -178,7 +178,7 @@ table.fit{min-width:0}</style>
   <h1>Spark, Kafka and Streaming for Data Engineers</h1>
   <p class="dek">The engine, the log and the stream, as interviews actually test them: how Spark runs a query and why it gets slow, how Kafka stores and delivers events, how a database change becomes a Kafka event, and how Structured Streaming turns all of it into tables, exactly once. Every snippet on this page ran for real, and every output is its real output.</p>
   <div class="herobar"></div>
-  <p class="byline">~1 hr 15 min read · Dec 2026 · a drill book: run every snippet yourself · 23 sections, 17 diagrams, 41 code blocks, all run for real</p>
+  <p class="byline">~1 hr 15 min read · Dec 2026 · a drill book: run every snippet yourself · 23 sections, 17 diagrams, 46 code blocks, all run for real</p>
 </header>
 
 <div class="wrap">
@@ -490,6 +490,11 @@ job 0 · stage 2: 1 tasks</pre></div>
 <p style="margin:0">With <code>spark.dynamicAllocation.enabled</code>, Spark asks the cluster manager for more executors while tasks are waiting and releases executors that sit idle (after 60 seconds by default), between a configured minimum and maximum. Releasing an executor would lose the shuffle files it wrote, so it needs either an external shuffle service (the YARN setup) or shuffle tracking (<code>spark.dynamicAllocation.shuffleTracking.enabled</code>, the usual choice on Kubernetes), which keeps executors that still hold shuffle data. It suits shared clusters and jobs whose stages vary a lot in size. Turn it off, or set a high minimum, for steady streaming jobs and for latency-sensitive jobs where waiting for new executors costs more than idle ones.</p>
 </div>
 
+<div class="def reveal">
+<p class="t">They will ask: "RDD vs DataFrame?"</p>
+<p style="margin:0">An RDD is Spark&#x27;s original API: a distributed collection of objects transformed with your own functions, which Spark cannot look inside, so it cannot optimize them. A DataFrame has a schema and is built from expressions Catalyst understands (§03), so Spark prunes columns, pushes filters into the scan and stores rows in a compact binary format; it is faster, and from Python it avoids moving every row through a Python worker. "Resilient" means a lost partition is recomputed from its lineage, the chain of transformations that built it, and DataFrames keep that property because they run on RDDs underneath. Reach for an RDD today only for legacy code or <code>.rdd.getNumPartitions()</code>-style inspection.</p>
+</div>
+
 <h3 class="reveal">Spark 4: ANSI mode is on by default</h3>
 <div class="prose reveal">
 <p>For most of its history Spark SQL answered bad input quietly: a string that is not a number cast to <code>NULL</code>, an integer overflow wrapped around, a division by zero returned <code>NULL</code>. Spark 4.0 turned on <code>spark.sql.ansi.enabled</code>, which follows the SQL standard and fails the query instead. The same four expressions under both settings:</p>
@@ -572,6 +577,81 @@ spark.sql.ansi.enabled = false
 <tr><td><code>AQEShuffleRead</code></td><td>AQE changed the partitions at runtime</td><td>never: it is usually good news</td></tr>
 </tbody>
 </table>
+</div>
+
+<h3 class="reveal">The four plans behind explain()</h3>
+<div class="prose reveal">
+<p><code>explain()</code> prints only the last of four plans. <code>explain(mode="extended")</code> prints all of them, and "walk me through Catalyst" is answered by reading them top to bottom. Here a filter refers to a column that the line before it created:</p>
+</div>
+<pre class="reveal"><code><span class="ln"> 1</span>  <span class="k">from</span> pyspark.errors <span class="k">import</span> AnalysisException
+<span class="ln"> 2</span>  <span class="k">from</span> pyspark.sql <span class="k">import</span> functions <span class="k">as</span> F
+<span class="ln"> 3</span>  
+<span class="ln"> 4</span>  orders = spark.read.parquet(<span class="g">"orders"</span>)
+<span class="ln"> 5</span>  q = (orders.filter(F.col(<span class="g">"country"</span>) == <span class="g">"DE"</span>)
+<span class="ln"> 6</span>             .select(<span class="g">"customer_id"</span>, (F.col(<span class="g">"amount"</span>) * 2).alias(<span class="g">"double_amt"</span>))
+<span class="ln"> 7</span>             .filter(F.col(<span class="g">"double_amt"</span>) &gt; 100))
+<span class="ln"> 8</span>  q.explain(mode=<span class="g">"extended"</span>)
+<span class="ln"> 9</span>  
+<span class="ln">10</span>  sc = spark.sparkContext
+<span class="ln">11</span>  sc.setJobGroup(<span class="g">"typo"</span>, <span class="g">"typo"</span>)
+<span class="ln">12</span>  <span class="k">try</span>:
+<span class="ln">13</span>      orders.select(<span class="g">"cust_id"</span>)
+<span class="ln">14</span>  <span class="k">except</span> AnalysisException <span class="k">as</span> e:
+<span class="ln">15</span>      jobs = len(sc.statusTracker().getJobIdsForGroup(<span class="g">"typo"</span>))
+<span class="ln">16</span>      print(<span class="g">f"</span>{e.getCondition()}<span class="g">, jobs run: </span>{jobs}<span class="g">"</span>)
+<span class="ln">17</span>      print(<span class="g">"did you mean:"</span>, e.getMessageParameters()[<span class="g">"proposal"</span>])</code></pre>
+<div class="res reveal"><p class="cap">output · Spark 4.0.5 · local[4] · real run · scan line shortened</p><pre class="plan">== Parsed Logical Plan ==
+&#x27;Filter &#x27;`&gt;`(&#x27;double_amt, 100)
++- Project [customer_id#1L, (amount#3 * cast(2 as decimal(1,0))) AS double_amt#6]
+   +- Filter (country#2 = DE)
+      +- Relation [order_id#0L,customer_id#1L,country#2,amount#3,order_date#4] parquet
+
+== Analyzed Logical Plan ==
+customer_id: bigint, double_amt: decimal(10,2)
+Filter (double_amt#6 &gt; cast(cast(100 as decimal(3,0)) as decimal(10,2)))
++- Project [customer_id#1L, (amount#3 * cast(2 as decimal(1,0))) AS double_amt#6]
+   +- Filter (country#2 = DE)
+      +- Relation [order_id#0L,customer_id#1L,country#2,amount#3,order_date#4] parquet
+
+== Optimized Logical Plan ==
+Project [customer_id#1L, (amount#3 * 2) AS double_amt#6]
++- Filter ((isnotnull(country#2) AND isnotnull(amount#3)) AND ((country#2 = DE) AND ((amount#3 * 2) &gt; 100.00)))
+   +- Relation [order_id#0L,customer_id#1L,country#2,amount#3,order_date#4] parquet
+
+== Physical Plan ==
+*(1) Project [customer_id#1L, (amount#3 * 2) AS double_amt#6]
++- *(1) Filter (((isnotnull(country#2) AND isnotnull(amount#3)) AND (country#2 = DE)) AND ((amount#3 * 2) &gt; 100.00))
+   +- *(1) ColumnarToRow
+      +- FileScan parquet [customer_id#1L,country#2,amount#3] Batched: true, DataFilters: [isnotnull(country#2), isnotnull(amount#3), (country#2 = DE), ((amount#3 * 2) &gt; 100.00)], Format: Parquet, …
+
+UNRESOLVED_COLUMN.WITH_SUGGESTION, jobs run: 0
+did you mean: `country`, `customer_id`, `order_id`, `amount`, `order_date`</pre></div>
+<div class="prose reveal">
+<p>The <b>parsed</b> plan is your code as written, with names not yet checked: the quote in <code>'Filter 'double_amt</code> marks the unresolved part. The <b>analyzed</b> plan has looked every name up in the catalog and given each column a type (<code>double_amt: decimal(10,2)</code>); a name that does not exist fails here, on the driver, before a single task runs, which is what the last two lines show: <code>jobs run: 0</code>. The <b>optimized</b> plan is the rule-based rewrite: the two filters are merged, <code>isnotnull</code> checks are added, the constant cast is folded away, and the filter moved below the projection. The <b>physical</b> plan picks operators and pushes what it can into the scan; <code>country = DE</code> is in <code>PushedFilters</code>, but <code>amount * 2 &gt; 100</code> is not, because Parquet statistics can only answer comparisons on a bare column.</p>
+<p>Two things interviewers like to hear: a DataFrame in classic PySpark is analyzed as you build it, so the typo raised on the <code>select</code> itself, not on the action; and Catalyst is mostly rules. Its cost model is off by default (<code>spark.sql.cbo.enabled</code>) and, when on with table statistics, mainly reorders joins; choosing a broadcast join is a size threshold (§04), not a cost comparison.</p>
+</div>
+<h3 class="reveal">count(distinct): two shuffles for one number</h3>
+<div class="prose reveal">
+<p>"How many distinct customers ordered?" looks like one aggregation, and the plan shows why it is the slow one:</p>
+</div>
+<pre class="reveal"><code><span class="ln"> 1</span>  <span class="k">from</span> pyspark.sql <span class="k">import</span> functions <span class="k">as</span> F
+<span class="ln"> 2</span>  
+<span class="ln"> 3</span>  spark.conf.set(<span class="g">"spark.sql.adaptive.enabled"</span>, <span class="g">"false"</span>)
+<span class="ln"> 4</span>  orders = spark.read.parquet(<span class="g">"orders"</span>)              <span class="c"># 4M rows, 50k customers</span>
+<span class="ln"> 5</span>  
+<span class="ln"> 6</span>  <span class="k">def</span> run(label, agg):
+<span class="ln"> 7</span>      df = orders.agg(agg.alias(<span class="g">"n"</span>))
+<span class="ln"> 8</span>      n = df.first()[<span class="g">"n"</span>]
+<span class="ln"> 9</span>      plan = df._jdf.queryExecution().executedPlan().toString()
+<span class="ln">10</span>      print(<span class="g">f"</span>{label:<span class="g">22</span>}<span class="g"> </span>{n:<span class="g">&gt;6,</span>}<span class="g">   shuffles=</span>{plan.count(<span class="g">'Exchange'</span>)}<span class="g">"</span>
+<span class="ln">11</span>            <span class="g">f"   aggregates=</span>{plan.count(<span class="g">'HashAggregate'</span>)}<span class="g">"</span>)
+<span class="ln">12</span>  
+<span class="ln">13</span>  run(<span class="g">"count_distinct"</span>, F.count_distinct(<span class="g">"customer_id"</span>))
+<span class="ln">14</span>  run(<span class="g">"approx_count_distinct"</span>, F.approx_count_distinct(<span class="g">"customer_id"</span>))</code></pre>
+<div class="res reveal"><p class="cap">output · Spark 4.0.5 · local[4] · real run</p><pre class="plan">count_distinct         50,000   shuffles=2   aggregates=4
+approx_count_distinct  50,113   shuffles=1   aggregates=2</pre></div>
+<div class="prose reveal">
+<p>An exact distinct count needs every occurrence of a value in one place. Spark first groups by <code>customer_id</code> (aggregate, shuffle, aggregate, which removes duplicates), then counts the remaining rows (aggregate, shuffle to one partition, aggregate): four aggregates and two shuffles, and the first shuffle moves every distinct value. <code>approx_count_distinct</code> uses HyperLogLog: each task builds a small sketch, and only the sketches are shuffled once. It was 0.2% off here; the default error bound is 5%, settable with <code>rsd</code>. Several <code>count_distinct</code> columns in one query multiply the work, because Spark expands the rows once per distinct column. Use the approximate version for dashboards and exploration, the exact one when a number is reported or reconciled.</p>
 </div>
 
 <h3 class="reveal">The Spark UI: the diagnosis loop</h3>
@@ -701,10 +781,45 @@ shuffle_hash hint:   ShuffledHashJoin</pre></div>
 <tbody>
 <tr><td>Broadcast hash</td><td>none for the big side</td><td>one side is small (default threshold 10 MB, often raised to 100-200 MB)</td><td>the broadcast side does not fit the driver or executors: OOM</td></tr>
 <tr><td>Sort-merge</td><td>both sides, then sort</td><td>both sides are large; the safe default</td><td>skewed keys (§06); slow, never fails on memory alone</td></tr>
-<tr><td>Shuffled hash</td><td>both sides, no sort</td><td>one side is medium and evenly spread</td><td>a build-side partition is too big for memory</td></tr>
+<tr><td>Shuffled hash</td><td>both sides, no sort</td><td>one side is medium and evenly spread; opt-in, see below</td><td>a build-side partition is too big for memory</td></tr>
 <tr><td>Broadcast nested loop</td><td>none</td><td>non-equi joins (<code>a.ts BETWEEN b.start AND b.end</code>) with a small side</td><td>both sides large: it compares every pair</td></tr>
 </tbody>
 </table>
+</div>
+
+<h3 class="reveal">When Spark picks a shuffled hash join</h3>
+<div class="prose reveal">
+<p>Sort-merge wins by default even when a shuffled hash join would be faster, because Spark prefers the plan that cannot run out of memory. Only three things change that: the <code>shuffle_hash</code> hint shown above, and two settings:</p>
+</div>
+<pre class="reveal"><code><span class="ln"> 1</span>  <span class="k">from</span> pyspark.sql <span class="k">import</span> functions <span class="k">as</span> F
+<span class="ln"> 2</span>  
+<span class="ln"> 3</span>  orders = spark.read.parquet(<span class="g">"orders"</span>)
+<span class="ln"> 4</span>  customers = spark.read.parquet(<span class="g">"customers"</span>)
+<span class="ln"> 5</span>  
+<span class="ln"> 6</span>  <span class="k">def</span> join_used(df):
+<span class="ln"> 7</span>      df.collect()                                   <span class="c"># run it: AQE decides at runtime</span>
+<span class="ln"> 8</span>      plan = df._jdf.queryExecution().executedPlan().toString()
+<span class="ln"> 9</span>      final = plan.split(<span class="g">"== Initial Plan =="</span>)[0]    <span class="c"># AQE prints both plans</span>
+<span class="ln">10</span>      joins = [<span class="g">"BroadcastHashJoin"</span>, <span class="g">"SortMergeJoin"</span>, <span class="g">"ShuffledHashJoin"</span>]
+<span class="ln">11</span>      <span class="k">return</span> next(j <span class="k">for</span> j <span class="k">in</span> joins <span class="k">if</span> j <span class="k">in</span> final)
+<span class="ln">12</span>  
+<span class="ln">13</span>  joined = <span class="k">lambda</span>: orders.join(customers, <span class="g">"customer_id"</span>)
+<span class="ln">14</span>  spark.conf.set(<span class="g">"spark.sql.autoBroadcastJoinThreshold"</span>, <span class="g">"100KB"</span>)   <span class="c"># no broadcast</span>
+<span class="ln">15</span>  spark.conf.set(<span class="g">"spark.sql.adaptive.enabled"</span>, <span class="g">"false"</span>)
+<span class="ln">16</span>  print(<span class="g">"default:                    "</span>, join_used(joined()))
+<span class="ln">17</span>  
+<span class="ln">18</span>  spark.conf.set(<span class="g">"spark.sql.join.preferSortMergeJoin"</span>, <span class="g">"false"</span>)
+<span class="ln">19</span>  print(<span class="g">"preferSortMergeJoin=false:  "</span>, join_used(joined()))
+<span class="ln">20</span>  spark.conf.set(<span class="g">"spark.sql.join.preferSortMergeJoin"</span>, <span class="g">"true"</span>)
+<span class="ln">21</span>  
+<span class="ln">22</span>  spark.conf.set(<span class="g">"spark.sql.adaptive.enabled"</span>, <span class="g">"true"</span>)
+<span class="ln">23</span>  spark.conf.set(<span class="g">"spark.sql.adaptive.maxShuffledHashJoinLocalMapThreshold"</span>, <span class="g">"64MB"</span>)
+<span class="ln">24</span>  print(<span class="g">"AQE, local map threshold:   "</span>, join_used(joined()))</code></pre>
+<div class="res reveal"><p class="cap">output · Spark 4.0.5 · local[4] · real run</p><pre class="plan">default:                     SortMergeJoin
+preferSortMergeJoin=false:   ShuffledHashJoin
+AQE, local map threshold:    ShuffledHashJoin</pre></div>
+<div class="prose reveal">
+<p>With <code>preferSortMergeJoin=false</code>, Spark plans a shuffled hash join when one side is at least three times smaller than the other and its per-partition hash table is likely to fit, estimated from <code>autoBroadcastJoinThreshold</code> × the number of shuffle partitions. With AQE, <code>maxShuffledHashJoinLocalMapThreshold</code> (0, so off, by default) lets it convert a planned sort-merge join at runtime once it has measured that every partition of one side is below the threshold; here the initial plan was a sort-merge join. The skipped sort is the gain, and it matters when both sides are big; the risk is the one in the table above, a build-side partition that does not fit in memory.</p>
 </div>
 
 <div class="def reveal">
@@ -780,6 +895,48 @@ AQE on : tasks per stage [4, 1]</pre></div>
 <p>Grouping 4 million orders by 5 countries: without AQE the shuffle stage ran 200 tasks for 5 keys; with AQE it measured the map output, saw a few kilobytes, and <b>coalesced</b> everything into one task. The other two features need bigger data to show: <b>skew join</b> splits an oversized partition into several tasks (measured in §06), and <b>join switching</b> turns a planned sort-merge join into a broadcast when a side turns out to be small after its filters ran.</p>
 </div>
 
+<h3 class="reveal">explain() with AQE: the plan before the run is a guess</h3>
+<div class="prose reveal">
+<p>With AQE on, the plan you print before running is the starting point, not what will run. The same aggregation, printed before and after <code>collect()</code>:</p>
+</div>
+<pre class="reveal"><code><span class="ln"> 1</span>  <span class="k">from</span> pyspark.sql <span class="k">import</span> functions <span class="k">as</span> F
+<span class="ln"> 2</span>  
+<span class="ln"> 3</span>  spark.conf.set(<span class="g">"spark.sql.adaptive.enabled"</span>, <span class="g">"true"</span>)
+<span class="ln"> 4</span>  by_country = spark.read.parquet(<span class="g">"orders"</span>).groupBy(<span class="g">"country"</span>).count()
+<span class="ln"> 5</span>  
+<span class="ln"> 6</span>  <span class="k">def</span> plan(df):                                      <span class="c"># what explain() prints</span>
+<span class="ln"> 7</span>      <span class="k">for</span> line <span class="k">in</span> df._jdf.queryExecution().executedPlan().toString().splitlines():
+<span class="ln"> 8</span>          print(line[:72])
+<span class="ln"> 9</span>  
+<span class="ln">10</span>  plan(by_country)                                   <span class="c"># before any action</span>
+<span class="ln">11</span>  by_country.collect()
+<span class="ln">12</span>  print(<span class="g">"--- after collect() ---"</span>)
+<span class="ln">13</span>  plan(by_country)</code></pre>
+<div class="res reveal"><p class="cap">output · Spark 4.0.5 · local[4] · real run · lines cut at 72 characters</p><pre class="plan">AdaptiveSparkPlan isFinalPlan=false
++- HashAggregate(keys=[country#2], functions=[count(1)], output=[country
+   +- Exchange hashpartitioning(country#2, 200), ENSURE_REQUIREMENTS, [p
+      +- HashAggregate(keys=[country#2], functions=[partial_count(1)], o
+         +- FileScan parquet [country#2] Batched: true, DataFilters: [],
+--- after collect() ---
+AdaptiveSparkPlan isFinalPlan=true
++- == Final Plan ==
+   ResultQueryStage 1
+   +- *(2) HashAggregate(keys=[country#2], functions=[count(1)], output=
+      +- AQEShuffleRead coalesced
+         +- ShuffleQueryStage 0
+            +- Exchange hashpartitioning(country#2, 200), ENSURE_REQUIRE
+               +- *(1) HashAggregate(keys=[country#2], functions=[partia
+                  +- *(1) ColumnarToRow
+                     +- FileScan parquet [country#2] Batched: true, Data
++- == Initial Plan ==
+   HashAggregate(keys=[country#2], functions=[count(1)], output=[country
+   +- Exchange hashpartitioning(country#2, 200), ENSURE_REQUIREMENTS, [p
+      +- HashAggregate(keys=[country#2], functions=[partial_count(1)], o
+         +- FileScan parquet [country#2] Batched: true, DataFilters: [],</pre></div>
+<div class="prose reveal">
+<p>Before the action the root is <code>AdaptiveSparkPlan isFinalPlan=false</code> and the shuffle still has 200 partitions. After it, the plan holds both versions: the <b>initial plan</b> and the <b>final plan</b>, where each shuffle has become a query stage and <code>AQEShuffleRead coalesced</code> shows the partitions were merged. So when a plan from <code>explain()</code> shows a sort-merge join, it may still have run as a broadcast. Check the SQL tab of the Spark UI, or call <code>explain()</code> again after the action, before concluding anything about what ran.</p>
+</div>
+
 <div class="tablewrap reveal">
 <table>
 <thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead>
@@ -789,6 +946,7 @@ AQE on : tasks per stage [4, 1]</pre></div>
 <tr><td><code>spark.sql.adaptive.coalescePartitions.enabled</code></td><td>true</td><td>merge small shuffle partitions</td></tr>
 <tr><td><code>spark.sql.adaptive.skewJoin.skewedPartitionFactor</code></td><td>5</td><td>skewed = this many times the median…</td></tr>
 <tr><td><code>spark.sql.adaptive.skewJoin.skewedPartitionThresholdInBytes</code></td><td>256 MB</td><td>…and also bigger than this</td></tr>
+<tr><td><code>spark.sql.adaptive.maxShuffledHashJoinLocalMapThreshold</code></td><td>0 (off)</td><td>turn a sort-merge join into a shuffled hash join when every partition is below this (§04)</td></tr>
 </tbody>
 </table>
 </div>
@@ -1275,6 +1433,33 @@ time travel: version 2 had 3,000 rows; now 10,000</pre></div>
 <p style="margin:0">Stop making them: <code>coalesce</code> or repartition before the write, larger trigger intervals for streams, Delta's optimized writes or auto-compaction where available. Then fix what exists: <code>OPTIMIZE</code> (compaction, optionally with <code>ZORDER BY</code> or liquid clustering), then <code>VACUUM</code> once readers no longer need the old files.</p>
 </div>
 
+<h3 class="reveal">Reading files with bad records</h3>
+<div class="prose reveal">
+<p>CSV and JSON from other systems contain lines that do not match the schema. The reader&#x27;s <code>mode</code> option decides what happens to them; give the schema explicitly and add a <code>_corrupt_record</code> column to keep the bad lines:</p>
+</div>
+<pre class="reveal"><code><span class="ln"> 1</span>  <span class="k">import</span> re
+<span class="ln"> 2</span>  
+<span class="ln"> 3</span>  <span class="k">with</span> open(<span class="g">"raw_orders.json"</span>, <span class="g">"w"</span>) <span class="k">as</span> f:
+<span class="ln"> 4</span>      f.write(<span class="g">'{"id": 1, "amount": 9.5}\n'</span>
+<span class="ln"> 5</span>              <span class="g">'{"id": 2, "amount": "n/a"}\n'</span>          <span class="c"># wrong type</span>
+<span class="ln"> 6</span>              <span class="g">'{"id": 3, "amount": 12.0\n'</span>            <span class="c"># broken JSON</span>
+<span class="ln"> 7</span>              <span class="g">'{"id": 4, "amount": 3.25}\n'</span>)
+<span class="ln"> 8</span>  
+<span class="ln"> 9</span>  schema = <span class="g">"id INT, amount DOUBLE, _corrupt_record STRING"</span>
+<span class="ln">10</span>  <span class="k">for</span> mode <span class="k">in</span> [<span class="g">"PERMISSIVE"</span>, <span class="g">"DROPMALFORMED"</span>, <span class="g">"FAILFAST"</span>]:
+<span class="ln">11</span>      df = spark.read.schema(schema).option(<span class="g">"mode"</span>, mode).json(<span class="g">"raw_orders.json"</span>)
+<span class="ln">12</span>      <span class="k">try</span>:
+<span class="ln">13</span>          rows = [(r.id, r.amount, r._corrupt_record <span class="k">is</span> <span class="k">not</span> <span class="k">None</span>) <span class="k">for</span> r <span class="k">in</span> df.collect()]
+<span class="ln">14</span>          print(<span class="g">f"</span>{mode:<span class="g">13</span>}<span class="g">"</span>, rows)
+<span class="ln">15</span>      <span class="k">except</span> Exception <span class="k">as</span> e:                         <span class="c"># the job fails on the bad line</span>
+<span class="ln">16</span>          print(<span class="g">f"</span>{mode:<span class="g">13</span>}<span class="g">"</span>, <span class="g">"job failed:"</span>, re.findall(<span class="g">r"\[([A-Z_.]+)\]"</span>, str(e)))</code></pre>
+<div class="res reveal"><p class="cap">output · Spark 4.0.5 · local[4] · real run</p><pre class="plan">PERMISSIVE    [(1, 9.5, False), (2, None, True), (None, None, True), (4, 3.25, False)]
+DROPMALFORMED [(1, 9.5, False), (4, 3.25, False)]
+FAILFAST      job failed: [&#x27;FAILED_READ_FILE.NO_HINT&#x27;, &#x27;MALFORMED_RECORD_IN_PARSING.CANNOT_PARSE_STRING_AS_DATATYPE&#x27;]</pre></div>
+<div class="prose reveal">
+<p><b><code>PERMISSIVE</code></b>, the default, keeps every line: a wrong type becomes <code>NULL</code> with the rest of the row kept (id 2), a line that is not JSON at all becomes all <code>NULL</code>s (the row with id 3 lost even its id), and both keep the raw text in <code>_corrupt_record</code>. Without that column in the schema, the bad lines turn into <code>NULL</code>s with no trace. <b><code>DROPMALFORMED</code></b> silently drops them, so the row count goes down without any error. <b><code>FAILFAST</code></b> fails the job on the first bad line; it is lazy, so the failure comes at the action, not at <code>read</code>. In a pipeline, use <code>PERMISSIVE</code> with the corrupt column in bronze and route the flagged rows to a quarantine table, the same idea as a dead-letter topic (§13). On Databricks, <code>badRecordsPath</code> writes the bad lines and the reason to files for you.</p>
+</div>
+
 <h3 class="reveal">Schema enforcement and evolution</h3>
 <div class="prose reveal">
 <p>Plain Parquet folders accept whatever you write, so a job that adds a column, or writes <code>id</code> as a string by mistake, silently produces files that disagree with each other. Delta checks every write against the table's schema (<b>schema enforcement</b>) and changes the schema only when you ask (<b>schema evolution</b>):</p>
@@ -1359,6 +1544,11 @@ Delta replaceWhere                 {&#x27;12-01&#x27;: 1000, &#x27;12-02&#x27;: 
 
 <div class="prose reveal">
 <p><b>Append</b> doubled the day. <b>Overwrite</b> in the default <code>static</code> mode is worse: it replaced the <b>whole table</b> with the one day the job wrote, which is how a backfill quietly deletes history. With <code>spark.sql.sources.partitionOverwriteMode=dynamic</code>, overwrite replaces only the partitions present in the new data. On Delta, <code>replaceWhere</code> states the replaced range explicitly, works on any column rather than only partition columns, and fails the write if the new data falls outside the range. Either makes the job <b>idempotent</b>: running it twice for the same day gives the same table, which is what lets an orchestrator retry it safely.</p>
+</div>
+
+<div class="def reveal">
+<p class="t">They will ask: "What are the save modes?"</p>
+<p style="margin:0">Four: <code>errorifexists</code> (the default, also spelled <code>error</code>) fails with <code>PATH_ALREADY_EXISTS</code> if anything is at the target, <code>ignore</code> silently writes nothing when it exists, <code>append</code> adds files, and <code>overwrite</code> replaces, with the partition behaviour shown above. The default is why a job that worked once fails on its second run; the fix is choosing a mode on purpose, never switching to <code>ignore</code> to silence the error, because <code>ignore</code> makes a rerun do nothing at all.</p>
 </div>
 
 <div class="cx reveal"><span>column · partition · statistics</span><span>stats need <b>clustered data</b></span><span>Delta = Parquet + a log</span><span class="w">VACUUM <b>ends time travel</b></span></div>
@@ -1447,11 +1637,11 @@ plain UDF      1.41s   python operator: [&#x27;BatchEvalPython&#x27;]</pre></div
 <span class="ln">20</span>  orders.select(                                    <span class="c"># no explode, no UDF: per-row arrays</span>
 <span class="ln">21</span>      <span class="g">"order_id"</span>,
 <span class="ln">22</span>      F.size(<span class="g">"items"</span>).alias(<span class="g">"n_items"</span>),
-<span class="ln">23</span>      F.element_at(<span class="g">"items"</span>, 1)[<span class="g">"sku"</span>].alias(<span class="g">"first_sku"</span>),               <span class="c"># 1-based</span>
+<span class="ln">23</span>      F.element_at(<span class="g">"items"</span>, 1)[<span class="g">"sku"</span>].alias(<span class="g">"first_sku"</span>),            <span class="c"># 1-based</span>
 <span class="ln">24</span>      F.array_contains(F.transform(<span class="g">"items"</span>, <span class="k">lambda</span> i: i[<span class="g">"sku"</span>]), <span class="g">"mug"</span>).alias(<span class="g">"has_mug"</span>),
 <span class="ln">25</span>      F.aggregate(<span class="g">"items"</span>, F.lit(0.0),
 <span class="ln">26</span>                  <span class="k">lambda</span> acc, i: acc + i[<span class="g">"qty"</span>] * i[<span class="g">"price"</span>]).alias(<span class="g">"total"</span>),
-<span class="ln">27</span>      F.col(<span class="g">"tags"</span>)[<span class="g">"promo"</span>].alias(<span class="g">"promo"</span>),                            <span class="c"># absent key: NULL</span>
+<span class="ln">27</span>      F.col(<span class="g">"tags"</span>)[<span class="g">"promo"</span>].alias(<span class="g">"promo"</span>),                         <span class="c"># absent key: NULL</span>
 <span class="ln">28</span>  ).show()
 <span class="ln">29</span>  
 <span class="ln">30</span>  (lines.groupBy(<span class="g">"item.sku"</span>)                        <span class="c"># and back: rows to an array</span>
@@ -2679,48 +2869,50 @@ after round 5   state rows  no watermark: 10,000   watermark:  2,000</pre></div>
 <span class="ln"> 3</span>  <span class="k">import</span> pandas <span class="k">as</span> pd
 <span class="ln"> 4</span>  <span class="k">from</span> pyspark.sql.streaming <span class="k">import</span> StatefulProcessor, StatefulProcessorHandle
 <span class="ln"> 5</span>  
-<span class="ln"> 6</span>  spark.conf.set(<span class="g">"spark.sql.streaming.stateStore.providerClass"</span>,        <span class="c"># required by</span>
-<span class="ln"> 7</span>                 <span class="g">"org.apache.spark.sql.execution.streaming.state."</span>      <span class="c"># transformWithState</span>
+<span class="ln"> 6</span>  spark.conf.set(<span class="g">"spark.sql.streaming.stateStore.providerClass"</span>,    <span class="c"># required by</span>
+<span class="ln"> 7</span>                 <span class="g">"org.apache.spark.sql.execution.streaming.state."</span>  <span class="c"># transformWithState</span>
 <span class="ln"> 8</span>                 <span class="g">"RocksDBStateStoreProvider"</span>)
 <span class="ln"> 9</span>  
 <span class="ln">10</span>  <span class="k">class</span> FailedLogins(StatefulProcessor):
 <span class="ln">11</span>      <span class="k">def</span> init(self, handle: StatefulProcessorHandle) -&gt; <span class="k">None</span>:
-<span class="ln">12</span>          self.fails = handle.getValueState(<span class="g">"fails"</span>, <span class="g">"n INT"</span>)           <span class="c"># one value per key</span>
+<span class="ln">12</span>          self.fails = handle.getValueState(<span class="g">"fails"</span>, <span class="g">"n INT"</span>)     <span class="c"># one value per key</span>
 <span class="ln">13</span>  
 <span class="ln">14</span>      <span class="k">def</span> handleInputRows(self, key, rows, timerValues):
 <span class="ln">15</span>          n = self.fails.get()[0] <span class="k">if</span> self.fails.exists() <span class="k">else</span> 0
 <span class="ln">16</span>          alerts = []
 <span class="ln">17</span>          <span class="k">for</span> pdf <span class="k">in</span> rows:
 <span class="ln">18</span>              <span class="k">for</span> ok <span class="k">in</span> pdf[<span class="g">"ok"</span>]:
-<span class="ln">19</span>                  n = 0 <span class="k">if</span> ok <span class="k">else</span> n + 1                                <span class="c"># success resets</span>
+<span class="ln">19</span>                  n = 0 <span class="k">if</span> ok <span class="k">else</span> n + 1                          <span class="c"># success resets</span>
 <span class="ln">20</span>                  <span class="k">if</span> n == 3:
 <span class="ln">21</span>                      alerts.append(n)
 <span class="ln">22</span>                      n = 0
-<span class="ln">23</span>          self.fails.update((n,))                                       <span class="c"># kept for next batch</span>
+<span class="ln">23</span>          self.fails.update((n,))                                 <span class="c"># kept for next batch</span>
 <span class="ln">24</span>          <span class="k">if</span> alerts:
-<span class="ln">25</span>              <span class="k">yield</span> pd.DataFrame({<span class="g">"user"</span>: key[0], <span class="g">"alert_at"</span>: pd.Series(alerts, dtype=<span class="g">"int32"</span>)})
-<span class="ln">26</span>  
-<span class="ln">27</span>      <span class="k">def</span> close(self) -&gt; <span class="k">None</span>:
-<span class="ln">28</span>          <span class="k">pass</span>
-<span class="ln">29</span>  
-<span class="ln">30</span>  src, chk = tempfile.mkdtemp(), tempfile.mkdtemp()
-<span class="ln">31</span>  alerts = (spark.readStream.schema(<span class="g">"user STRING, ok BOOLEAN"</span>).json(src)
-<span class="ln">32</span>            .groupBy(<span class="g">"user"</span>)
-<span class="ln">33</span>            .transformWithStateInPandas(statefulProcessor=FailedLogins(),
-<span class="ln">34</span>                                        outputStructType=<span class="g">"user STRING, alert_at INT"</span>,
-<span class="ln">35</span>                                        outputMode=<span class="g">"Update"</span>, timeMode=<span class="g">"None"</span>))
-<span class="ln">36</span>  q = (alerts.writeStream.format(<span class="g">"memory"</span>).queryName(<span class="g">"alerts"</span>).outputMode(<span class="g">"update"</span>)
-<span class="ln">37</span>       .option(<span class="g">"checkpointLocation"</span>, chk).start())
-<span class="ln">38</span>  
-<span class="ln">39</span>  batches = [[(<span class="g">"ana"</span>, <span class="k">False</span>), (<span class="g">"ana"</span>, <span class="k">False</span>), (<span class="g">"bo"</span>, <span class="k">False</span>)],          <span class="c"># ana 2, bo 1</span>
-<span class="ln">40</span>             [(<span class="g">"ana"</span>, <span class="k">False</span>), (<span class="g">"bo"</span>, <span class="k">True</span>), (<span class="g">"bo"</span>, <span class="k">False</span>)],            <span class="c"># ana reaches 3</span>
-<span class="ln">41</span>             [(<span class="g">"bo"</span>, <span class="k">False</span>), (<span class="g">"bo"</span>, <span class="k">False</span>), (<span class="g">"ana"</span>, <span class="k">False</span>)]]           <span class="c"># bo reaches 3</span>
-<span class="ln">42</span>  <span class="k">for</span> i, batch <span class="k">in</span> enumerate(batches, 1):
-<span class="ln">43</span>      <span class="k">with</span> open(<span class="g">f"</span>{src}<span class="g">/b</span>{i}<span class="g">.json"</span>, <span class="g">"w"</span>) <span class="k">as</span> f:
-<span class="ln">44</span>          f.writelines(json.dumps({<span class="g">"user"</span>: u, <span class="g">"ok"</span>: ok}) + <span class="g">"\n"</span> <span class="k">for</span> u, ok <span class="k">in</span> batch)
-<span class="ln">45</span>      q.processAllAvailable()
-<span class="ln">46</span>      print(<span class="g">f"after batch </span>{i}<span class="g">:"</span>, sorted(tuple(r) <span class="k">for</span> r <span class="k">in</span> spark.table(<span class="g">"alerts"</span>).collect()))
-<span class="ln">47</span>  q.stop()</code></pre>
+<span class="ln">25</span>              <span class="k">yield</span> pd.DataFrame({<span class="g">"user"</span>: key[0],
+<span class="ln">26</span>                                  <span class="g">"alert_at"</span>: pd.Series(alerts, dtype=<span class="g">"int32"</span>)})
+<span class="ln">27</span>  
+<span class="ln">28</span>      <span class="k">def</span> close(self) -&gt; <span class="k">None</span>:
+<span class="ln">29</span>          <span class="k">pass</span>
+<span class="ln">30</span>  
+<span class="ln">31</span>  src, chk = tempfile.mkdtemp(), tempfile.mkdtemp()
+<span class="ln">32</span>  alerts = (spark.readStream.schema(<span class="g">"user STRING, ok BOOLEAN"</span>).json(src)
+<span class="ln">33</span>            .groupBy(<span class="g">"user"</span>)
+<span class="ln">34</span>            .transformWithStateInPandas(statefulProcessor=FailedLogins(),
+<span class="ln">35</span>                                        outputStructType=<span class="g">"user STRING, alert_at INT"</span>,
+<span class="ln">36</span>                                        outputMode=<span class="g">"Update"</span>, timeMode=<span class="g">"None"</span>))
+<span class="ln">37</span>  q = (alerts.writeStream.format(<span class="g">"memory"</span>).queryName(<span class="g">"alerts"</span>).outputMode(<span class="g">"update"</span>)
+<span class="ln">38</span>       .option(<span class="g">"checkpointLocation"</span>, chk).start())
+<span class="ln">39</span>  
+<span class="ln">40</span>  batches = [[(<span class="g">"ana"</span>, <span class="k">False</span>), (<span class="g">"ana"</span>, <span class="k">False</span>), (<span class="g">"bo"</span>, <span class="k">False</span>)],          <span class="c"># ana 2, bo 1</span>
+<span class="ln">41</span>             [(<span class="g">"ana"</span>, <span class="k">False</span>), (<span class="g">"bo"</span>, <span class="k">True</span>), (<span class="g">"bo"</span>, <span class="k">False</span>)],            <span class="c"># ana reaches 3</span>
+<span class="ln">42</span>             [(<span class="g">"bo"</span>, <span class="k">False</span>), (<span class="g">"bo"</span>, <span class="k">False</span>), (<span class="g">"ana"</span>, <span class="k">False</span>)]]           <span class="c"># bo reaches 3</span>
+<span class="ln">43</span>  <span class="k">for</span> i, batch <span class="k">in</span> enumerate(batches, 1):
+<span class="ln">44</span>      <span class="k">with</span> open(<span class="g">f"</span>{src}<span class="g">/b</span>{i}<span class="g">.json"</span>, <span class="g">"w"</span>) <span class="k">as</span> f:
+<span class="ln">45</span>          f.writelines(json.dumps({<span class="g">"user"</span>: u, <span class="g">"ok"</span>: ok}) + <span class="g">"\n"</span> <span class="k">for</span> u, ok <span class="k">in</span> batch)
+<span class="ln">46</span>      q.processAllAvailable()
+<span class="ln">47</span>      print(<span class="g">f"after batch </span>{i}<span class="g">:"</span>,
+<span class="ln">48</span>            sorted(tuple(r) <span class="k">for</span> r <span class="k">in</span> spark.table(<span class="g">"alerts"</span>).collect()))
+<span class="ln">49</span>  q.stop()</code></pre>
 <div class="res reveal"><p class="cap">output · Spark 4.0.5 · local[4] · real run</p><pre class="plan">after batch 1: []
 after batch 2: [(&#x27;ana&#x27;, 3)]
 after batch 3: [(&#x27;ana&#x27;, 3), (&#x27;bo&#x27;, 3)]</pre></div>
@@ -3232,7 +3424,7 @@ same records: True</pre></div>
 
 <footer class="reveal">
   <p style="margin-bottom:8px"><a href="../essentials.html">← Back to all articles</a></p>
-  <p style="color:#6b6b78;font-size:13px;margin-bottom:8px">17 generated diagrams · 41 code blocks, run on Spark 4.0.5, Kafka 4.3.2, Debezium 3.7.1 and PostgreSQL 16.2</p>
+  <p style="color:#6b6b78;font-size:13px;margin-bottom:8px">17 generated diagrams · 46 code blocks, run on Spark 4.0.5, Kafka 4.3.2, Debezium 3.7.1 and PostgreSQL 16.2</p>
   <p>© 2026 · Hao Tieu Kim · Built with GitHub Pages</p>
 </footer>
 
