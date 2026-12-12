@@ -4,7 +4,7 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>Data Lake &amp; Data Lakehouse, Simply Explained</title>
-<meta name="description" content="A beginner-friendly guide to Data Lakes — how Parquet files work under the hood, what breaks in a plain lake, and how the Lakehouse pattern fixes it all with Delta Lake."/>
+<meta name="description" content="A beginner-friendly guide to Data Lakes - how Parquet files work under the hood, what breaks in a plain lake, and how the Lakehouse pattern fixes it all with Delta Lake."/>
 <meta property="og:type" content="article"/>
 <meta property="og:title" content="Data Lake &amp; Data Lakehouse, Simply Explained"/>
 <meta property="og:description" content="How Parquet works inside, what a Data Lake is really made of, why it breaks, and how Delta Lake fixes every pain point."/>
@@ -47,7 +47,7 @@
 
   .page{max-width:880px;margin:0 auto;padding:0 24px}
   header{padding:40px 0 6px}
-  .kicker{font-size:13px;color:var(--dim)}
+  .kicker{font-size:13px;color:var(--dim);margin-bottom:6px}
   .back{color:var(--cyan2);text-decoration:none;font-size:13px;border-bottom:1px dotted #5AC8FF66}
   h1{font-size:clamp(28px,4.6vw,46px);line-height:1.12;margin:12px 0 12px;font-weight:800;letter-spacing:-.5px;
      color:#5AC8FF}
@@ -71,7 +71,7 @@
   pre .c{color:var(--dim)}
   pre .k{color:var(--cyan2);font-weight:700}
 
-  /* callouts — all share the single cyan accent */
+  /* callouts - all share the single cyan accent */
   .callout{border-left:4px solid #28B9FF;background:linear-gradient(160deg,#12202e,#1C1C2A);border-radius:0 12px 12px 0;padding:14px 18px;margin:22px 0;box-shadow:0 0 16px -8px #28B9FF66}
   .callout.cy{border-color:#5AC8FF;background:linear-gradient(160deg,#0f2233,#1C1C2A)} .callout.gr{border-color:#28B9FF;background:linear-gradient(160deg,#0f2233,#1C1C2A)}
   .callout .t{color:var(--cyan2);font-weight:800}
@@ -103,7 +103,7 @@
   .diagram .warn{color:var(--muted)}
   .diagram .bad{color:var(--muted)}
 
-  /* problem / fix — kept mono: fix uses the cyan accent, problem stays neutral */
+  /* problem / fix - kept mono: fix uses the cyan accent, problem stays neutral */
   .pain{border:1px solid #2c2c38;border-left:4px solid #FFB454;background:#191921;border-radius:0 14px 14px 0;padding:16px 20px;margin:14px 0;box-shadow:0 0 20px -8px #FFB45444}
   .pain h4{margin:0 0 4px;color:#FFC978}
   .fix{border:1px solid #123246;border-left:4px solid #28B9FF;background:linear-gradient(160deg,#1A3452,#1C1C2A);border-radius:0 14px 14px 0;padding:16px 20px;margin:14px 0;box-shadow:0 0 20px -6px #28B9FF55}
@@ -133,6 +133,21 @@ h2 .n{color:var(--blue2,#5C78FF)}
 .hico{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:11px;flex:0 0 36px;background:#0e2740;border:1px solid #2b4a80;color:#5AC8FF}
 .hico .ico{width:19px;height:19px}
 .toc a .ico{width:14px;height:14px;margin-right:9px;vertical-align:-2px;opacity:.85}
+
+  /* shared with the Essentials pages */
+  .promptline{color:var(--dim);font-size:13px;margin:54px 0 -6px}
+  .promptline b{color:var(--cyan2)}
+  .sectionsub{color:var(--muted);margin-top:0}
+  .cx{display:flex;flex-wrap:wrap;gap:8px;margin:22px auto 8px;max-width:820px;justify-content:center}
+  .cx span{font-size:12px;border:1px solid #2c2c38;background:#1D1D26;border-radius:999px;padding:4px 13px;color:#cdd0dd}
+  .cx span b{color:#5AC8FF;font-weight:700}
+  .cx span.w b{color:#FFC978}
+  .godeeper{font-size:13.5px;color:var(--muted);border-left:2px solid #5C78FF;padding:2px 0 2px 14px;margin:18px 0 8px}
+  .godeeper b{color:var(--cyan2);margin-right:10px}
+  .godeeper a{color:var(--cyan2)}
+  .godeeper .sep{color:var(--dim);margin:0 8px}
+  .kicker b{color:var(--cyan2)}
+  @media (max-width:720px){table{display:block;overflow-x:auto;max-width:100%}}
 </style>
 
 <script>document.documentElement.classList.add('js');</script>
@@ -187,10 +202,10 @@ h2 .n{color:var(--blue2,#5C78FF)}
 <div class="page">
 
 <header>
-  <div class="kicker"><a class="back" href="../">❮ Data &amp; AI Engineering, Simply Explained</a></div>
+  <div class="kicker">~/blog <b>❯</b> concepts · data lake and lakehouse</div>
   <h1>Data Lake &amp; Data Lakehouse, Simply Explained</h1>
-  <p class="dek">A Data Lake gives you cheap, flexible storage — but with no rules and no safety net. This guide opens it up: how Parquet stores your data underneath, the six ways plain lakes break in production, and how Delta Lake turns them into a reliable source of truth.</p>
-  <div class="byline">~25 min read · Data Engineering · Jun 2026</div>
+  <p class="dek">A Data Lake gives you cheap, flexible storage - but with no rules and no safety net. This guide opens it up: how Parquet stores your data underneath, the six ways plain lakes break in production, and how Delta Lake turns them into a reliable source of truth.</p>
+  <div class="byline">~25 min read · Dec 2026 · concepts, explained from zero · 10 sections, 7 diagrams</div>
 </header>
 
 <figure class="reveal" style="margin:18px 0 6px;background:#141826;border:1px solid #3C4356;border-radius:16px;padding:8px 10px;overflow:hidden">
@@ -244,7 +259,7 @@ h2 .n{color:var(--blue2,#5C78FF)}
 
   <!-- ============ STAGE 2: DATA LAKE ============ -->
   <g transform="translate(326,12)">
-    <!-- cloud (object storage) — wide & flat so the label fits inside -->
+    <!-- cloud (object storage) - wide & flat so the label fits inside -->
     <path d="M40 54 a16 16 0 0 1 -4 -26 a16 16 0 0 1 26 -13 a20 20 0 0 1 44 0 a16 16 0 0 1 26 13 a16 16 0 0 1 -4 26 z" fill="#1C1C2A" stroke="#5AC8FF" stroke-width="1.6" opacity=".95"/>
     <text x="84" y="39" class="hero-tag" fill="#5AC8FF" font-size="9">S3 / ADLS / GCS</text>
     <!-- lake water layers (medallion strata) -->
@@ -312,58 +327,66 @@ h2 .n{color:var(--blue2,#5C78FF)}
   <a href="#lakehouse"><svg class="ico"><use href="#i-database"/></svg>06 · Enter the Lakehouse</a>
   <a href="#delta-fixes"><svg class="ico"><use href="#i-disk"/></svg>07 · How Delta Lake fixes each problem</a>
   <a href="#summary"><svg class="ico"><use href="#i-eye"/></svg>08 · Summary &amp; what to read next</a>
-  <a href="#glossary"><svg class="ico"><use href="#i-book"/></svg>09 · ＊ · Glossary</a>
+  <a href="#cheat"><svg class="ico"><use href="#i-blocks"/></svg>09 · Cheat sheet</a>
+  <a href="#glossary"><svg class="ico"><use href="#i-book"/></svg>10 · Glossary</a>
 </div>
 
 <!-- 01 -->
-<h2 id="what-is-lake" class="reveal"><span class="hico"><svg class="ico"><use href="#i-question"/></svg></span><span class="n">01.</span> What is a Data Lake?</h2>
-<p class="reveal lead">Before Data Lakes existed, companies stored all their data in <strong>relational databases</strong> (like MySQL or Oracle). That worked fine when data was small — a few million rows. But by the mid-2000s, companies were generating <em>billions</em> of events every day: web clicks, app logs, sensor readings, payment transactions, ad impressions. Storing all of that in a traditional database became impossibly expensive.</p>
+<p class="promptline">~/data-lake <b>❯</b> the backstory · why lakes exist</p>
+<h2 id="what-is-lake" class="reveal"><span class="hico"><svg class="ico"><use href="#i-question"/></svg></span><span class="n">01.</span><span>What is a Data Lake?</span></h2>
+<p class="sectionsub reveal">Warehouses were rigid and locked data into one engine; object storage made keeping everything cheap</p>
+<p class="reveal lead">Before Data Lakes existed, companies stored all their data in <strong>relational databases</strong> (like MySQL or Oracle). That worked fine when data was small - a few million rows. But by the mid-2000s, companies were generating <em>billions</em> of events every day: web clicks, app logs, sensor readings, payment transactions, ad impressions. Storing all of that in a traditional database became impossibly expensive.</p>
 
-<p class="reveal">For <em>analytics</em> specifically, the answer through the 1990s and 2000s was the <strong>Data Warehouse</strong> — a database purpose-built for reporting (Teradata first, later cloud versions like Amazon Redshift, Google BigQuery, and Snowflake). A warehouse takes your structured business data, stores it in a tightly optimised internal format, and answers complex questions like "revenue by region per quarter" extremely fast. For clean, structured data it is still excellent today, and it's what powers most BI dashboards.</p>
+<p class="reveal">For <em>analytics</em> specifically, the answer through the 1990s and 2000s was the <strong>Data Warehouse</strong> - a database purpose-built for reporting (Teradata first, later cloud versions like Amazon Redshift, Google BigQuery, and Snowflake). A warehouse takes your structured business data, stores it in a tightly optimised internal format, and answers complex questions like "revenue by region per quarter" extremely fast. For clean, structured data it is still excellent today, and it's what powers most BI dashboards.</p>
 
 <p class="reveal">But a Data Warehouse has two hard limits that matter at scale:</p>
 <ul class="reveal">
-  <li><strong>Cost.</strong> A warehouse bundles storage and compute into one expensive system and charges a premium per gigabyte — often <strong>10–20× the price of raw cloud storage</strong>. Keeping years of raw clickstream logs in it is wildly uneconomical.</li>
-  <li><strong>Rigidity.</strong> Data must be cleaned and fitted to a strict table schema <em>before</em> it can go in — this is called <strong>"schema on write."</strong> Semi-structured JSON, images, audio, video, and free-form logs don't fit neatly. You can't just dump data now and decide its shape later.</li>
+  <li><strong>Cost and lock-in.</strong> Classic warehouses (Teradata, Oracle) sold storage and compute together as expensive appliances. Cloud warehouses now charge about the same as object storage for the bytes themselves (Snowflake and BigQuery are both around <strong>$20-23 per TB per month</strong>), but the data sits in the vendor's own format, so every read, transform or ML job has to go through, and pay for, that one engine. Keeping years of raw clickstream logs there, and exporting them for every other tool, adds up fast.</li>
+  <li><strong>Rigidity.</strong> Data must be cleaned and fitted to a strict table schema <em>before</em> it can go in - this is called <strong>"schema on write."</strong> Semi-structured JSON, images, audio, video, and free-form logs don't fit neatly. You can't just dump data now and decide its shape later.</li>
 </ul>
 
 <p class="reveal">The <strong>Data Lake</strong> was the response to both limits. The core idea: separate <strong>storage</strong> from <strong>computing</strong>. Instead of one server that stores AND processes data, you store everything in cheap cloud storage, and only rent compute power when you actually need to process it.</p>
-<p class="reveal">That's a <strong>Data Lake</strong>: cheap cloud storage (specifically <strong>object storage</strong>) where you dump raw data — CSV exports from your database, JSON from your API, log files from your servers, images, audio files, anything — without worrying about structure. You load now, figure out the shape when you read it.</p>
+<p class="reveal">That's a <strong>Data Lake</strong>: cheap cloud storage (specifically <strong>object storage</strong>) where you dump raw data - CSV exports from your database, JSON from your API, log files from your servers, images, audio files, anything - without worrying about structure. You load now, figure out the shape when you read it.</p>
 
 <div class="callout cy reveal">
   <p style="margin:.2em 0"><span class="t">What is object storage?</span></p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">Object storage (Amazon S3, Azure ADLS, Google GCS) is a cloud service that stores files at massive scale for very low cost — roughly <strong>$0.02 per GB per month</strong>. A traditional database server with the same raw storage capacity can cost 50–100× more, because the database server also has to pay for CPU, RAM, and software licences that are always running even when idle.</p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">The key trade-off: object storage is <strong>immutable by design</strong> — you can write new files and delete old ones, but you cannot edit a file in-place (like changing one row). That limitation is exactly what causes most of the problems we'll discuss in Section 05.</p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">Object storage (Amazon S3, Azure ADLS, Google GCS) is a cloud service that stores files at massive scale for very low cost - roughly <strong>$0.02 per GB per month</strong>. Disk attached to a database server costs several times more per GB (AWS EBS gp3 is about $0.08, RDS storage about $0.115), and the server's CPU, RAM and licences keep running, and billing, even when nobody queries it.</p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">The key trade-off: object storage is <strong>immutable by design</strong> - you can write new files and delete old ones, but you cannot edit a file in-place (like changing one row). That limitation is exactly what causes most of the problems we'll discuss in Section 05.</p>
 </div>
 
 <h3 class="reveal">What kind of data goes into a Data Lake?</h3>
 <p class="reveal">Everything. Here's what a real company might store:</p>
 <ul class="reveal">
-  <li><strong>App events</strong> — every click, page view, and button press from your website or mobile app, as JSON files.</li>
-  <li><strong>Database exports</strong> — nightly CSV or Parquet dumps of your orders table, customers table, products table.</li>
-  <li><strong>Server logs</strong> — raw text logs from web servers, load balancers, and microservices.</li>
-  <li><strong>Third-party data</strong> — files from payment processors, marketing platforms, or data vendors.</li>
-  <li><strong>ML training data</strong> — images, audio, video, or labelled datasets for machine learning models.</li>
+  <li><strong>App events</strong> - every click, page view, and button press from your website or mobile app, as JSON files.</li>
+  <li><strong>Database exports</strong> - nightly CSV or Parquet dumps of your orders table, customers table, products table.</li>
+  <li><strong>Server logs</strong> - raw text logs from web servers, load balancers, and microservices.</li>
+  <li><strong>Third-party data</strong> - files from payment processors, marketing platforms, or data vendors.</li>
+  <li><strong>ML training data</strong> - images, audio, video, or labelled datasets for machine learning models.</li>
 </ul>
-<p class="reveal">All of this lands in one place, in whatever format it arrived in. The key insight is that you don't need to clean or restructure data to store it — you just need it somewhere safe and cheap.</p>
+<p class="reveal">All of this lands in one place, in whatever format it arrived in. The key insight is that you don't need to clean or restructure data to store it - you just need it somewhere safe and cheap.</p>
 
 <h3 class="reveal">Data Lake vs Data Warehouse</h3>
 <table class="reveal">
   <tr><th></th><th>Data Lake</th><th>Data Warehouse</th></tr>
-  <tr><td><strong>Storage cost</strong></td><td>Very cheap (~$0.02/GB/mo)</td><td>Expensive (~$0.20–$0.40/GB/mo)</td></tr>
+  <tr><td><strong>Storage</strong></td><td>~$0.023/GB/mo, in open files any engine can read</td><td>Similar per GB in the cloud (~$0.02-0.025), but in the vendor's format: reading it means paying that engine</td></tr>
   <tr><td><strong>Data format</strong></td><td>Any (JSON, CSV, Parquet, images...)</td><td>Structured tables only</td></tr>
-  <tr><td><strong>Schema</strong></td><td>Optional — "schema on read"</td><td>Required — "schema on write"</td></tr>
+  <tr><td><strong>Schema</strong></td><td>Optional - "schema on read"</td><td>Required - "schema on write"</td></tr>
   <tr><td><strong>ACID / safety</strong></td><td>None built-in</td><td>Yes, fully</td></tr>
   <tr><td><strong>Query speed</strong></td><td>Depends heavily on layout</td><td>Fast, optimised</td></tr>
   <tr><td><strong>Best for</strong></td><td>Raw storage, ML data, logs, archives</td><td>Business reports, dashboards</td></tr>
 </table>
+<div class="cx reveal"><span>storage <b>split from compute</b></span><span><b>schema on read</b> vs on write</span><span>S3 ~<b>$23 / TB / month</b></span></div>
+<p class="godeeper reveal"><b>Go deeper</b><a href="../data-engineering-fundamentals/#s04">Fundamentals §04: warehouse, lake, lakehouse</a></p>
+
 
 <!-- 02 -->
-<h2 id="architecture" class="reveal"><span class="hico"><svg class="ico"><use href="#i-blocks"/></svg></span><span class="n">02.</span> Data Lake architecture</h2>
+<p class="promptline">~/data-lake <b>❯</b> the layers · storage, metadata, compute</p>
+<h2 id="architecture" class="reveal"><span class="hico"><svg class="ico"><use href="#i-blocks"/></svg></span><span class="n">02.</span><span>Data Lake architecture</span></h2>
+<p class="sectionsub reveal">Files in object storage, a catalogue that names them, and engines you rent only while they run</p>
 <p class="reveal">A Data Lake has three layers stacked on top of each other. Each layer builds on the one below it:</p>
 
 <figure class="reveal" style="margin:1.6em 0;background:#141826;border:1px solid #3C4356;border-radius:10px;padding:1.2em 1em 1em;overflow:hidden">
-<figcaption style="font-size:12px;color:#E7E7EE;text-align:center;margin-bottom:.8em;letter-spacing:.06em;text-transform:uppercase">Data Lake — Three-Layer Architecture</figcaption>
+<figcaption style="font-size:12px;color:#E7E7EE;text-align:center;margin-bottom:.8em;letter-spacing:.06em;text-transform:uppercase">Data Lake - Three-Layer Architecture</figcaption>
 <svg viewBox="0 0 740 440" width="100%" style="display:block;max-width:740px;margin:0 auto" aria-label="Data Lake Three-Layer Architecture">
   <defs>
     <style>
@@ -428,7 +451,7 @@ h2 .n{color:var(--blue2,#5C78FF)}
   <rect class="layer-box" x="10" y="10" width="720" height="130" fill="#242739" stroke="#5AC8FF" stroke-width="1.8">
     <animate attributeName="stroke-opacity" values=".5;1;.5" dur="3s" repeatCount="indefinite"/>
   </rect>
-  <text x="28" y="40" class="layer-title" fill="#5AC8FF">LAYER 3 (top) — Compute Layer</text>
+  <text x="28" y="40" class="layer-title" fill="#5AC8FF">LAYER 3 (top) - Compute Layer</text>
   <text x="28" y="62" class="layer-sub">The engines that READ and PROCESS your files</text>
   <!-- Spark icon -->
   <use href="#ico-spark" x="42" y="76" width="38" height="38"/>
@@ -448,7 +471,7 @@ h2 .n{color:var(--blue2,#5C78FF)}
   <rect class="layer-box" x="10" y="152" width="720" height="130" fill="#242739" stroke="#5C78FF" stroke-width="1.8">
     <animate attributeName="stroke-opacity" values=".5;1;.5" dur="3.4s" repeatCount="indefinite" begin="0.5s"/>
   </rect>
-  <text x="28" y="182" class="layer-title" fill="#E7E7EE">LAYER 2 (middle) — Metadata Layer</text>
+  <text x="28" y="182" class="layer-title" fill="#E7E7EE">LAYER 2 (middle) - Metadata Layer</text>
   <text x="28" y="204" class="layer-sub">The catalogue: "table X = S3 path Y, with these columns"</text>
   <!-- Hive icon -->
   <use href="#ico-hive" x="42" y="218" width="38" height="38"/>
@@ -464,7 +487,7 @@ h2 .n{color:var(--blue2,#5C78FF)}
   <rect class="layer-box" x="10" y="294" width="720" height="130" fill="#1C1C2A" stroke="#5AC8FF" stroke-width="1.8">
     <animate attributeName="stroke-opacity" values=".5;1;.5" dur="2.8s" repeatCount="indefinite" begin="1s"/>
   </rect>
-  <text x="28" y="324" class="layer-title" fill="#5AC8FF">LAYER 1 (bottom) — Storage Layer</text>
+  <text x="28" y="324" class="layer-title" fill="#5AC8FF">LAYER 1 (bottom) - Storage Layer</text>
   <text x="28" y="346" class="layer-sub">Billions of Parquet / JSON / CSV files in folders</text>
   <!-- S3 icon -->
   <use href="#ico-s3" x="42" y="360" width="38" height="38"/>
@@ -508,11 +531,11 @@ h2 .n{color:var(--blue2,#5C78FF)}
 </svg>
 </figure>
 
-<h3 class="reveal">Layer 1 — Storage (the files)</h3>
+<h3 class="reveal">Layer 1: Storage (the files)</h3>
 <p class="reveal">The base layer is a folder structure in cloud object storage. A typical layout looks like this:</p>
 
 <figure class="reveal" style="margin:1.6em 0;background:#141826;border:1px solid #3C4356;border-radius:10px;padding:1.2em 1em 1em;overflow:hidden">
-<figcaption style="font-size:12px;color:#E7E7EE;text-align:center;margin-bottom:.8em;letter-spacing:.06em;text-transform:uppercase">S3 Bucket — Typical Data Lake Folder Layout</figcaption>
+<figcaption style="font-size:12px;color:#E7E7EE;text-align:center;margin-bottom:.8em;letter-spacing:.06em;text-transform:uppercase">S3 Bucket - Typical Data Lake Folder Layout</figcaption>
 <svg viewBox="0 0 700 340" width="100%" style="display:block;max-width:700px;margin:0 auto" aria-label="S3 folder tree">
   <defs>
     <style>
@@ -633,9 +656,9 @@ h2 .n{color:var(--blue2,#5C78FF)}
 <p class="reveal">The sub-folders like <code>year=2026/month=06/day=01/</code> are called <strong>partitions</strong>. Here is why they matter:</p>
 <p class="reveal">Imagine the <code>orders</code> table has 3 years of data across 10,000 Parquet files. Without partitioning, a query for "orders from June 1, 2026" has to open all 10,000 files, check each one, and discard the ones that don't match. With date partitions, the query engine knows that June 1 data is in <code>year=2026/month=06/day=01/</code> and only reads the 2 files in that folder, skipping the other 9,998. This is called <strong>partition pruning</strong> and it's the single biggest performance lever in a Data Lake.</p>
 
-<h3 class="reveal">Layer 2 — Metadata (the catalogue)</h3>
+<h3 class="reveal">Layer 2: Metadata (the catalogue)</h3>
 <p class="reveal">The storage layer is just a pile of files on S3. By itself, Spark can't do <code>SELECT * FROM orders</code> because it doesn't know what "orders" is or where it lives. That's what the <strong>metadata layer</strong> is for.</p>
-<p class="reveal">The most common tool is the <strong>Hive Metastore</strong> — a service (a small running server, usually managed for you by Databricks, AWS Glue, or a standalone Hive install) that stores a catalogue of your tables. Think of it as a phonebook: instead of "person → phone number", it stores "table name → S3 location + column definitions".</p>
+<p class="reveal">The most common tool is the <strong>Hive Metastore</strong> - a service (a small running server, usually managed for you by Databricks, AWS Glue, or a standalone Hive install) that stores a catalogue of your tables. Think of it as a phonebook: instead of "person → phone number", it stores "table name → S3 location + column definitions".</p>
 
 <div class="cb reveal"><span class="lang">What the Hive Metastore stores for one table</span><pre>Table name : orders
 Location   : s3://my-company-lake/raw/orders/
@@ -646,26 +669,31 @@ Partitions : year, month, day</pre></div>
 
 <div class="callout reveal">
   <p style="margin:.2em 0"><span class="t">Hive Metastore vs Unity Catalog vs AWS Glue</span></p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">These are all versions of the same idea — a catalogue that maps table names to data locations:</p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">These are all versions of the same idea - a catalogue that maps table names to data locations:</p>
   <ul style="font-size:14px;color:#cdd0dd;margin:.4em 0 0">
-    <li><strong>Hive Metastore</strong> — the original open-source catalogue, still widely used. You manage it yourself.</li>
-    <li><strong>AWS Glue Data Catalog</strong> — Amazon's managed version. Works with Athena, EMR and Spark on AWS with no servers to manage.</li>
-    <li><strong>Unity Catalog</strong> — Databricks' next-generation catalogue. Adds fine-grained access control (who can see which columns), data lineage (where did this data come from?), and works across clouds. If you're on Databricks, this is what you use.</li>
+    <li><strong>Hive Metastore</strong> - the original open-source catalogue, still widely used. You manage it yourself.</li>
+    <li><strong>AWS Glue Data Catalog</strong> - Amazon's managed version. Works with Athena, EMR and Spark on AWS with no servers to manage.</li>
+    <li><strong>Unity Catalog</strong> - Databricks' next-generation catalogue. Adds fine-grained access control (who can see which columns), data lineage (where did this data come from?), and works across clouds. If you're on Databricks, this is what you use. It has also been open source since 2024 (Unity Catalog OSS, under the LF AI &amp; Data Foundation).</li>
   </ul>
   <p style="margin:.5em 0 0;font-size:13.5px;color:var(--muted)">They all do the same core job. The differences are in management overhead and extra features.</p>
 </div>
 
-<h3 class="reveal">Layer 3 — Compute (the engine)</h3>
-<p class="reveal">The compute layer is what <em>reads</em> the files, transforms them, and produces results. The most important thing about this layer is that it's <strong>separate from storage</strong> — you spin up a cluster only when you need it.</p>
+<h3 class="reveal">Layer 3: Compute (the engine)</h3>
+<p class="reveal">The compute layer is what <em>reads</em> the files, transforms them, and produces results. The most important thing about this layer is that it's <strong>separate from storage</strong> - you spin up a cluster only when you need it.</p>
 
 <div class="callout cy reveal">
   <p style="margin:.2em 0"><span class="t">What is a "cluster"?</span></p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">A cluster is a group of virtual machines — rented cloud servers — working together. "Spin up a Spark cluster" with 10 machines and you're renting 10 virtual servers from AWS/Azure/GCP. Spark splits your job across all 10 so they work in parallel, finishing in roughly a tenth of the time one machine would take. When the job is done you release them and stop paying. That's the key cost advantage of separating compute from storage in a Data Lake: you pay for compute only while it's running, not 24/7.</p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">A cluster is a group of virtual machines - rented cloud servers - working together. "Spin up a Spark cluster" with 10 machines and you're renting 10 virtual servers from AWS/Azure/GCP. Spark splits your job across all 10 so they work in parallel, finishing in roughly a tenth of the time one machine would take. When the job is done you release them and stop paying. That's the key cost advantage of separating compute from storage in a Data Lake: you pay for compute only while it's running, not 24/7.</p>
 </div>
+<div class="cx reveal"><span>storage <b>= files</b></span><span>catalogue <b>= name → path</b></span><span>compute <b>= rented</b></span><span>partition pruning <b>skips folders</b></span></div>
+<p class="godeeper reveal"><b>Go deeper</b><a href="../data-lake-layers/">The Three Layers of a Data Lake, In Depth</a></p>
+
 
 <!-- 03 -->
-<h2 id="parquet" class="reveal"><span class="hico"><svg class="ico"><use href="#i-blocks"/></svg></span><span class="n">03.</span> How Parquet works inside</h2>
-<p class="reveal lead">Most data in a modern Data Lake is stored as Parquet. Before we look at the structure, it helps to understand <em>why Parquet is designed the way it is</em> — because everything else follows from one simple insight about analytics queries.</p>
+<p class="promptline">~/data-lake <b>❯</b> inside the file · how Parquet stores data</p>
+<h2 id="parquet" class="reveal"><span class="hico"><svg class="ico"><use href="#i-blocks"/></svg></span><span class="n">03.</span><span>How Parquet works inside</span></h2>
+<p class="sectionsub reveal">Row groups, column chunks and a footer of statistics: why a query can read a few MB of a TB</p>
+<p class="reveal lead">Most data in a modern Data Lake is stored as Parquet. Before we look at the structure, it helps to understand <em>why Parquet is designed the way it is</em> - because everything else follows from one simple insight about analytics queries.</p>
 
 <h3 class="reveal">The core insight: analytics queries only need a few columns</h3>
 <p class="reveal">A typical analytics query looks like this:</p>
@@ -675,16 +703,16 @@ WHERE order_date >= '2026-06-01'
 GROUP BY category;</pre></div>
 <p class="reveal">This query only needs <em>two</em> columns out of a table that might have 30: <code>category</code>, <code>amount</code>, and <code>order_date</code> for filtering. But how is the data stored on disk?</p>
 <ul class="reveal">
-  <li><strong>Row-oriented storage</strong> (CSV, traditional databases): stores all columns of row 1 together, then all columns of row 2, and so on. To read just 3 columns from a 30-column table, you have to read all 30 columns for every row — then throw away the 27 you don't need. You're reading ~10× more data than necessary.</li>
+  <li><strong>Row-oriented storage</strong> (CSV, traditional databases): stores all columns of row 1 together, then all columns of row 2, and so on. To read just 3 columns from a 30-column table, you have to read all 30 columns for every row - then throw away the 27 you don't need. You're reading ~10× more data than necessary.</li>
   <li><strong>Column-oriented storage</strong> (Parquet): stores all values of <code>order_id</code> together, then all values of <code>customer_id</code> together, and so on. To read 3 columns, you skip the other 27 entirely. For a 30-column table, you read roughly 1/10th the data.</li>
 </ul>
 <p class="reveal">This is why Parquet is so much faster for analytics. Less data read from disk = faster query.</p>
 
 <h3 class="reveal">The physical layout of a Parquet file</h3>
-<p class="reveal">A single Parquet file is organised in three nested layers — row groups contain column chunks, which contain pages:</p>
+<p class="reveal">A single Parquet file is organised in three nested layers - row groups contain column chunks, which contain pages:</p>
 
 <figure class="reveal" style="margin:1.6em 0;background:#141826;border:1px solid #3C4356;border-radius:10px;padding:1.2em 1em 1em;overflow:hidden">
-<figcaption style="font-size:12px;color:#E7E7EE;text-align:center;margin-bottom:.8em;letter-spacing:.06em;text-transform:uppercase">Parquet File — Physical Layout</figcaption>
+<figcaption style="font-size:12px;color:#E7E7EE;text-align:center;margin-bottom:.8em;letter-spacing:.06em;text-transform:uppercase">Parquet File - Physical Layout</figcaption>
 <svg viewBox="0 0 700 420" width="100%" style="display:block;max-width:700px;margin:0 auto" aria-label="Parquet file internal structure">
   <defs>
     <style>
@@ -706,7 +734,7 @@ GROUP BY category;</pre></div>
   <!-- ROW GROUP 1 -->
   <rect x="20" y="38" width="660" height="165" rx="6" fill="#1C1C2A" stroke="#5C78FF" stroke-width="1.2"/>
   <text x="32" y="56" class="pq-title" fill="#E7E7EE">ROW GROUP 1</text>
-  <text x="185" y="56" class="pq-sub"> — a horizontal slice, ~128 MB of rows</text>
+  <text x="185" y="56" class="pq-sub"> - a horizontal slice, ~128 MB of rows</text>
 
   <!-- Column chunk: order_id -->
   <rect x="32" y="64" width="640" height="32" rx="4" fill="#5AC8FF" opacity=".22" stroke="#5AC8FF" stroke-width="1">
@@ -748,7 +776,7 @@ GROUP BY category;</pre></div>
   <!-- ROW GROUP 2 (collapsed) -->
   <rect x="20" y="215" width="660" height="44" rx="6" fill="#1C1C2A" stroke="#5C78FF" stroke-width="1.2" stroke-dasharray="4,3"/>
   <text x="32" y="237" class="pq-title" fill="#E7E7EE">ROW GROUP 2</text>
-  <text x="185" y="237" class="pq-sub"> — next 128 MB of rows</text>
+  <text x="185" y="237" class="pq-sub"> - next 128 MB of rows</text>
   <text x="400" y="237" class="pq-sub">  [same column chunks as RG1…]</text>
   <!-- Collapse indicator dots -->
   <circle cx="620" cy="237" r="3" fill="#444"/>
@@ -760,7 +788,7 @@ GROUP BY category;</pre></div>
     <animate attributeName="stroke-opacity" values=".5;1;.5" dur="2.5s" repeatCount="indefinite"/>
   </rect>
   <text x="32" y="292" class="pq-title" fill="#5AC8FF">FILE FOOTER</text>
-  <text x="165" y="292" class="pq-sub"> (a few KB at the very end — read FIRST by any query engine)</text>
+  <text x="165" y="292" class="pq-sub"> (a few KB at the very end - read FIRST by any query engine)</text>
 
   <!-- Footer contents -->
   <rect x="32" y="300" width="200" height="88" rx="4" fill="#1C1C2A" stroke="#5AC8FF" stroke-width=".8"/>
@@ -775,7 +803,7 @@ GROUP BY category;</pre></div>
   <text x="254" y="332" class="pq-label" fill="#E7E7EE">RG1 starts at offset 0</text>
   <text x="254" y="347" class="pq-label" fill="#E7E7EE">RG2 starts at offset 67,108,864</text>
   <text x="254" y="362" class="pq-label" fill="#E7E7EE">RG3 starts at offset 134,217,728</text>
-  <text x="254" y="377" class="pq-label" fill="#E7E7EE">(jump straight — no scanning)</text>
+  <text x="254" y="377" class="pq-label" fill="#E7E7EE">(jump straight - no scanning)</text>
 
   <rect x="476" y="300" width="196" height="88" rx="4" fill="#1C1C2A" stroke="#5C78FF" stroke-width=".8"/>
   <text x="574" y="316" class="pq-label" fill="#5C78FF" text-anchor="middle" font-weight="700">Column Statistics / RG</text>
@@ -792,42 +820,42 @@ GROUP BY category;</pre></div>
 </svg>
 </figure>
 
-<h3 class="reveal">Row Groups — horizontal slices</h3>
-<p class="reveal">A Parquet file is first split into <strong>Row Groups</strong> — horizontal slices of roughly 128 MB each (the size, not a fixed row count — a table with wide rows might fit fewer rows per group, a table with thin rows might fit more). Think of a row group as a chapter in a book: the footer (explained below) acts like the book's table of contents, telling you exactly which page each chapter starts on. You can jump straight to any chapter without reading from the beginning.</p>
-<p class="reveal">Row groups matter because the engine can <em>skip entire row groups</em> using statistics — without reading a single byte of actual data from them. More on this in the "footer" section below.</p>
+<h3 class="reveal">Row Groups - horizontal slices</h3>
+<p class="reveal">A Parquet file is first split into <strong>Row Groups</strong> - horizontal slices of roughly 128 MB each (the size, not a fixed row count - a table with wide rows might fit fewer rows per group, a table with thin rows might fit more). Think of a row group as a chapter in a book: the footer (explained below) acts like the book's table of contents, telling you exactly which page each chapter starts on. You can jump straight to any chapter without reading from the beginning.</p>
+<p class="reveal">Row groups matter because the engine can <em>skip entire row groups</em> using statistics - without reading a single byte of actual data from them. More on this in the "footer" section below.</p>
 
-<h3 class="reveal">Column Chunks — vertical slices within a row group</h3>
+<h3 class="reveal">Column Chunks - vertical slices within a row group</h3>
 <p class="reveal">Inside each row group, the data is split by column. All <code>order_id</code> values for that row group are stored together, all <code>category</code> values together, and so on. This is the "columnar" layout.</p>
 <p class="reveal">Because all values in a column chunk are the same data type, they compress extremely well. Parquet uses two techniques to compress column chunks before writing:</p>
 
 <h4 class="reveal">Encoding (shrinking with patterns)</h4>
 <ul class="reveal">
-  <li><strong>Dictionary encoding</strong> — if a column has many repeated values (like <code>category</code> which only has "clothing", "food", "tech"), Parquet builds a small lookup table called a <strong>dictionary page</strong>: <code>0 = "clothing", 1 = "food", 2 = "tech"</code>. The actual data pages then store tiny integers (0, 1, 2) instead of full strings. A 10-character string like "electronics" becomes a 1-byte integer. The dictionary page is stored at the start of the column chunk, and the data pages store the codes. When you read the column, the engine loads the dictionary first, then decodes each code back to the original string.</li>
-  <li><strong>Run-length encoding (RLE)</strong> — consecutive identical values are collapsed. Instead of storing <code>NULL, NULL, NULL, NULL</code> four times, Parquet stores "4 × NULL". Great for sparse columns or booleans.</li>
-  <li><strong>Delta encoding</strong> — for columns that are sorted or nearly sorted (like auto-increment IDs or timestamps), only the differences between values are stored: <code>1000, 1001, 1002, 1003</code> becomes <code>1000, +1, +1, +1</code>. This works best when values are in order — on unsorted data, the differences would be large and random, saving almost nothing.</li>
+  <li><strong>Dictionary encoding</strong> - if a column has many repeated values (like <code>category</code> which only has "clothing", "food", "tech"), Parquet builds a small lookup table called a <strong>dictionary page</strong>: <code>0 = "clothing", 1 = "food", 2 = "tech"</code>. The actual data pages then store tiny integers (0, 1, 2) instead of full strings. A 10-character string like "electronics" becomes a 1-byte integer. The dictionary page is stored at the start of the column chunk, and the data pages store the codes. When you read the column, the engine loads the dictionary first, then decodes each code back to the original string.</li>
+  <li><strong>Run-length encoding (RLE)</strong> - consecutive identical values are collapsed. Instead of storing <code>NULL, NULL, NULL, NULL</code> four times, Parquet stores "4 × NULL". Great for sparse columns or booleans.</li>
+  <li><strong>Delta encoding</strong> - for columns that are sorted or nearly sorted (like auto-increment IDs or timestamps), only the differences between values are stored: <code>1000, 1001, 1002, 1003</code> becomes <code>1000, +1, +1, +1</code>. This works best when values are in order - on unsorted data, the differences would be large and random, saving almost nothing.</li>
 </ul>
 
 <h4 class="reveal">Compression (shrinking what's left)</h4>
-<p class="reveal">After encoding, Parquet applies a standard compression algorithm on top — similar to how you'd zip a folder. The two most common choices are:</p>
+<p class="reveal">After encoding, Parquet applies a standard compression algorithm on top - similar to how you'd zip a folder. The two most common choices are:</p>
 <ul class="reveal">
-  <li><strong>Snappy</strong> — the historical default. Fast to compress and decompress, but doesn't shrink files as small as ZSTD.</li>
-  <li><strong>ZSTD</strong> — the default since Databricks Runtime 16.0, and increasingly common elsewhere. Slower to compress but produces significantly smaller files (often 20–40% smaller than Snappy for the same data). Better for storage cost; Snappy is better if CPU is the bottleneck. (Earlier Databricks runtimes and vanilla Apache Spark still default to Snappy — check your tool's documentation.)</li>
+  <li><strong>Snappy</strong> - the historical default. Fast to compress and decompress, but doesn't shrink files as small as ZSTD.</li>
+  <li><strong>ZSTD</strong> - the default for new managed tables since Databricks Runtime 16.0 (the <code>delta.parquet.compression.codec</code> property), and increasingly common elsewhere. Slower to compress but produces significantly smaller files (often 20–40% smaller than Snappy for the same data). Better for storage cost; Snappy is better if CPU is the bottleneck. (Older runtimes and open-source Apache Spark still default to Snappy, and existing tables keep their codec until their files are rewritten, for example with <code>OPTIMIZE … FULL</code>.)</li>
 </ul>
 <p class="reveal">Think of encoding + compression as two passes: encoding uses the patterns in your specific data, compression handles what's left. Applied together, a column of repeat strings can shrink to less than 5% of its original size.</p>
 
-<h3 class="reveal">The Footer — the file's index and key to fast queries</h3>
+<h3 class="reveal">The Footer - the file's index and key to fast queries</h3>
 <p class="reveal">The footer is a few kilobytes at the very end of every Parquet file. It's tiny but it's the most important part for query speed, because it tells the engine what's <em>inside</em> the file without reading the whole thing.</p>
 
 <div class="callout cy reveal">
   <p style="margin:.2em 0"><span class="t">Why the very end of the file?</span></p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">The Parquet specification requires the last 4 bytes of every file to be a "footer length" — an integer saying exactly how many bytes the footer occupies. A query engine opening a Parquet file seeks to the end, reads those 4 bytes, then seeks backwards by that many to land at the footer's start. Like a book whose very last line says "the index starts on page X" — you flip straight there without reading the whole book. It's deliberate, baked into the standard, so every engine knows exactly where to look.</p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">The Parquet specification requires the last 4 bytes of every file to be a "footer length" - an integer saying exactly how many bytes the footer occupies. A query engine opening a Parquet file seeks to the end, reads those 4 bytes, then seeks backwards by that many to land at the footer's start. Like a book whose very last line says "the index starts on page X" - you flip straight there without reading the whole book. It's deliberate, baked into the standard, so every engine knows exactly where to look.</p>
 </div>
 
 <p class="reveal">The footer contains three things:</p>
 <ol class="reveal">
-  <li><strong>Schema</strong> — column names and data types for this file.</li>
-  <li><strong>Row group locations (byte offsets)</strong> — the exact byte position in the file where each row group starts, so the engine can jump directly to it. "Offset 0" means the very start of the file; "Offset 67,108,864" means jump 64 MB in.</li>
-  <li><strong>Column statistics per row group</strong> — for each column in each row group: the minimum value, the maximum value, and how many nulls. This is the magic behind "data skipping."</li>
+  <li><strong>Schema</strong> - column names and data types for this file.</li>
+  <li><strong>Row group locations (byte offsets)</strong> - the exact byte position in the file where each row group starts, so the engine can jump directly to it. "Offset 0" means the very start of the file; "Offset 67,108,864" means jump 64 MB in.</li>
+  <li><strong>Column statistics per row group</strong> - for each column in each row group: the minimum value, the maximum value, and how many nulls. This is the magic behind "data skipping."</li>
 </ol>
 
 <div class="callout gr reveal">
@@ -843,23 +871,28 @@ GROUP BY category;</pre></div>
 
 <div class="callout reveal">
   <p style="margin:.2em 0"><span class="t">Does this work for text columns like <code>category</code>?</span></p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">Yes. Parquet records min/max/null-count for <em>every</em> column, not just numbers — for text, the min and max are taken in alphabetical order (so a row group holding "clothing", "food", "tech" stores <code>min="clothing"</code>, <code>max="tech"</code>). A query like <code>WHERE category = 'food'</code> can then skip any row group whose range can't contain that value.</p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd"><strong>But there's a catch:</strong> skipping only helps if similar values are <em>grouped into the same files</em>. If every row group contains a random mix of all categories, then every group has <code>min="clothing"</code>, <code>max="tech"</code> — so "food" falls inside every range and nothing gets skipped. The statistics exist, they're just not useful. This is exactly why sorting/clustering the data by a column (covered later with <code>OPTIMIZE … ZORDER</code>) makes filters on that column fast.</p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">Yes. Parquet records min/max/null-count for <em>every</em> column, not just numbers - for text, the min and max are taken in alphabetical order (so a row group holding "clothing", "food", "tech" stores <code>min="clothing"</code>, <code>max="tech"</code>). A query like <code>WHERE category = 'food'</code> can then skip any row group whose range can't contain that value.</p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd"><strong>But there's a catch:</strong> skipping only helps if similar values are <em>grouped into the same files</em>. If every row group contains a random mix of all categories, then every group has <code>min="clothing"</code>, <code>max="tech"</code> - so "food" falls inside every range and nothing gets skipped. The statistics exist, they're just not useful. This is exactly why sorting/clustering the data by a column (covered later with <code>OPTIMIZE … ZORDER</code>) makes filters on that column fast.</p>
 </div>
 
-<h3 class="reveal">How a query reads a Parquet file — step by step</h3>
-<div class="step reveal"><div class="num-bubble">1</div><div class="body"><strong>Seek to the last 4 bytes</strong> of the file — they tell the engine how large the footer is. Jump back to the footer start and read it. (This is a tiny read, a few KB at most.)</div></div>
-<div class="step reveal"><div class="num-bubble">2</div><div class="body"><strong>Check each row group's column statistics</strong> against the query's filters. Any row group where the min/max range makes a match impossible is skipped — zero bytes read from that group.</div></div>
-<div class="step reveal"><div class="num-bubble">3</div><div class="body"><strong>For matching row groups</strong>, use the byte offsets from the footer to jump directly to only the column chunks needed by the query — skipping all other columns.</div></div>
+<h3 class="reveal">How a query reads a Parquet file - step by step</h3>
+<div class="step reveal"><div class="num-bubble">1</div><div class="body"><strong>Seek to the last 4 bytes</strong> of the file - they tell the engine how large the footer is. Jump back to the footer start and read it. (This is a tiny read, a few KB at most.)</div></div>
+<div class="step reveal"><div class="num-bubble">2</div><div class="body"><strong>Check each row group's column statistics</strong> against the query's filters. Any row group where the min/max range makes a match impossible is skipped - zero bytes read from that group.</div></div>
+<div class="step reveal"><div class="num-bubble">3</div><div class="body"><strong>For matching row groups</strong>, use the byte offsets from the footer to jump directly to only the column chunks needed by the query - skipping all other columns.</div></div>
 <div class="step reveal"><div class="num-bubble">4</div><div class="body"><strong>Within each column chunk</strong>, read the dictionary page first (to build the decode map), then read only the data pages needed.</div></div>
 <div class="step reveal"><div class="num-bubble">5</div><div class="body"><strong>Decode and decompress</strong> the data (reverse the encoding and compression from write time) and return the values to the query engine.</div></div>
+<div class="cx reveal"><span>read <b>only the columns</b> you need</span><span>footer <b>min/max</b> skips row groups</span><span>dictionary + RLE, <b>then</b> ZSTD</span><span class="w">stats help only <b>if data is sorted</b></span></div>
+<p class="godeeper reveal"><b>Go deeper</b><a href="../spark-kafka-streaming/#s08">Spark §08: file layout and Delta</a></p>
+
 
 <!-- 04 -->
-<h2 id="medallion" class="reveal"><span class="hico"><svg class="ico"><use href="#i-blocks"/></svg></span><span class="n">04.</span> Zones: Bronze, Silver, Gold</h2>
+<p class="promptline">~/data-lake <b>❯</b> the zones · bronze, silver, gold</p>
+<h2 id="medallion" class="reveal"><span class="hico"><svg class="ico"><use href="#i-blocks"/></svg></span><span class="n">04.</span><span>Zones: Bronze, Silver, Gold</span></h2>
+<p class="sectionsub reveal">Raw as it arrived, then cleaned and joined, then shaped for the business</p>
 <p class="reveal">Real-world Data Lakes divide storage into <strong>zones</strong> (also called <em>layers</em>). The most popular pattern is the <strong>Medallion Architecture</strong>:</p>
 
 <figure class="reveal" style="margin:1.4em 0;background:#141826;border:1px solid #2c2c38;border-radius:10px;padding:1.2em 1em 1em;overflow:hidden">
-<figcaption style="font-size:12px;color:#E7E7EE;text-align:center;margin-bottom:.8em;letter-spacing:.06em;text-transform:uppercase">Medallion Architecture — Data Flow</figcaption>
+<figcaption style="font-size:12px;color:#E7E7EE;text-align:center;margin-bottom:.8em;letter-spacing:.06em;text-transform:uppercase">Medallion Architecture - Data Flow</figcaption>
 <svg viewBox="0 0 880 250" width="100%" style="display:block;max-width:880px;margin:0 auto" font-family="'JetBrains Mono',monospace" aria-label="Data flows from sources into Bronze (raw), then Silver (cleaned), then Gold (business-ready), then out to BI and ML">
   <!-- SOURCES -->
   <rect x="14" y="80" width="104" height="60" rx="12" fill="#1B2A46" stroke="#28B9FF" stroke-opacity=".6" stroke-width="1.6"/>
@@ -921,68 +954,78 @@ GROUP BY category;</pre></div>
 </figure>
 
 <ul class="reveal">
-  <li><strong>Bronze — raw landing zone.</strong> Data arrives here exactly as it came from the source, even if it's broken or messy. Bronze is append-only; nothing is ever changed or deleted here. If something goes wrong in later processing, you can always re-run everything from Bronze. Think of it as your permanent backup of the original data.</li>
-  <li><p style="margin:.3em 0"><strong>Silver — cleaned zone.</strong> This is where data engineers spend most of their time. Typical Silver transformations include:</p>
+  <li><strong>Bronze - raw landing zone.</strong> Data arrives here exactly as it came from the source, even if it's broken or messy. Bronze is append-only; nothing is ever changed or deleted here. If something goes wrong in later processing, you can always re-run everything from Bronze. Think of it as your permanent backup of the original data.</li>
+  <li><p style="margin:.3em 0"><strong>Silver - cleaned zone.</strong> This is where data engineers spend most of their time. Typical Silver transformations include:</p>
     <ul style="margin:.2em 0;font-size:14.5px">
-      <li><strong>Type casting</strong> — e.g. the source sends <code>order_date</code> as the string <code>"2026-06-01"</code>, but you need an actual DATE type for date arithmetic. Silver converts it.</li>
-      <li><strong>Deduplication</strong> — your API retried a failed request and the same event arrived twice. Silver keeps only one copy, usually based on a unique ID and timestamp.</li>
-      <li><strong>Null handling</strong> — replace missing values with defaults, or flag rows where critical fields are missing.</li>
-      <li><strong>Joins across sources</strong> — combine the orders table (from your database) with the customers table (from your CRM) so downstream consumers don't have to. Silver is where you assemble a single clean view from many raw sources.</li>
-      <li><strong>Renaming and standardising</strong> — one source calls it <code>cust_id</code>, another calls it <code>customer_id</code>. Silver picks one name and sticks to it everywhere.</li>
+      <li><strong>Type casting</strong> - e.g. the source sends <code>order_date</code> as the string <code>"2026-06-01"</code>, but you need an actual DATE type for date arithmetic. Silver converts it.</li>
+      <li><strong>Deduplication</strong> - your API retried a failed request and the same event arrived twice. Silver keeps only one copy, usually based on a unique ID and timestamp.</li>
+      <li><strong>Null handling</strong> - replace missing values with defaults, or flag rows where critical fields are missing.</li>
+      <li><strong>Joins across sources</strong> - combine the orders table (from your database) with the customers table (from your CRM) so downstream consumers don't have to. Silver is where you assemble a single clean view from many raw sources.</li>
+      <li><strong>Renaming and standardising</strong> - one source calls it <code>cust_id</code>, another calls it <code>customer_id</code>. Silver picks one name and sticks to it everywhere.</li>
     </ul>
   </li>
-  <li><strong>Gold — business zone.</strong> Aggregations, KPIs, and joined business metrics that power dashboards and reports. Gold tables are small (one row per day, not one row per event) and fast to query. Business analysts and BI tools (Tableau, Power BI, Looker) read from Gold, not Silver or Bronze.</li>
+  <li><strong>Gold - business zone.</strong> Aggregations, KPIs, and joined business metrics that power dashboards and reports. Gold tables are small (one row per day, not one row per event) and fast to query. Business analysts and BI tools (Tableau, Power BI, Looker) read from Gold, not Silver or Bronze.</li>
 </ul>
 
 <div class="callout reveal">
   <p style="margin:.2em 0"><span class="t">Why keep Bronze if Silver already cleaned everything?</span></p>
   <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">Bronze is your safety net. If a Silver job had a bug that silently dropped valid rows, you can fix the job and re-process from Bronze. If Bronze was overwritten with the same bug, that data is gone forever. Disk space on S3 is cheap enough that keeping the raw copy is almost always worth it.</p>
 </div>
+<div class="cx reveal"><span>bronze <b>= raw, append-only</b></span><span>silver <b>= clean, deduped</b></span><span>gold <b>= business-ready</b></span><span>keep bronze <b>to replay</b></span></div>
+<p class="godeeper reveal"><b>Go deeper</b><a href="../data-engineering-fundamentals/#s12">Fundamentals §12: modeling and grain</a></p>
+
 
 <!-- 05 -->
-<h2 id="problems" class="reveal"><span class="hico"><svg class="ico"><use href="#i-eye"/></svg></span><span class="n">05.</span> The 6 big problems</h2>
-<p class="reveal lead">A plain Data Lake — just files in S3 with no extra software on top — works fine as cheap storage. But the moment you start using it as your primary, reliable source of truth for business data, you will hit these six problems. Almost every data team discovers them the hard way.</p>
+<p class="promptline">~/data-lake <b>❯</b> where it breaks · six production failures</p>
+<h2 id="problems" class="reveal"><span class="hico"><svg class="ico"><use href="#i-eye"/></svg></span><span class="n">05.</span><span>The 6 big problems</span></h2>
+<p class="sectionsub reveal">Plain files give you no transactions, no schema checks, no updates, no history and no safe concurrency</p>
+<p class="reveal lead">A plain Data Lake - just files in S3 with no extra software on top - works fine as cheap storage. But the moment you start using it as your primary, reliable source of truth for business data, you will hit these six problems. Almost every data team discovers them the hard way.</p>
 
 <div class="pain reveal">
-  <h4>Problem 1 — Broken files from crashed jobs (no atomic writes)</h4>
+  <h4>Problem 1 - Broken files from crashed jobs (no atomic writes)</h4>
   <p style="margin:.4em 0;font-size:14.5px;color:#dcdce4">Imagine a Spark job that rewrites the <code>orders</code> table. It needs to write 50 new Parquet files to S3. It writes 30 files successfully, then the cluster runs out of memory and crashes. Now you have 30 new files <em>and</em> 20 old files mixed together. Any query that runs on this table reads a broken mix of new and old data.</p>
-  <p style="margin:.4em 0;font-size:14.5px;color:#dcdce4">In a real database, this would never happen because databases use <strong>transactions</strong>: all 50 writes succeed together, or none of them are visible to anyone — the database rolls back automatically on failure. S3 has no such concept. Each file write is an independent operation. There is no rollback, no undo. You have to manually identify which files are broken, delete them, and re-run the job — hoping no downstream pipeline already read the corrupted data.</p>
+  <p style="margin:.4em 0;font-size:14.5px;color:#dcdce4">In a real database, this would never happen because databases use <strong>transactions</strong>: all 50 writes succeed together, or none of them are visible to anyone - the database rolls back automatically on failure. S3 has no such concept. Each file write is an independent operation. There is no rollback, no undo. You have to manually identify which files are broken, delete them, and re-run the job - hoping no downstream pipeline already read the corrupted data.</p>
 </div>
 
 <div class="pain reveal">
-  <h4>Problem 2 — Schema drift (columns change silently)</h4>
+  <h4>Problem 2 - Schema drift (columns change silently)</h4>
   <p style="margin:.4em 0;font-size:14.5px;color:#dcdce4">Your orders API is updated. The old API sent <code>first_name</code> and <code>last_name</code> as separate fields. The new API sends one combined <code>customer_name</code> field. Both old and new Parquet files land in the same S3 folder. Old files have two columns; new files have one. Nobody is notified automatically.</p>
   <p style="margin:.4em 0;font-size:14.5px;color:#dcdce4">Now <code>SELECT first_name FROM orders</code> returns data from old files and NULLs from new ones. Your customer name report is silently half-empty. This problem is discovered three weeks later when a manager notices the data looks wrong. In a database, any write that doesn't match the table's defined schema would have been rejected immediately with a clear error message. In a plain Data Lake, any file with any shape can land without complaint.</p>
 </div>
 
 <div class="pain reveal">
-  <h4>Problem 3 — No row-level updates or deletes</h4>
-  <p style="margin:.4em 0;font-size:14.5px;color:#dcdce4">Parquet files on object storage are <strong>immutable</strong> — once written, they cannot be edited. You cannot open a Parquet file and change a single value, the same way you cannot "edit" a file that's already been zipped and uploaded to S3. The file is fixed.</p>
+  <h4>Problem 3 - No row-level updates or deletes</h4>
+  <p style="margin:.4em 0;font-size:14.5px;color:#dcdce4">Parquet files on object storage are <strong>immutable</strong> - once written, they cannot be edited. You cannot open a Parquet file and change a single value, the same way you cannot "edit" a file that's already been zipped and uploaded to S3. The file is fixed.</p>
   <p style="margin:.4em 0;font-size:14.5px;color:#dcdce4">This means: when a customer sends a GDPR deletion request ("delete all my data"), you cannot run <code>DELETE FROM orders WHERE customer_id = 123</code>. Instead, you must: read every Parquet file in the entire table into memory, filter out the rows for customer 123, then write the entire table back to S3 from scratch. On a 5 TB table, that's reading and writing 5 TB of data to change a handful of rows. In a database, this is one sub-millisecond operation.</p>
 </div>
 
 <div class="pain reveal">
-  <h4>Problem 4 — Thousands of tiny files (the "small file problem")</h4>
-  <p style="margin:.4em 0;font-size:14.5px;color:#dcdce4">Streaming pipelines write data constantly — a new Parquet file every minute, or every few seconds. Each file is tiny: maybe 50 KB. After one week, you have 100,000 tiny files instead of 100 right-sized ones (50 MB each).</p>
-  <p style="margin:.4em 0;font-size:14.5px;color:#dcdce4">Every file requires its own overhead: open a network connection to S3, authenticate, seek to the footer, parse the statistics, then close the connection. With 100 files, you do this 100 times. With 100,000 files, you do it 100,000 times — even if each file only has 10 rows that match your query. The majority of query time is spent on this file-opening overhead, not on actually reading data. A query that should take 10 seconds takes 40 minutes.</p>
+  <h4>Problem 4 - Thousands of tiny files (the "small file problem")</h4>
+  <p style="margin:.4em 0;font-size:14.5px;color:#dcdce4">Streaming pipelines write data constantly - a new Parquet file every minute, or every few seconds. Each file is tiny: maybe 50 KB. After one week, you have 100,000 tiny files instead of 100 right-sized ones (50 MB each).</p>
+  <p style="margin:.4em 0;font-size:14.5px;color:#dcdce4">Every file requires its own overhead: open a network connection to S3, authenticate, seek to the footer, parse the statistics, then close the connection. With 100 files, you do this 100 times. With 100,000 files, you do it 100,000 times - even if each file only has 10 rows that match your query. The majority of query time is spent on this file-opening overhead, not on actually reading data. A query that should take 10 seconds takes 40 minutes.</p>
 </div>
 
 <div class="pain reveal">
-  <h4>Problem 5 — No history or "undo"</h4>
-  <p style="margin:.4em 0;font-size:14.5px;color:#dcdce4">A Silver job has a bug that silently drops 20% of orders during a JOIN operation. The bad data runs through Gold tables and into dashboards. You fix the bug the next morning — but what was the Silver table supposed to look like before the bad run? In a plain Data Lake, once the old Parquet files are overwritten or deleted, they're gone permanently.</p>
-  <p style="margin:.4em 0;font-size:14.5px;color:#dcdce4">In a database with transaction history or point-in-time recovery, you would restore to yesterday's state in minutes. In a plain Data Lake, your only option is to re-run the entire pipeline from Bronze — which can take hours or days if there's a lot of data.</p>
+  <h4>Problem 5 - No history or "undo"</h4>
+  <p style="margin:.4em 0;font-size:14.5px;color:#dcdce4">A Silver job has a bug that silently drops 20% of orders during a JOIN operation. The bad data runs through Gold tables and into dashboards. You fix the bug the next morning - but what was the Silver table supposed to look like before the bad run? In a plain Data Lake, once the old Parquet files are overwritten or deleted, they're gone permanently.</p>
+  <p style="margin:.4em 0;font-size:14.5px;color:#dcdce4">In a database with transaction history or point-in-time recovery, you would restore to yesterday's state in minutes. In a plain Data Lake, your only option is to re-run the entire pipeline from Bronze - which can take hours or days if there's a lot of data.</p>
 </div>
 
 <div class="pain reveal">
-  <h4>Problem 6 — Two jobs writing at the same time (concurrent writes)</h4>
+  <h4>Problem 6 - Two jobs writing at the same time (concurrent writes)</h4>
   <p style="margin:.4em 0;font-size:14.5px;color:#dcdce4">When would two jobs write to the same table at once? More often than you'd think. A nightly batch job runs at midnight. A data science cleanup job also runs at midnight. Or a streaming job is writing new events while a batch job is updating old ones. Or two engineers trigger re-runs at the same time.</p>
-  <p style="margin:.4em 0;font-size:14.5px;color:#dcdce4">Here's exactly what goes wrong. Job A reads the table, sees files [F1, F2], removes F2 and creates F3. Job B read [F1, F2] at the same time; it removes F1 and creates F4. Job A finishes first and writes "F2 is gone, F3 is here." Then Job B finishes and writes its own view: "F1 is gone, F4 is here." That overwrites the record of what Job A did, so F3 — all of Job A's work — is no longer referenced anywhere. Silently lost. The table now appears to hold only [F2, F4], a mix of states that never existed at the same time.</p>
+  <p style="margin:.4em 0;font-size:14.5px;color:#dcdce4">Here's exactly what goes wrong. Job A reads the table, sees files [F1, F2], removes F2 and creates F3. Job B read [F1, F2] at the same time; it removes F1 and creates F4. Job A finishes first and writes "F2 is gone, F3 is here." Then Job B finishes and writes its own view: "F1 is gone, F4 is here." That overwrites the record of what Job A did, so F3 - all of Job A's work - is no longer referenced anywhere. Silently lost. The table now appears to hold only [F2, F4], a mix of states that never existed at the same time.</p>
 </div>
+<div class="cx reveal"><span class="w">a crash <b>leaves half a table</b></span><span class="w">schema drift <b>is silent</b></span><span class="w">tiny files <b>kill reads</b></span><span class="w">two writers <b>lose data</b></span></div>
+
 
 <!-- 06 -->
-<h2 id="lakehouse" class="reveal"><span class="hico"><svg class="ico"><use href="#i-database"/></svg></span><span class="n">06.</span> Enter the Lakehouse</h2>
+<p class="promptline">~/data-lake <b>❯</b> the fix · a lake that behaves like a database</p>
+<h2 id="lakehouse" class="reveal"><span class="hico"><svg class="ico"><use href="#i-database"/></svg></span><span class="n">06.</span><span>Enter the Lakehouse</span></h2>
+<p class="sectionsub reveal">Keep the cheap files; add a transaction log next to them</p>
 <p class="reveal lead">The Data Lakehouse is the answer to all six problems above. The key idea: keep the cheap cloud storage (S3 / ADLS / GCS) as the foundation, but add a thin software layer on top that gives you database-style reliability.</p>
 <p class="reveal">That software layer is <strong>Delta Lake</strong> (open source, from Databricks, now a Linux Foundation project). It's not a separate database server, a cloud service you pay for, or a different file format. It's an <strong>open-source library</strong> that sits between your query engine (Spark, Databricks, Trino) and your Parquet files, adding a transaction log that makes everything safe.</p>
+<p class="reveal">Delta is not the only one: <strong>Apache Iceberg</strong> and <strong>Apache Hudi</strong> do the same job with a different log design (compared in <a href="../lakehouse-guide/">Delta Lake vs Iceberg vs Hudi</a>). This article uses Delta because it is the default on Databricks, and every idea below carries over.</p>
 
 <figure class="reveal" style="margin:1.6em 0;background:#141826;border:1px solid #3C4356;border-radius:10px;padding:1.2em 1em 1em;overflow:hidden">
 <figcaption style="font-size:12px;color:#E7E7EE;text-align:center;margin-bottom:.8em;letter-spacing:.06em;text-transform:uppercase">Data Warehouse vs Plain Data Lake vs Data Lakehouse</figcaption>
@@ -1082,19 +1125,24 @@ GROUP BY category;</pre></div>
   <text x="587" y="290" class="col-val" fill="#5AC8FF" font-size="10">Delta Lake ← this</text>
 </svg>
 </figure>
+<div class="cx reveal"><span>a <b>library</b>, not a server</span><span>Delta, Iceberg, Hudi <b>do the same job</b></span><span>data stays <b>in your bucket</b></span></div>
+<p class="godeeper reveal"><b>Go deeper</b><a href="../lakehouse-guide/">Delta Lake vs Iceberg vs Hudi</a></p>
+
 
 <!-- 07 -->
-<h2 id="delta-fixes" class="reveal"><span class="hico"><svg class="ico"><use href="#i-disk"/></svg></span><span class="n">07.</span> How Delta Lake fixes each problem</h2>
-<p class="reveal">Delta Lake adds one thing to your Parquet files: a <strong>transaction log</strong> stored in a folder called <code>_delta_log/</code>. This folder is automatically created by Delta Lake the first time you write a Delta table — it lives in the same S3 prefix as your Parquet files. Everything else — ACID, time travel, safe deletes, safe concurrent writes — comes from this one idea.</p>
+<p class="promptline">~/data-lake <b>❯</b> the fix · one log, six problems solved</p>
+<h2 id="delta-fixes" class="reveal"><span class="hico"><svg class="ico"><use href="#i-disk"/></svg></span><span class="n">07.</span><span>How Delta Lake fixes each problem</span></h2>
+<p class="sectionsub reveal">Atomic commits, schema enforcement, row-level changes, compaction, time travel and optimistic concurrency</p>
+<p class="reveal">Delta Lake adds one thing to your Parquet files: a <strong>transaction log</strong> stored in a folder called <code>_delta_log/</code>. This folder is automatically created by Delta Lake the first time you write a Delta table - it lives in the same S3 prefix as your Parquet files. Everything else - ACID, time travel, safe deletes, safe concurrent writes - comes from this one idea.</p>
 
 <div class="callout cy reveal">
   <p style="margin:.2em 0"><span class="t">What is the transaction log?</span></p>
   <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">The transaction log is a sequence of numbered JSON files inside <code>_delta_log/</code>. Each JSON file is called a <strong>commit</strong> and records one change to the table: "these Parquet files were added, those Parquet files were removed." To know what the table looks like right now, Delta reads the log commits in order and keeps track of which files are currently "active."</p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">It's like a bank ledger: your account balance isn't stored as a single number — it's computed from the full history of deposits and withdrawals. The current table state is computed from the full history of commits.</p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">It's like a bank ledger: your account balance isn't stored as a single number - it's computed from the full history of deposits and withdrawals. The current table state is computed from the full history of commits.</p>
 </div>
 
 <figure class="reveal" style="margin:1.6em 0;background:#141826;border:1px solid #3C4356;border-radius:10px;padding:1.2em 1em 1em;overflow:hidden">
-<figcaption style="font-size:12px;color:#E7E7EE;text-align:center;margin-bottom:.8em;letter-spacing:.06em;text-transform:uppercase">Delta Lake — _delta_log/ Transaction Log Structure</figcaption>
+<figcaption style="font-size:12px;color:#E7E7EE;text-align:center;margin-bottom:.8em;letter-spacing:.06em;text-transform:uppercase">Delta Lake - _delta_log/ Transaction Log Structure</figcaption>
 <svg viewBox="0 0 700 360" width="100%" style="display:block;max-width:700px;margin:0 auto" aria-label="Delta Lake transaction log folder structure">
   <defs>
     <style>
@@ -1170,7 +1218,7 @@ GROUP BY category;</pre></div>
   </g>
 
   <!-- Parquet data files section -->
-  <!-- part-A (inactive — struck out visually) -->
+  <!-- part-A (inactive - struck out visually) -->
   <g style="animation:commit-appear .4s ease both 1.6s;opacity:.35">
     <line x1="35" y1="246" x2="58" y2="246" stroke="#444" stroke-width="1.2"/>
     <rect x="60" y="237" width="120" height="18" rx="3" fill="#111" stroke="#5C78FF" stroke-width="1" stroke-dasharray="3,2"/>
@@ -1217,29 +1265,29 @@ GROUP BY category;</pre></div>
 
 <div class="callout reveal">
   <p style="margin:.2em 0"><span class="t">What about 10,000 commits? Does Delta replay all of them every query?</span></p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">No. Every 10 commits, Delta automatically writes a <strong>checkpoint</strong> — a single Parquet file (not JSON) that summarises the current table state: the full list of active files. Reading the table means loading the latest checkpoint (skipping thousands of old JSON commits) and then replaying only the handful of commits that came after the checkpoint. It's like a save point in a video game: you don't replay from the very beginning, you load the most recent save and continue from there.</p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">No. Every 10 commits by default (<code>delta.checkpointInterval</code>), Delta automatically writes a <strong>checkpoint</strong> - a single Parquet file (not JSON) that summarises the current table state: the full list of active files. Reading the table means loading the latest checkpoint (skipping thousands of old JSON commits) and then replaying only the handful of commits that came after the checkpoint. It's like a save point in a video game: you don't replay from the very beginning, you load the most recent save and continue from there.</p>
 </div>
 
 <div class="fix reveal">
-  <h4>Fix 1 — Atomic writes (no more half-written tables)</h4>
+  <h4>Fix 1 - Atomic writes (no more half-written tables)</h4>
   <p style="margin:.4em 0;font-size:14.5px;color:#dcdce4">Delta's write process has two steps:</p>
   <ol style="font-size:14.5px;color:#dcdce4;margin:.4em 0">
-    <li>Write the new Parquet files to S3. <em>But don't tell the log about them yet.</em> Delta Lake readers only track files that appear in a commit. Since these new files aren't mentioned in any commit, they're invisible to readers — even though they physically exist on S3. It's not that S3 is hiding them; it's that no reader will look at them until a commit references them.</li>
-    <li>Write a single new commit JSON file to <code>_delta_log/</code>. <em>This</em> is the switch — it lists all the new files as "added." From this moment, they're visible to readers.</li>
+    <li>Write the new Parquet files to S3. <em>But don't tell the log about them yet.</em> Delta Lake readers only track files that appear in a commit. Since these new files aren't mentioned in any commit, they're invisible to readers - even though they physically exist on S3. It's not that S3 is hiding them; it's that no reader will look at them until a commit references them.</li>
+    <li>Write a single new commit JSON file to <code>_delta_log/</code>. <em>This</em> is the switch - it lists all the new files as "added." From this moment, they're visible to readers.</li>
   </ol>
   <p style="margin:.4em 0;font-size:14.5px;color:#dcdce4">If the job crashes between step 1 and step 2, the new files sit on S3 but are never referenced by any commit. Readers still see the previous version. There are no broken partial states. The table is always consistent, regardless of when you read it.</p>
 </div>
 
 <div class="fix reveal">
-  <h4>Fix 2 — Schema enforcement (no more silent schema drift)</h4>
+  <h4>Fix 2 - Schema enforcement (no more silent schema drift)</h4>
   <p style="margin:.4em 0;font-size:14.5px;color:#dcdce4">Delta stores the table's schema inside the transaction log. When a new batch of data arrives, Delta checks it against the stored schema <em>before</em> writing any files. If the incoming data has a column with the wrong type, or is missing an expected column, the write is rejected immediately with a clear error. The table stays clean. Nothing bad lands silently.</p>
-  <div class="cb" style="margin:.8em 0 0"><span class="lang">PySpark · schema enforcement</span><pre><span class="c"># This works — schema matches the Delta table</span>
+  <div class="cb" style="margin:.8em 0 0"><span class="lang">PySpark · schema enforcement</span><pre><span class="c"># This works - schema matches the Delta table</span>
 df_good = spark.createDataFrame(
     [(1, "Alice", 99.0)], ["order_id", "name", "amount"]
 )
 df_good.write.format("delta").mode("append").save("/path/to/orders")
 
-<span class="c"># This FAILS — 'amount' is a string here but schema says DOUBLE</span>
+<span class="c"># This FAILS - 'amount' is a string here but schema says DOUBLE</span>
 df_bad = spark.createDataFrame(
     [(2, "Bob", "not-a-number")], ["order_id", "name", "amount"]
 )
@@ -1248,11 +1296,11 @@ df_bad.write.format("delta").mode("append").save("/path/to/orders")
 </div>
 
 <div class="fix reveal">
-  <h4>Fix 3 — Efficient row-level updates and deletes</h4>
-  <p style="margin:.4em 0;font-size:14.5px;color:#dcdce4">Delta supports <code>UPDATE</code>, <code>DELETE</code>, and <code>MERGE</code> (upsert). Under the hood, it first uses the <strong>column statistics recorded in the transaction log</strong> to find which Parquet files actually contain the target rows — it doesn't scan every file blindly. (These statistics — min value, max value, null count per column — are captured from each Parquet file's footer at write time and stored inside the commit JSON. At delete/update time, Delta reads the log to do this lookup, not the Parquet files themselves.) Then it uses one of two strategies to apply the change:</p>
+  <h4>Fix 3 - Efficient row-level updates and deletes</h4>
+  <p style="margin:.4em 0;font-size:14.5px;color:#dcdce4">Delta supports <code>UPDATE</code>, <code>DELETE</code>, and <code>MERGE</code> (upsert). Under the hood, it first uses the <strong>column statistics recorded in the transaction log</strong> to find which Parquet files actually contain the target rows - it doesn't scan every file blindly. (These statistics - min value, max value, null count per column - are captured from each Parquet file's footer at write time and stored inside the commit JSON. At delete/update time, Delta reads the log to do this lookup, not the Parquet files themselves.) Then it uses one of two strategies to apply the change:</p>
   <ul style="font-size:14.5px;color:#dcdce4">
-    <li><strong>Copy-on-Write (CoW) — the default.</strong> Delta reads only the files that contain the target rows, rewrites those files without the deleted/changed rows, and logs the old files as removed and the new files as added. All other files are untouched. Reads remain fast because there's no extra processing needed. Writes are slower if the affected files are large — but they only touch the files that actually contain the target rows, not the whole table.</li>
-    <li><strong>Merge-on-Read via Deletion Vectors — the faster alternative for deletes.</strong> Instead of rewriting a Parquet file, Delta writes a tiny <strong>deletion vector</strong> alongside it — a bitmap, one bit flag per row, where a "1" means "skip this row." Deleting row 42 of a 1-million-row file rewrites nothing: it flips bit 42 in a kilobyte-scale file rather than rewriting a multi-hundred-MB Parquet file. On the next read Delta combines the Parquet data with the deletion vector and skips the flagged rows automatically. Deleted rows still sit physically on S3 until <code>VACUUM</code> cleans up files no longer referenced by any active version of the table.</li>
+    <li><strong>Copy-on-Write (CoW) - the default in open-source Delta.</strong> Delta reads only the files that contain the target rows, rewrites those files without the deleted/changed rows, and logs the old files as removed and the new files as added. All other files are untouched. Reads remain fast because there's no extra processing needed. Writes are slower if the affected files are large - but they only touch the files that actually contain the target rows, not the whole table.</li>
+    <li><strong>Merge-on-Read via Deletion Vectors - the faster alternative for deletes, and often on by default for new Databricks tables.</strong> Instead of rewriting a Parquet file, Delta writes a tiny <strong>deletion vector</strong> alongside it - a bitmap, one bit flag per row, where a "1" means "skip this row." Deleting row 42 of a 1-million-row file rewrites nothing: it flips bit 42 in a kilobyte-scale file rather than rewriting a multi-hundred-MB Parquet file. On the next read Delta combines the Parquet data with the deletion vector and skips the flagged rows automatically. Deleted rows still sit physically on S3 until <code>VACUUM</code> cleans up files no longer referenced by any active version of the table.</li>
   </ul>
   <div class="cb" style="margin:.8em 0 0"><span class="lang">SQL · update, delete, and upsert</span><pre><span class="c">-- Update one customer's email</span>
 UPDATE orders SET email = 'new@email.com' WHERE customer_id = 123;
@@ -1272,9 +1320,9 @@ VACUUM orders RETAIN 168 HOURS;  <span class="c">-- keep 7 days of history, dele
 </div>
 
 <div class="fix reveal">
-  <h4>Fix 4 — Solving the small file problem with OPTIMIZE</h4>
-  <p style="margin:.4em 0;font-size:14.5px;color:#dcdce4">Delta has a single command — <code>OPTIMIZE</code> — that reads many small Parquet files and combines them into a few right-sized ones (typically 128–256 MB each). The swap is logged atomically: old small files are marked as removed, new large files are added — all in one commit. If OPTIMIZE is interrupted, the table stays consistent.</p>
-  <p style="margin:.4em 0;font-size:14.5px;color:#dcdce4">You can add <code>ZORDER BY</code> to sort the data at the same time. Z-Order co-locates rows with similar values across <em>multiple</em> columns into the same files. Unlike <code>ORDER BY (date)</code>, which sorts by one column, Z-Order interleaves several sort dimensions, so rows close in both <code>order_date</code> and <code>category</code> land in the same Parquet files. The result: tighter min/max statistics per row group, so more row groups get skipped when queries filter on both columns. Think of it as sorting by several columns simultaneously rather than one at a time.</p>
+  <h4>Fix 4 - Solving the small file problem with OPTIMIZE</h4>
+  <p style="margin:.4em 0;font-size:14.5px;color:#dcdce4">Delta has a single command - <code>OPTIMIZE</code> - that reads many small Parquet files and combines them into a few right-sized ones (typically 128–256 MB each). The swap is logged atomically: old small files are marked as removed, new large files are added - all in one commit. If OPTIMIZE is interrupted, the table stays consistent.</p>
+  <p style="margin:.4em 0;font-size:14.5px;color:#dcdce4">You can add <code>ZORDER BY</code> to sort the data at the same time. Z-Order co-locates rows with similar values across <em>multiple</em> columns into the same files. Unlike <code>ORDER BY (date)</code>, which sorts by one column, Z-Order interleaves several sort dimensions, so rows close in both <code>order_date</code> and <code>category</code> land in the same Parquet files. The result: tighter min/max statistics per row group, so more row groups get skipped when queries filter on both columns. Think of it as sorting by several columns simultaneously rather than one at a time. On new tables, prefer <strong>liquid clustering</strong> (<code>CLUSTER BY</code>, Delta 3.1+): it does the same job incrementally and lets you change the keys later.</p>
   <div class="cb" style="margin:.8em 0 0"><span class="lang">SQL · compact and sort</span><pre><span class="c">-- Combine small files into right-sized ones</span>
 OPTIMIZE orders;
 
@@ -1283,8 +1331,8 @@ OPTIMIZE orders ZORDER BY (order_date, category);</pre></div>
 </div>
 
 <div class="fix reveal">
-  <h4>Fix 5 — Time travel (query any previous version of the table)</h4>
-  <p style="margin:.4em 0;font-size:14.5px;color:#dcdce4">Because the transaction log records every commit ever made to the table, Delta can reconstruct what the table looked like at any past version — instantly, without restoring from a backup. A Silver job's bug corrupted data? Query the version from before the bug ran. A manager says "show me the numbers from last Tuesday"? Query the table as of that timestamp. Need to roll back? One command.</p>
+  <h4>Fix 5 - Time travel (query any previous version of the table)</h4>
+  <p style="margin:.4em 0;font-size:14.5px;color:#dcdce4">Because the transaction log records every commit ever made to the table, Delta can reconstruct what the table looked like at any past version - instantly, without restoring from a backup. A Silver job's bug corrupted data? Query the version from before the bug ran. A manager says "show me the numbers from last Tuesday"? Query the table as of that timestamp. Need to roll back? One command.</p>
   <div class="cb" style="margin:.8em 0 0"><span class="lang">SQL · time travel</span><pre><span class="c">-- Read the table as it was at commit version 3</span>
 SELECT * FROM orders VERSION AS OF 3;
 
@@ -1299,22 +1347,23 @@ DESCRIBE HISTORY orders;</pre></div>
 </div>
 
 <div class="fix reveal">
-  <h4>Fix 6 — Safe concurrent writes (Optimistic Concurrency Control)</h4>
+  <h4>Fix 6 - Safe concurrent writes (Optimistic Concurrency Control)</h4>
   <p style="margin:.4em 0;font-size:14.5px;color:#dcdce4">Delta uses a protocol called <strong>Optimistic Concurrency Control (OCC)</strong>. Here's exactly how it works when two jobs run at the same time:</p>
   <ol style="font-size:14.5px;color:#dcdce4;margin:.4em 0">
     <li>Both jobs read the current log and see the table at version 2.</li>
-    <li>Both jobs write their new Parquet files to S3 (still invisible — not in the log yet).</li>
+    <li>Both jobs write their new Parquet files to S3 (still invisible - not in the log yet).</li>
     <li>Both jobs try to write commit <code>000003.json</code>. Delta needs exactly one job to "win" this race. The mechanism depends on where your data lives:
       <ul style="margin:.3em 0;font-size:14px">
-        <li><strong>Azure ADLS Gen2</strong> — has native atomic "create-if-not-exists" semantics. Only the first writer succeeds; the second gets an error immediately.</li>
-        <li><strong>Amazon S3</strong> — supports conditional writes (the HTTP <code>If-None-Match</code> header), giving the same guarantee. Delta on AWS relies on this.</li>
+        <li><strong>Azure ADLS Gen2</strong> - has native atomic "create-if-not-exists" semantics. Only the first writer succeeds; the second gets an error immediately.</li>
+        <li><strong>Amazon S3</strong> - has supported conditional writes (the HTTP <code>If-None-Match</code> header) since 2024, giving the same guarantee. Open-source Delta uses them natively from Delta 4.5 (December 2026); before that, several clusters writing one table on S3 needed a DynamoDB-based log store, and Databricks runs its own commit service for S3.</li>
+        <li><strong>Catalog-managed tables</strong> - with Delta 4.1+ and Unity Catalog, the catalog itself approves each commit, whatever the storage.</li>
       </ul>
       In all cases, the outcome is the same: only one job commits <code>000003.json</code>, and the other job knows it lost.
     </li>
-    <li>The losing job now checks: did the winning job's commit touch the same Parquet files I was going to modify? Delta does this check automatically — no extra code from you.
+    <li>The losing job now checks: did the winning job's commit touch the same Parquet files I was going to modify? Delta does this check automatically - no extra code from you.
       <ul style="margin:.3em 0">
         <li><strong>No conflict</strong> (the two jobs touched different data, e.g. different partitions): the losing job simply writes its own changes as the next commit <code>000004.json</code>. Both jobs' changes end up safely in the table.</li>
-        <li><strong>Conflict</strong> (both tried to modify the same file): the losing job retries — but it only retries the <em>commit step</em>, not the whole job. It re-reads the updated log, adjusts its file list to account for what the winning job did, and tries again. A 3-hour Spark job does not restart from scratch — only the final write coordination is retried.</li>
+        <li><strong>Conflict</strong> (both tried to modify the same file): the losing job retries - but it only retries the <em>commit step</em>, not the whole job. It re-reads the updated log, adjusts its file list to account for what the winning job did, and tries again. A 3-hour Spark job does not restart from scratch - only the final write coordination is retried.</li>
       </ul>
     </li>
   </ol>
@@ -1324,21 +1373,26 @@ DESCRIBE HISTORY orders;</pre></div>
 <h3 class="reveal">The complete picture: plain lake vs Lakehouse</h3>
 <table class="reveal">
   <tr><th>Problem</th><th>Plain Data Lake</th><th>Delta Lake (Lakehouse)</th></tr>
-  <tr><td>Job crashes mid-write</td><td>Broken half-written table</td><td>Atomic commit — all or nothing</td></tr>
+  <tr><td>Job crashes mid-write</td><td>Broken half-written table</td><td>Atomic commit - all or nothing</td></tr>
   <tr><td>Schema drift</td><td>Silent corruption, noticed weeks later</td><td>Write rejected instantly with clear error</td></tr>
-  <tr><td>Row update / delete</td><td>Rewrite the entire table</td><td><code>UPDATE</code> / <code>DELETE</code> / <code>MERGE</code> — touches only affected files</td></tr>
-  <tr><td>Millions of tiny files</td><td>Manual scripting + query slowdown</td><td><code>OPTIMIZE</code> compacts automatically</td></tr>
+  <tr><td>Row update / delete</td><td>Rewrite the entire table</td><td><code>UPDATE</code> / <code>DELETE</code> / <code>MERGE</code> - touches only affected files</td></tr>
+  <tr><td>Millions of tiny files</td><td>Manual scripting + query slowdown</td><td><code>OPTIMIZE</code> compacts; auto compaction and predictive optimization can run it for you</td></tr>
   <tr><td>Bug corrupted data, no history</td><td>Re-run from Bronze (hours/days)</td><td>Time travel to any prior version (seconds)</td></tr>
-  <tr><td>Two jobs write at same time</td><td>Data loss or corruption</td><td>OCC — safe merge or clean retry</td></tr>
+  <tr><td>Two jobs write at same time</td><td>Data loss or corruption</td><td>OCC - safe merge or clean retry</td></tr>
 </table>
+<div class="cx reveal"><span>the commit <b>is the switch</b></span><span>checkpoint <b>every 10 commits</b></span><span>OCC: <b>retry the commit</b>, not the job</span><span class="w">VACUUM <b>ends time travel</b></span></div>
+<p class="godeeper reveal"><b>Go deeper</b><a href="../delta-lake/">Delta Lake, Under the Hood</a><span class="sep">·</span><a href="../spark-kafka-streaming/#s19">Spark §19: exactly-once into Delta</a></p>
+
 
 <!-- 08 -->
-<h2 id="summary" class="reveal"><span class="hico"><svg class="ico"><use href="#i-eye"/></svg></span><span class="n">08.</span> Summary &amp; what to read next</h2>
+<p class="promptline">~/data-lake <b>❯</b> wrap-up · what to keep</p>
+<h2 id="summary" class="reveal"><span class="hico"><svg class="ico"><use href="#i-eye"/></svg></span><span class="n">08.</span><span>Summary &amp; what to read next</span></h2>
+<p class="sectionsub reveal">Six ideas that carry the whole article</p>
 <p class="reveal">Here's what you've learned:</p>
 <ol class="reveal">
   <li>A <strong>Data Lake</strong> was invented to store massive amounts of data cheaply in object storage (S3/ADLS), separated from compute. It works great as a raw archive but breaks as a reliable source of truth.</li>
   <li>A Data Lake has three layers: <strong>storage</strong> (Parquet files in S3), <strong>metadata</strong> (Hive Metastore / Unity Catalog mapping names to paths), and <strong>compute</strong> (Spark clusters you rent on demand).</li>
-  <li><strong>Parquet</strong> stores data column-by-column in row groups. The footer holds statistics (min, max per column per row group) that let query engines skip irrelevant data entirely — this is what makes analytics on a Data Lake fast when the data is well-organised.</li>
+  <li><strong>Parquet</strong> stores data column-by-column in row groups. The footer holds statistics (min, max per column per row group) that let query engines skip irrelevant data entirely - this is what makes analytics on a Data Lake fast when the data is well-organised.</li>
   <li>The <strong>Medallion Architecture</strong> (Bronze → Silver → Gold) protects you from data loss by always keeping the raw original.</li>
   <li>A plain Data Lake has 6 major weaknesses: no atomic writes, no schema enforcement, no row-level changes, the small file problem, no history, and unsafe concurrent writes.</li>
   <li>The <strong>Data Lakehouse</strong> (Delta Lake) keeps all the cheap storage, adds a <code>_delta_log/</code> transaction log, and fixes all 6 problems. Every Delta Lake feature comes from that single log.</li>
@@ -1347,27 +1401,38 @@ DESCRIBE HISTORY orders;</pre></div>
 <div class="callout gr reveal">
   <p style="margin:.2em 0"><span class="t">What to read next on this blog</span></p>
   <ul style="font-size:14.5px;color:#cdd0dd;margin:.4em 0 0">
-    <li><a href="../delta-lake/">Delta Lake, Under the Hood</a> — go deeper: the transaction log in detail, MERGE patterns, OPTIMIZE + Z-Order, liquid clustering, streaming, change data capture, and time travel — with runnable SQL and PySpark code.</li>
-    <li><a href="../lakehouse-guide/">Delta Lake vs Iceberg vs Hudi</a> — once you understand the Lakehouse, learn how the three main open table formats compare and which to choose for your stack.</li>
+    <li><a href="../delta-lake/">Delta Lake, Under the Hood</a> - go deeper: the transaction log in detail, MERGE patterns, OPTIMIZE + Z-Order, liquid clustering, streaming, change data capture, and time travel - with runnable SQL and PySpark code.</li>
+    <li><a href="../lakehouse-guide/">Delta Lake vs Iceberg vs Hudi</a> - once you understand the Lakehouse, learn how the three main open table formats compare and which to choose for your stack.</li>
   </ul>
 </div>
 
+<!-- cheat sheet -->
+<p class="promptline">~/data-lake <b>❯</b> reference · questions → answers</p>
+<h2 id="cheat" class="reveal"><span class="hico"><svg class="ico"><use href="#i-blocks"/></svg></span><span class="n">09.</span><span>Cheat sheet</span></h2>
+<p class="sectionsub reveal">The questions this article answers, one line each</p>
+<table class="reveal">
+<tr><th>Question</th><th>Answer</th></tr>
+<tr><td>Why not keep everything in a warehouse?</td><td>Its storage price is close to S3 now, but the data sits in one vendor's format and only that engine can read it</td></tr><tr><td>What makes object storage cheap?</td><td>No CPU or RAM attached, and objects are immutable: write whole files, never edit them</td></tr><tr><td>Why is Parquet fast for analytics?</td><td>Columnar: read only the columns asked for, and skip row groups using footer min/max</td></tr><tr><td>When do footer stats stop helping?</td><td>When every file holds every value: sort or cluster the data first</td></tr><tr><td>Bronze, silver or gold?</td><td>Bronze = raw and replayable, silver = clean and joined, gold = aggregated for the business</td></tr><tr><td>What does a lakehouse add?</td><td>A transaction log next to the files: ACID, schema, updates, history, safe concurrency</td></tr><tr><td>How does a Delta commit stay atomic?</td><td>Files are written first and stay invisible until one log entry names them</td></tr><tr><td>Thousands of tiny files?</td><td><code>OPTIMIZE</code>, or auto compaction and predictive optimization on Databricks</td></tr><tr><td>A bad job corrupted a table?</td><td><code>RESTORE TABLE … TO VERSION AS OF n</code>, within the VACUUM retention window</td></tr><tr><td>Two jobs write at once?</td><td>Optimistic concurrency: one commit wins, the other re-checks and retries the commit only</td></tr>
+</table>
+
 <!-- Glossary -->
-<h2 id="glossary" class="reveal"><span class="hico"><svg class="ico"><use href="#i-book"/></svg></span><span class="n">09.</span> ＊ · Glossary</h2>
+<p class="promptline">~/data-lake <b>❯</b> reference · every term in one place</p>
+<h2 id="glossary" class="reveal"><span class="hico"><svg class="ico"><use href="#i-book"/></svg></span><span class="n">10.</span><span>Glossary</span></h2>
+<p class="sectionsub reveal">Skim it first if you are new, or come back whenever a word feels rushed</p>
 <p class="reveal">Every term used in this article, defined in one place. Skim it first if you're new, or jump back here whenever a word feels rushed.</p>
 <div class="gloss reveal">
   <dl>
-    <dt>Object storage</dt><dd>A type of cloud file storage (Amazon S3, Azure ADLS, Google GCS) built for storing massive amounts of files cheaply. Unlike a hard drive, you can't edit a file in place — you write new files and delete old ones. Very cheap ($0.02/GB/month), infinitely scalable, but has no built-in query engine or transaction support.</dd>
-    <dt>Data Lake</dt><dd>A collection of raw files (CSV, JSON, Parquet, images, logs...) sitting in object storage. No fixed structure required — you store data as-is and figure out its shape when you read it.</dd>
-    <dt>Data Warehouse</dt><dd>A structured database optimised for analytics (BigQuery, Snowflake, Redshift). Fast and reliable, but expensive and rigid — data must be in a defined format before it goes in.</dd>
+    <dt>Object storage</dt><dd>A type of cloud file storage (Amazon S3, Azure ADLS, Google GCS) built for storing massive amounts of files cheaply. Unlike a hard drive, you can't edit a file in place - you write new files and delete old ones. Very cheap ($0.02/GB/month), infinitely scalable, but has no built-in query engine or transaction support.</dd>
+    <dt>Data Lake</dt><dd>A collection of raw files (CSV, JSON, Parquet, images, logs...) sitting in object storage. No fixed structure required - you store data as-is and figure out its shape when you read it.</dd>
+    <dt>Data Warehouse</dt><dd>A structured database optimised for analytics (BigQuery, Snowflake, Redshift). Fast and reliable, but rigid (data must fit a defined schema before it goes in), and stored in the vendor's own format.</dd>
     <dt>Data Lakehouse</dt><dd>A hybrid: cheap lake storage + database-style reliability (ACID, schema, fast queries) layered on top. Delta Lake, Apache Iceberg and Apache Hudi all build a Lakehouse.</dd>
     <dt>Parquet</dt><dd>A popular file format for analytics. Stores data in columns (not rows), compresses well, and includes statistics that let query engines skip irrelevant data without reading it.</dd>
-    <dt>Immutable</dt><dd>Cannot be changed after it's written. Parquet files on object storage are immutable — once saved, you can't edit a single cell. To "change" data, you write a new file and delete the old one.</dd>
-    <dt>ACID</dt><dd>Four safety promises that databases give you: <strong>A</strong>tomic (a write fully completes or has no effect — no half-done states), <strong>C</strong>onsistent (rules like "price must be positive" are always enforced), <strong>I</strong>solated (readers never see a half-finished write), <strong>D</strong>urable (once committed, data survives crashes). A plain Data Lake gives you none of these.</dd>
+    <dt>Immutable</dt><dd>Cannot be changed after it's written. Parquet files on object storage are immutable - once saved, you can't edit a single cell. To "change" data, you write a new file and delete the old one.</dd>
+    <dt>ACID</dt><dd>Four safety promises that databases give you: <strong>A</strong>tomic (a write fully completes or has no effect - no half-done states), <strong>C</strong>onsistent (rules like "price must be positive" are always enforced), <strong>I</strong>solated (readers never see a half-finished write), <strong>D</strong>urable (once committed, data survives crashes). A plain Data Lake gives you none of these.</dd>
     <dt>Schema</dt><dd>The list of column names and their data types for a table. Like a contract: "this table will always have order_id (integer), customer_name (string), amount (decimal)."</dd>
     <dt>Partition</dt><dd>Splitting data into sub-folders by a column value (e.g. by date). A query filtering on that date only reads the matching sub-folder and skips everything else.</dd>
     <dt>Cluster</dt><dd>A group of virtual machines (rented cloud servers) that work together. When you "spin up a cluster" in Spark or Databricks, you're renting, say, 10 virtual machines and linking them so Spark can split work across all of them. When you're done, you release the machines and stop paying.</dd>
-    <dt>Delta Lake</dt><dd>An open-source software library that adds a transaction log on top of Parquet files, giving you ACID, time travel, safe updates/deletes, and schema enforcement — without moving your data out of cheap cloud storage.</dd>
+    <dt>Delta Lake</dt><dd>An open-source software library that adds a transaction log on top of Parquet files, giving you ACID, time travel, safe updates/deletes, and schema enforcement - without moving your data out of cheap cloud storage.</dd>
     <dt>ETL / ELT</dt><dd>Moving and transforming data. ETL = transform first, then load. ELT = load raw data first, then transform inside the lake.</dd>
     <dt>Medallion (Bronze → Silver → Gold)</dt><dd>A common pattern: Bronze = raw data, Silver = cleaned data, Gold = business-ready aggregates.</dd>
   </dl>
