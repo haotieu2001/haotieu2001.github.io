@@ -179,7 +179,7 @@ table.fit{min-width:0}</style>
   <h1>Building on Databricks for Interviews</h1>
   <p class="dek">The builder&#x27;s side of the platform: Auto Loader and Lakeflow Connect, Declarative Pipelines with expectations and AUTO CDC, Lakeflow Jobs, procedural SQL, metric views and Genie, Real-Time Mode, and the data a model or a RAG agent needs.</p>
   <div class="herobar"></div>
-  <p class="byline">~49 min read · Dec 2026 · a drill book: answer each "they will ask" before reading on · 19 sections, 3 diagrams, 23 code blocks</p>
+  <p class="byline">~52 min read · Dec 2026 · a drill book: answer each "they will ask" before reading on · 19 sections, 11 diagrams, 23 code blocks</p>
 </header>
 
 <div class="wrap">
@@ -351,6 +351,45 @@ table.fit{min-width:0}</style>
 <p>Two features avoid copying at all. <b>Lakehouse Federation</b> queries an external database in place through a foreign catalog: right for exploration and for a migration in progress, wrong as the production path for heavy queries, because every query hits the source. <b>Delta Sharing</b> and Marketplace give you live, read-only tables from another organization without a pipeline. The platform view of both is in <a href="/databricks-data-engineering/#s14">Sharing and federation</a>.</p>
 </div>
 
+<figure class="diagram reveal">
+<svg viewBox="0 0 880 320" role="img" style="font-variant-ligatures:none" aria-label="A decision tree. Where is the data? Files in cloud storage go to Auto Loader if they keep arriving, or COPY INTO or CTAS with read_files for thousands of files or a one-off. A database or SaaS app goes to a Lakeflow Connect managed connector. Data you only need to query in place goes through Lakehouse Federation.">
+  <defs><marker id="ci" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28B9FF"/></marker><marker id="bi" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8AA0FF"/></marker></defs>
+  <text x="440.0" y="24.0" font-size="11" fill="#E7E7EE" text-anchor="middle" letter-spacing="1.6">PICK THE INGESTION METHOD BY THE SOURCE</text>
+  <rect x="24.0" y="140.0" width="150.0" height="60.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
+  <text x="99.0" y="165.5" font-size="12.5" fill="#E7E7EE" text-anchor="middle" font-weight="800">where is</text>
+  <text x="99.0" y="183.5" font-size="11.5" fill="#C9CBD6" text-anchor="middle">the data?</text>
+  <rect x="250.0" y="62.0" width="190.0" height="56.0" rx="8" fill="#16324d" stroke="#28B9FF" stroke-width="1.4"/>
+  <text x="345.0" y="85.5" font-size="12.5" fill="#E7E7EE" text-anchor="middle" font-weight="800">files in</text>
+  <text x="345.0" y="103.5" font-size="11.5" fill="#C9CBD6" text-anchor="middle">cloud storage</text>
+  <rect x="250.0" y="168.0" width="190.0" height="56.0" rx="8" fill="#16324d" stroke="#28B9FF" stroke-width="1.4"/>
+  <text x="345.0" y="191.5" font-size="12.5" fill="#E7E7EE" text-anchor="middle" font-weight="800">a database</text>
+  <text x="345.0" y="209.5" font-size="11.5" fill="#C9CBD6" text-anchor="middle">or a SaaS app</text>
+  <rect x="250.0" y="246.0" width="190.0" height="56.0" rx="8" fill="#16324d" stroke="#28B9FF" stroke-width="1.4"/>
+  <text x="345.0" y="269.5" font-size="12.5" fill="#E7E7EE" text-anchor="middle" font-weight="800">elsewhere, read</text>
+  <text x="345.0" y="287.5" font-size="11.5" fill="#C9CBD6" text-anchor="middle">it in place</text>
+  <path d="M174.0 155.0 L212.0 155.0 L212.0 90.0 L250.0 90.0" fill="none" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#ci)"/>
+  <path d="M174.0 170.0 L212.0 170.0 L212.0 196.0 L250.0 196.0" fill="none" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#ci)"/>
+  <path d="M174.0 185.0 L212.0 185.0 L212.0 274.0 L250.0 274.0" fill="none" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#ci)"/>
+  <rect x="520.0" y="40.0" width="336.0" height="44.0" rx="8" fill="#16324d" stroke="#28B9FF" stroke-width="1.4"/>
+  <text x="688.0" y="57.5" font-size="12" fill="#E7E7EE" text-anchor="middle" font-weight="800">Auto Loader</text>
+  <text x="688.0" y="75.5" font-size="11" fill="#C9CBD6" text-anchor="middle">files keep arriving · millions</text>
+  <rect x="520.0" y="96.0" width="336.0" height="44.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
+  <text x="688.0" y="113.5" font-size="12" fill="#E7E7EE" text-anchor="middle" font-weight="800">COPY INTO / CTAS + read_files</text>
+  <text x="688.0" y="131.5" font-size="11" fill="#C9CBD6" text-anchor="middle">thousands of files / a one-off</text>
+  <rect x="520.0" y="174.0" width="336.0" height="44.0" rx="8" fill="#16324d" stroke="#28B9FF" stroke-width="1.4"/>
+  <text x="688.0" y="191.5" font-size="12" fill="#E7E7EE" text-anchor="middle" font-weight="800">Lakeflow Connect</text>
+  <text x="688.0" y="209.5" font-size="11" fill="#C9CBD6" text-anchor="middle">managed CDC; gateway for databases</text>
+  <rect x="520.0" y="252.0" width="336.0" height="44.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
+  <text x="688.0" y="269.5" font-size="12" fill="#E7E7EE" text-anchor="middle" font-weight="800">Lakehouse Federation</text>
+  <text x="688.0" y="287.5" font-size="11" fill="#C9CBD6" text-anchor="middle">no copy; each query hits the source</text>
+  <path d="M440.0 80.0 L480.0 80.0 L480.0 62.0 L520.0 62.0" fill="none" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#ci)"/>
+  <path d="M440.0 100.0 L480.0 100.0 L480.0 118.0 L520.0 118.0" fill="none" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#ci)"/>
+  <path d="M440.0 196.0 L520.0 196.0" fill="none" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#ci)"/>
+  <path d="M440.0 274.0 L520.0 274.0" fill="none" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#ci)"/>
+</svg>
+<figcaption>The first question is where the data lives, the second how often it changes. Federation copies nothing, so every dashboard query becomes a query on the source.</figcaption>
+</figure>
+
 <div class="tablewrap reveal">
 <table>
 <thead><tr><th>Method</th><th>Re-run safe</th><th>Scale</th><th>Use it for</th></tr></thead>
@@ -411,6 +450,37 @@ table.fit{min-width:0}</style>
 </table>
 </div>
 
+<figure class="diagram reveal">
+<svg viewBox="0 0 880 250" role="img" style="font-variant-ligatures:none" aria-label="Auto Loader with addNewColumns: a file with a new column arrives, the stream fails on purpose, the new column is recorded in the schema location, the job retry restarts the stream, and the column is added. Below: a value that does not fit its type becomes NULL with the original kept in _rescued_data; in rescue mode the schema never changes.">
+  <defs><marker id="ce" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28B9FF"/></marker><marker id="be" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8AA0FF"/></marker></defs>
+  <text x="440.0" y="24.0" font-size="11" fill="#E7E7EE" text-anchor="middle" letter-spacing="1.6">addNewColumns: FAIL ONCE, THEN EVOLVE</text>
+  <rect x="24.0" y="48.0" width="152.0" height="64.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
+  <text x="100.0" y="75.5" font-size="12" fill="#E7E7EE" text-anchor="middle" font-weight="800">new column</text>
+  <text x="100.0" y="93.5" font-size="11" fill="#C9CBD6" text-anchor="middle">in a file</text>
+  <rect x="192.0" y="48.0" width="152.0" height="64.0" rx="8" fill="#16324d" stroke="#28B9FF" stroke-width="1.4"/>
+  <text x="268.0" y="75.5" font-size="12" fill="#E7E7EE" text-anchor="middle" font-weight="800">stream fails</text>
+  <text x="268.0" y="93.5" font-size="11" fill="#C9CBD6" text-anchor="middle">on purpose</text>
+  <path d="M176.0 80.0 L192.0 80.0" fill="none" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#ce)"/>
+  <rect x="360.0" y="48.0" width="152.0" height="64.0" rx="8" fill="#16324d" stroke="#28B9FF" stroke-width="1.4"/>
+  <text x="436.0" y="75.5" font-size="12" fill="#E7E7EE" text-anchor="middle" font-weight="800">schema saved</text>
+  <text x="436.0" y="93.5" font-size="11" fill="#C9CBD6" text-anchor="middle">in schemaLocation</text>
+  <path d="M344.0 80.0 L360.0 80.0" fill="none" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#ce)"/>
+  <rect x="528.0" y="48.0" width="152.0" height="64.0" rx="8" fill="#16324d" stroke="#28B9FF" stroke-width="1.4"/>
+  <text x="604.0" y="75.5" font-size="12" fill="#E7E7EE" text-anchor="middle" font-weight="800">job retry</text>
+  <text x="604.0" y="93.5" font-size="11" fill="#C9CBD6" text-anchor="middle">restarts it</text>
+  <path d="M512.0 80.0 L528.0 80.0" fill="none" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#ce)"/>
+  <rect x="696.0" y="48.0" width="152.0" height="64.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
+  <text x="772.0" y="75.5" font-size="12" fill="#E7E7EE" text-anchor="middle" font-weight="800">column added</text>
+  <text x="772.0" y="93.5" font-size="11" fill="#C9CBD6" text-anchor="middle">rows flow again</text>
+  <path d="M680.0 80.0 L696.0 80.0" fill="none" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#ce)"/>
+  <rect x="24.0" y="136.0" width="832.0" height="40.0" rx="8" fill="#1e2550" stroke="#5C78FF" stroke-width="1.4" stroke-dasharray="4 3"/>
+  <text x="440.0" y="160.5" font-size="11.5" fill="#E7E7EE" text-anchor="middle" font-weight="800">a value that does not fit its type: column gets NULL, original kept in _rescued_data</text>
+  <rect x="24.0" y="188.0" width="832.0" height="40.0" rx="8" fill="#1e2550" stroke="#5C78FF" stroke-width="1.4" stroke-dasharray="4 3"/>
+  <text x="440.0" y="212.5" font-size="11.5" fill="#E7E7EE" text-anchor="middle" font-weight="800">rescue mode: the schema never changes; unknown fields go to _rescued_data</text>
+</svg>
+<figcaption>The failure is the design: the stream stops so the new schema is recorded before any row is written with it. Without job retries, someone gets paged for a normal event.</figcaption>
+</figure>
+
 <div class="prose reveal">
 <p>The <b>rescued data column</b> is the safety net under all of them. When a value does not fit its column, a <code>"$100"</code> in a <code>BIGINT</code> column, or a field the schema does not know, Auto Loader puts NULL in the column and writes the original value into <code>_rescued_data</code> as JSON, with the source file path. A row without problems has NULL there. <code>read_files</code> and <code>spark.read</code> offer the same column. Monitoring <code>count(*) WHERE _rescued_data IS NOT NULL</code> per load is the cheapest data-quality alarm you will ever build.</p>
 <p>The hidden <b><code>_metadata</code> column</b> exists on every file-based read: <code>file_path</code>, <code>file_name</code>, <code>file_size</code>, <code>file_modification_time</code> and more. It only appears if you select it. Store at least the file name in bronze: when a bad number shows up in gold, it is how you find the file, the partner and the day.</p>
@@ -459,6 +529,38 @@ table.fit{min-width:0}</style>
 </tbody>
 </table>
 </div>
+
+<figure class="diagram reveal">
+<svg viewBox="0 0 880 200" role="img" style="font-variant-ligatures:none" aria-label="Files feed bronze.orders, a streaming table that reads new rows only, then silver.orders, also a streaming table, then gold.daily_revenue, a materialized view that keeps the full result correct, then the dashboard.">
+  <defs><marker id="cmd" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28B9FF"/></marker><marker id="bmd" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8AA0FF"/></marker></defs>
+  <text x="440.0" y="24.0" font-size="11" fill="#E7E7EE" text-anchor="middle" letter-spacing="1.6">STREAMING TABLES APPEND, MATERIALIZED VIEWS STAY CORRECT</text>
+  <rect x="24.0" y="48.0" width="152.0" height="78.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
+  <text x="100.0" y="82.5" font-size="12" fill="#E7E7EE" text-anchor="middle" font-weight="800">files</text>
+  <text x="100.0" y="100.5" font-size="11" fill="#C9CBD6" text-anchor="middle">in a volume</text>
+  <rect x="192.0" y="48.0" width="152.0" height="78.0" rx="8" fill="#16324d" stroke="#28B9FF" stroke-width="1.4"/>
+  <text x="268.0" y="73.5" font-size="12" fill="#E7E7EE" text-anchor="middle" font-weight="800">bronze</text>
+  <text x="268.0" y="91.5" font-size="11" fill="#C9CBD6" text-anchor="middle">streaming table</text>
+  <text x="268.0" y="109.5" font-size="11" fill="#C9CBD6" text-anchor="middle">new rows only</text>
+  <path d="M176.0 87.0 L192.0 87.0" fill="none" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#cmd)"/>
+  <rect x="360.0" y="48.0" width="152.0" height="78.0" rx="8" fill="#16324d" stroke="#28B9FF" stroke-width="1.4"/>
+  <text x="436.0" y="73.5" font-size="12" fill="#E7E7EE" text-anchor="middle" font-weight="800">silver</text>
+  <text x="436.0" y="91.5" font-size="11" fill="#C9CBD6" text-anchor="middle">streaming table</text>
+  <text x="436.0" y="109.5" font-size="11" fill="#C9CBD6" text-anchor="middle">new rows only</text>
+  <path d="M344.0 87.0 L360.0 87.0" fill="none" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#cmd)"/>
+  <rect x="528.0" y="48.0" width="152.0" height="78.0" rx="8" fill="#16324d" stroke="#28B9FF" stroke-width="1.4"/>
+  <text x="604.0" y="73.5" font-size="12" fill="#E7E7EE" text-anchor="middle" font-weight="800">gold</text>
+  <text x="604.0" y="91.5" font-size="11" fill="#C9CBD6" text-anchor="middle">materialized view</text>
+  <text x="604.0" y="109.5" font-size="11" fill="#C9CBD6" text-anchor="middle">always correct</text>
+  <path d="M512.0 87.0 L528.0 87.0" fill="none" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#cmd)"/>
+  <rect x="696.0" y="48.0" width="152.0" height="78.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
+  <text x="772.0" y="82.5" font-size="12" fill="#E7E7EE" text-anchor="middle" font-weight="800">dashboard</text>
+  <text x="772.0" y="100.5" font-size="11" fill="#C9CBD6" text-anchor="middle">reads gold</text>
+  <path d="M680.0 87.0 L696.0 87.0" fill="none" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#cmd)"/>
+  <rect x="24.0" y="146.0" width="832.0" height="40.0" rx="8" fill="#1e2550" stroke="#5C78FF" stroke-width="1.4" stroke-dasharray="4 3"/>
+  <text x="440.0" y="170.5" font-size="11.5" fill="#E7E7EE" text-anchor="middle" font-weight="800">STREAM reads each new row once; a materialized view recomputes, incrementally when it can</text>
+</svg>
+<figcaption>Append-only layers are streaming tables; the layer that must reflect corrections is a materialized view.</figcaption>
+</figure>
 
 <p class="file reveal">example · Databricks SQL · per the docs and Databricks Academy, not run here</p>
 <pre class="reveal"><code><span class="ln"> 1</span>  <span class="c">-- bronze: incremental ingestion</span>
@@ -573,6 +675,37 @@ table.fit{min-width:0}</style>
 <p><code>SEQUENCE BY</code> is what makes it correct: if the update from 10:05 arrives after the one from 10:07, the 10:07 version still wins. A hand-written merge that takes the last arrived row gets this wrong. Change <code>STORED AS SCD TYPE 1</code> to <b><code>SCD TYPE 2</code></b> and the target keeps every version, with two columns the engine maintains: <code>__START_AT</code> and <code>__END_AT</code>, taken from the sequence column. The current row has <code>__END_AT</code> NULL. A delete closes the row instead of removing it.</p>
 </div>
 
+<figure class="diagram reveal">
+<svg viewBox="0 0 880 260" role="img" style="font-variant-ligatures:none" aria-label="Two changes for customer 1 arrive out of order: first the 05-20 update to Da Nang, then the late 05-01 insert with Hanoi. AUTO CDC with KEYS customer_id and SEQUENCE BY change_ts orders them by change time. SCD type 1 keeps Da Nang. SCD type 2 keeps Hanoi from 05-01 to 05-20 and Da Nang from 05-20 with an open end.">
+  <defs><marker id="cs" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28B9FF"/></marker><marker id="bs" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8AA0FF"/></marker></defs>
+  <text x="440.0" y="24.0" font-size="11" fill="#E7E7EE" text-anchor="middle" letter-spacing="1.6">OUT OF ORDER IN, RIGHT ORDER OUT</text>
+  <rect x="24.0" y="52.0" width="236.0" height="56.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
+  <text x="142.0" y="75.5" font-size="12.5" fill="#E7E7EE" text-anchor="middle" font-weight="800">arrives 1st</text>
+  <text x="142.0" y="93.5" font-size="11.5" fill="#C9CBD6" text-anchor="middle">05-20 city = Da Nang</text>
+  <rect x="24.0" y="128.0" width="236.0" height="56.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
+  <text x="142.0" y="151.5" font-size="12.5" fill="#E7E7EE" text-anchor="middle" font-weight="800">arrives 2nd (late)</text>
+  <text x="142.0" y="169.5" font-size="11.5" fill="#C9CBD6" text-anchor="middle">05-01 city = Hanoi</text>
+  <rect x="316.0" y="70.0" width="220.0" height="96.0" rx="8" fill="#16324d" stroke="#28B9FF" stroke-width="1.4"/>
+  <text x="426.0" y="104.5" font-size="12.5" fill="#E7E7EE" text-anchor="middle" font-weight="800">AUTO CDC</text>
+  <text x="426.0" y="122.5" font-size="11.5" fill="#C9CBD6" text-anchor="middle">KEYS (customer_id)</text>
+  <text x="426.0" y="140.5" font-size="11.5" fill="#C9CBD6" text-anchor="middle">SEQUENCE BY change_ts</text>
+  <path d="M260.0 80.0 L288.0 80.0 L288.0 104.0 L316.0 104.0" fill="none" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#cs)"/>
+  <path d="M260.0 156.0 L288.0 156.0 L288.0 132.0 L316.0 132.0" fill="none" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#cs)"/>
+  <rect x="592.0" y="44.0" width="264.0" height="56.0" rx="8" fill="#16324d" stroke="#28B9FF" stroke-width="1.4"/>
+  <text x="724.0" y="67.5" font-size="12.5" fill="#E7E7EE" text-anchor="middle" font-weight="800">SCD TYPE 1</text>
+  <text x="724.0" y="85.5" font-size="11.5" fill="#C9CBD6" text-anchor="middle">1 · Da Nang</text>
+  <rect x="592.0" y="120.0" width="264.0" height="76.0" rx="8" fill="#16324d" stroke="#28B9FF" stroke-width="1.4"/>
+  <text x="724.0" y="144.5" font-size="12.5" fill="#E7E7EE" text-anchor="middle" font-weight="800">SCD TYPE 2</text>
+  <text x="724.0" y="162.5" font-size="11.5" fill="#C9CBD6" text-anchor="middle">Hanoi: 05-01 → 05-20</text>
+  <text x="724.0" y="180.5" font-size="11.5" fill="#C9CBD6" text-anchor="middle">Da Nang: 05-20 → NULL</text>
+  <path d="M536.0 100.0 L564.0 100.0 L564.0 72.0 L592.0 72.0" fill="none" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#cs)"/>
+  <path d="M536.0 136.0 L564.0 136.0 L564.0 158.0 L592.0 158.0" fill="none" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#cs)"/>
+  <rect x="24.0" y="210.0" width="832.0" height="36.0" rx="8" fill="#1e2550" stroke="#5C78FF" stroke-width="1.4" stroke-dasharray="4 3"/>
+  <text x="440.0" y="232.5" font-size="11.5" fill="#E7E7EE" text-anchor="middle" font-weight="800">a MERGE that takes the last arrived row would keep Hanoi: wrong</text>
+</svg>
+<figcaption>SEQUENCE BY uses the time of the change, not the time of arrival, so the late Hanoi row becomes history instead of overwriting Da Nang.</figcaption>
+</figure>
+
 <div class="tablewrap reveal">
 <table>
 <thead><tr><th>customer_id</th><th>city</th><th>__START_AT</th><th>__END_AT</th><th>meaning</th></tr></thead>
@@ -629,6 +762,39 @@ table.fit{min-width:0}</style>
 <div class="prose reveal">
 <p>When one source carries many event types (a single Kafka topic with clicks, carts and payments), reading it ten times costs ten scans and ten checkpoints. The <b>multiplex</b> pattern reads it once into one bronze table, then fans out: each silver streaming table filters bronze by event type and applies its own schema. One scan, one checkpoint for the source, independent tables downstream.</p>
 </div>
+
+<figure class="diagram reveal">
+<svg viewBox="0 0 880 300" role="img" style="font-variant-ligatures:none" aria-label="One Kafka topic with 30 event types is read once into bronze.events, with one reader and one checkpoint. Silver streaming tables filter bronze by type: clicks, carts and payments. Payments also flow to a Kafka sink for an operational consumer.">
+  <defs><marker id="cx" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28B9FF"/></marker><marker id="bx" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8AA0FF"/></marker></defs>
+  <text x="440.0" y="24.0" font-size="11" fill="#E7E7EE" text-anchor="middle" letter-spacing="1.6">MULTIPLEX: READ ONCE, FAN OUT</text>
+  <rect x="24.0" y="118.0" width="170.0" height="64.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
+  <text x="109.0" y="145.5" font-size="12.5" fill="#E7E7EE" text-anchor="middle" font-weight="800">Kafka topic</text>
+  <text x="109.0" y="163.5" font-size="11.5" fill="#C9CBD6" text-anchor="middle">30 event types</text>
+  <rect x="230.0" y="118.0" width="190.0" height="64.0" rx="8" fill="#16324d" stroke="#28B9FF" stroke-width="1.4"/>
+  <text x="325.0" y="145.5" font-size="12.5" fill="#E7E7EE" text-anchor="middle" font-weight="800">bronze.events</text>
+  <text x="325.0" y="163.5" font-size="10.5" fill="#C9CBD6" text-anchor="middle">one reader, one checkpoint</text>
+  <path d="M194.0 150.0 L230.0 150.0" fill="none" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#cx)"/>
+  <rect x="470.0" y="46.0" width="180.0" height="64.0" rx="8" fill="#16324d" stroke="#28B9FF" stroke-width="1.4"/>
+  <text x="560.0" y="73.5" font-size="12.5" fill="#E7E7EE" text-anchor="middle" font-weight="800">silver.clicks</text>
+  <text x="560.0" y="91.5" font-size="10.5" fill="#C9CBD6" text-anchor="middle">WHERE type = &#x27;click&#x27;</text>
+  <rect x="470.0" y="118.0" width="180.0" height="64.0" rx="8" fill="#16324d" stroke="#28B9FF" stroke-width="1.4"/>
+  <text x="560.0" y="145.5" font-size="12.5" fill="#E7E7EE" text-anchor="middle" font-weight="800">silver.carts</text>
+  <text x="560.0" y="163.5" font-size="10.5" fill="#C9CBD6" text-anchor="middle">WHERE type = &#x27;cart&#x27;</text>
+  <rect x="470.0" y="190.0" width="180.0" height="64.0" rx="8" fill="#16324d" stroke="#28B9FF" stroke-width="1.4"/>
+  <text x="560.0" y="217.5" font-size="12.5" fill="#E7E7EE" text-anchor="middle" font-weight="800">silver.payments</text>
+  <text x="560.0" y="235.5" font-size="10.5" fill="#C9CBD6" text-anchor="middle">WHERE type = &#x27;payment&#x27;</text>
+  <path d="M420.0 140.0 L445.0 140.0 L445.0 78.0 L470.0 78.0" fill="none" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#cx)"/>
+  <path d="M420.0 150.0 L470.0 150.0" fill="none" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#cx)"/>
+  <path d="M420.0 160.0 L445.0 160.0 L445.0 222.0 L470.0 222.0" fill="none" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#cx)"/>
+  <rect x="690.0" y="190.0" width="166.0" height="64.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
+  <text x="773.0" y="217.5" font-size="12.5" fill="#E7E7EE" text-anchor="middle" font-weight="800">Kafka sink</text>
+  <text x="773.0" y="235.5" font-size="11.5" fill="#C9CBD6" text-anchor="middle">payments_clean</text>
+  <path d="M650.0 222.0 L690.0 222.0" fill="none" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#cx)"/>
+  <rect x="24.0" y="266.0" width="832.0" height="26.0" rx="8" fill="#1e2550" stroke="#5C78FF" stroke-width="1.4" stroke-dasharray="4 3"/>
+  <text x="440.0" y="283.5" font-size="11" fill="#E7E7EE" text-anchor="middle" font-weight="800">a new event type = one new silver table; ingestion is untouched</text>
+</svg>
+<figcaption>The topic is scanned once. Each silver table owns one event type and its schema, and a sink republishes clean payments for an operational consumer.</figcaption>
+</figure>
 
 <h3 class="reveal">Sinks: writing outside the pipeline&#x27;s tables</h3>
 
@@ -845,6 +1011,43 @@ table.fit{min-width:0}</style>
 <p>A <b>metric view</b> is a Unity Catalog object that stores a semantic model in YAML: a source (a table, a view, a query or another metric view), optional joins to dimension tables, a filter, <b>dimensions</b> to slice by, and <b>measures</b> with their aggregation. Consumers never write the aggregation themselves, so "revenue" cannot mean three different things. It is the Databricks implementation of the semantic layer described in <a href="/data-engineering-fundamentals/#s13">Fundamentals §13</a>.</p>
 </div>
 
+<figure class="diagram reveal">
+<svg viewBox="0 0 880 330" role="img" style="font-variant-ligatures:none" aria-label="A fact table and a dimension table feed a metric view holding dimensions, measures and materialization settings. Dashboards, a Genie Agent, SQL with MEASURE() and alerts or external BI all read the same definitions. Row filters and masks on the sources apply to every consumer.">
+  <defs><marker id="cmv" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28B9FF"/></marker><marker id="bmv" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8AA0FF"/></marker></defs>
+  <text x="440.0" y="24.0" font-size="11" fill="#E7E7EE" text-anchor="middle" letter-spacing="1.6">ONE DEFINITION, EVERY CONSUMER</text>
+  <rect x="24.0" y="70.0" width="190.0" height="56.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
+  <text x="119.0" y="93.5" font-size="12.5" fill="#E7E7EE" text-anchor="middle" font-weight="800">silver.orders</text>
+  <text x="119.0" y="111.5" font-size="11.5" fill="#C9CBD6" text-anchor="middle">fact</text>
+  <rect x="24.0" y="170.0" width="190.0" height="56.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
+  <text x="119.0" y="193.5" font-size="12.5" fill="#E7E7EE" text-anchor="middle" font-weight="800">gold.dim_customer</text>
+  <text x="119.0" y="211.5" font-size="11.5" fill="#C9CBD6" text-anchor="middle">dimension</text>
+  <rect x="280.0" y="60.0" width="260.0" height="176.0" rx="8" fill="#16324d" stroke="#28B9FF" stroke-width="1.4"/>
+  <text x="410.0" y="107.5" font-size="12.5" fill="#E7E7EE" text-anchor="middle" font-weight="800">METRIC VIEW</text>
+  <text x="410.0" y="125.5" font-size="11.5" fill="#C9CBD6" text-anchor="middle">dimensions:</text>
+  <text x="410.0" y="143.5" font-size="11.5" fill="#C9CBD6" text-anchor="middle">region, order_month</text>
+  <text x="410.0" y="161.5" font-size="11.5" fill="#C9CBD6" text-anchor="middle">measures:</text>
+  <text x="410.0" y="179.5" font-size="11.5" fill="#C9CBD6" text-anchor="middle">revenue, orders, aov</text>
+  <text x="410.0" y="197.5" font-size="11.5" fill="#C9CBD6" text-anchor="middle">materialized: hot shapes</text>
+  <path d="M214.0 98.0 L280.0 98.0" fill="none" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#cmv)"/>
+  <path d="M214.0 198.0 L280.0 198.0" fill="none" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#cmv)"/>
+  <rect x="616.0" y="44.0" width="240.0" height="44.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
+  <text x="736.0" y="70.5" font-size="12" fill="#E7E7EE" text-anchor="middle" font-weight="800">AI/BI dashboards</text>
+  <rect x="616.0" y="104.0" width="240.0" height="44.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
+  <text x="736.0" y="130.5" font-size="12" fill="#E7E7EE" text-anchor="middle" font-weight="800">Genie Agent</text>
+  <rect x="616.0" y="164.0" width="240.0" height="44.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
+  <text x="736.0" y="190.5" font-size="12" fill="#E7E7EE" text-anchor="middle" font-weight="800">SQL: MEASURE(revenue)</text>
+  <rect x="616.0" y="224.0" width="240.0" height="44.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
+  <text x="736.0" y="250.5" font-size="12" fill="#E7E7EE" text-anchor="middle" font-weight="800">alerts, external BI</text>
+  <path d="M540.0 148.0 L578.0 148.0 L578.0 66.0 L616.0 66.0" fill="none" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#cmv)"/>
+  <path d="M540.0 148.0 L578.0 148.0 L578.0 126.0 L616.0 126.0" fill="none" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#cmv)"/>
+  <path d="M540.0 148.0 L578.0 148.0 L578.0 186.0 L616.0 186.0" fill="none" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#cmv)"/>
+  <path d="M540.0 148.0 L578.0 148.0 L578.0 246.0 L616.0 246.0" fill="none" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#cmv)"/>
+  <rect x="24.0" y="282.0" width="832.0" height="36.0" rx="8" fill="#1e2550" stroke="#5C78FF" stroke-width="1.4" stroke-dasharray="4 3"/>
+  <text x="440.0" y="304.5" font-size="11.5" fill="#E7E7EE" text-anchor="middle" font-weight="800">row filters and masks on the sources apply through the metric view to everyone</text>
+</svg>
+<figcaption>Consumers ask for a measure by name; the metric view decides how it aggregates at whatever grain they group by.</figcaption>
+</figure>
+
 <p class="file reveal">example · Databricks SQL · per the docs and Databricks Academy, not run here</p>
 <pre class="reveal"><code><span class="ln"> 1</span>  <span class="k">CREATE</span> <span class="k">OR</span> <span class="k">REPLACE</span> <span class="k">VIEW</span> gold.sales_metrics
 <span class="ln"> 2</span>  <span class="k">WITH</span> <span class="k">METRICS</span>
@@ -949,6 +1152,44 @@ table.fit{min-width:0}</style>
 <div class="prose reveal">
 <p>Structured Streaming normally runs in micro-batches: plan a batch, run it, commit, repeat, which puts end-to-end latency in the seconds (<a href="/spark-kafka-streaming/#s15">Spark §15</a>). <b>Real-Time Mode</b> (Databricks Runtime 16.4 LTS and later) replaces that loop with a continuous, always-on dataflow for operational workloads such as fraud scoring, alerting and personalization, with end-to-end latency in milliseconds. You switch it on with a trigger. The interval in the trigger is how often progress is checkpointed, not the latency:</p>
 </div>
+
+<figure class="diagram reveal">
+<svg viewBox="0 0 880 230" role="img" style="font-variant-ligatures:none" aria-label="Two lanes. Micro-batch: plan a batch, run it, commit, then repeat, so latency is seconds. Real-Time Mode: every stage runs at once and records stream through continuously, with a checkpoint on the trigger interval, so latency is milliseconds.">
+  <defs><marker id="crt" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28B9FF"/></marker><marker id="brt" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8AA0FF"/></marker></defs>
+  <text x="440.0" y="24.0" font-size="11" fill="#E7E7EE" text-anchor="middle" letter-spacing="1.6">MICRO-BATCH LOOPS; REAL-TIME MODE FLOWS</text>
+  <rect x="24.0" y="48.0" width="152.0" height="60.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
+  <text x="100.0" y="73.5" font-size="12" fill="#E7E7EE" text-anchor="middle" font-weight="800">micro-batch</text>
+  <text x="100.0" y="91.5" font-size="11" fill="#C9CBD6" text-anchor="middle">the default</text>
+  <rect x="192.0" y="48.0" width="152.0" height="60.0" rx="8" fill="#16324d" stroke="#28B9FF" stroke-width="1.4"/>
+  <text x="268.0" y="73.5" font-size="12" fill="#E7E7EE" text-anchor="middle" font-weight="800">plan</text>
+  <text x="268.0" y="91.5" font-size="11" fill="#C9CBD6" text-anchor="middle">next batch</text>
+  <path d="M176.0 78.0 L192.0 78.0" fill="none" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#crt)"/>
+  <rect x="360.0" y="48.0" width="152.0" height="60.0" rx="8" fill="#16324d" stroke="#28B9FF" stroke-width="1.4"/>
+  <text x="436.0" y="73.5" font-size="12" fill="#E7E7EE" text-anchor="middle" font-weight="800">run</text>
+  <text x="436.0" y="91.5" font-size="11" fill="#C9CBD6" text-anchor="middle">all stages</text>
+  <path d="M344.0 78.0 L360.0 78.0" fill="none" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#crt)"/>
+  <rect x="528.0" y="48.0" width="152.0" height="60.0" rx="8" fill="#16324d" stroke="#28B9FF" stroke-width="1.4"/>
+  <text x="604.0" y="73.5" font-size="12" fill="#E7E7EE" text-anchor="middle" font-weight="800">commit</text>
+  <text x="604.0" y="91.5" font-size="11" fill="#C9CBD6" text-anchor="middle">then repeat</text>
+  <path d="M512.0 78.0 L528.0 78.0" fill="none" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#crt)"/>
+  <rect x="696.0" y="48.0" width="152.0" height="60.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
+  <text x="772.0" y="73.5" font-size="12" fill="#E7E7EE" text-anchor="middle" font-weight="800">seconds</text>
+  <text x="772.0" y="91.5" font-size="11" fill="#C9CBD6" text-anchor="middle">end to end</text>
+  <path d="M680.0 78.0 L696.0 78.0" fill="none" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#crt)"/>
+  <rect x="24.0" y="136.0" width="152.0" height="60.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
+  <text x="100.0" y="161.5" font-size="12.5" fill="#E7E7EE" text-anchor="middle" font-weight="800">Real-Time</text>
+  <text x="100.0" y="179.5" font-size="11.5" fill="#C9CBD6" text-anchor="middle">Mode</text>
+  <rect x="192.0" y="136.0" width="488.0" height="60.0" rx="8" fill="#16324d" stroke="#28B9FF" stroke-width="1.4"/>
+  <text x="436.0" y="161.5" font-size="12.5" fill="#E7E7EE" text-anchor="middle" font-weight="800">every stage runs at once, records flow through</text>
+  <text x="436.0" y="179.5" font-size="11.5" fill="#C9CBD6" text-anchor="middle">checkpoint on the trigger interval</text>
+  <rect x="696.0" y="136.0" width="160.0" height="60.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
+  <text x="776.0" y="161.5" font-size="12.5" fill="#E7E7EE" text-anchor="middle" font-weight="800">milliseconds</text>
+  <text x="776.0" y="179.5" font-size="11.5" fill="#C9CBD6" text-anchor="middle">end to end</text>
+  <path d="M176.0 166.0 L192.0 166.0" fill="none" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#crt)"/>
+  <path d="M680.0 166.0 L696.0 166.0" fill="none" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#crt)"/>
+</svg>
+<figcaption>Micro-batch latency is bounded by the plan-run-commit loop. Real-Time Mode keeps every stage running, which is why it needs a fixed cluster with a slot for each.</figcaption>
+</figure>
 
 <p class="file reveal">example · Python on Databricks · per the docs and Databricks Academy, not run here</p>
 <pre class="reveal"><code><span class="ln"> 1</span>  (spark.readStream.format(<span class="g">"kafka"</span>)
@@ -1174,6 +1415,33 @@ table.fit{min-width:0}</style>
 <p>A <b>Declarative Automation Bundle</b> (formerly Databricks Asset Bundle) is a project folder with a <code>databricks.yml</code> that declares jobs, pipelines, dashboards and their code, plus <b>targets</b> (dev, staging, prod) with their own workspace, catalog and identity. <b>Variables</b> keep one definition for all targets. <code>databricks bundle validate</code>, <code>deploy -t prod</code> and <code>run</code> are the whole lifecycle, and a CI system runs them on merge. Templates (<code>databricks bundle init</code> with <code>default-python</code>, <code>default-sql</code>, <code>dbt-sql</code> or <code>mlops-stacks</code>) give a working starting layout.</p>
 </div>
 
+<figure class="diagram reveal">
+<svg viewBox="0 0 880 210" role="img" style="font-variant-ligatures:none" aria-label="One Git repository holds code and databricks.yml. A pull request runs unit tests and bundle validate. A merge deploys to staging and runs integration tests. A tag deploys to prod, running as a service principal. Each engineer also deploys a personal dev copy.">
+  <defs><marker id="cbd" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28B9FF"/></marker><marker id="bbd" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8AA0FF"/></marker></defs>
+  <text x="440.0" y="24.0" font-size="11" fill="#E7E7EE" text-anchor="middle" letter-spacing="1.6">ONE BUNDLE, PROMOTED THROUGH TARGETS</text>
+  <rect x="24.0" y="48.0" width="196.0" height="78.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
+  <text x="122.0" y="82.5" font-size="12" fill="#E7E7EE" text-anchor="middle" font-weight="800">Git repo</text>
+  <text x="122.0" y="100.5" font-size="11" fill="#C9CBD6" text-anchor="middle">code + databricks.yml</text>
+  <rect x="236.0" y="48.0" width="196.0" height="78.0" rx="8" fill="#16324d" stroke="#28B9FF" stroke-width="1.4"/>
+  <text x="334.0" y="82.5" font-size="12" fill="#E7E7EE" text-anchor="middle" font-weight="800">pull request</text>
+  <text x="334.0" y="100.5" font-size="11" fill="#C9CBD6" text-anchor="middle">unit tests, validate</text>
+  <path d="M220.0 87.0 L236.0 87.0" fill="none" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#cbd)"/>
+  <rect x="448.0" y="48.0" width="196.0" height="78.0" rx="8" fill="#16324d" stroke="#28B9FF" stroke-width="1.4"/>
+  <text x="546.0" y="73.5" font-size="12" fill="#E7E7EE" text-anchor="middle" font-weight="800">merge</text>
+  <text x="546.0" y="91.5" font-size="11" fill="#C9CBD6" text-anchor="middle">deploy -t staging</text>
+  <text x="546.0" y="109.5" font-size="11" fill="#C9CBD6" text-anchor="middle">integration tests</text>
+  <path d="M432.0 87.0 L448.0 87.0" fill="none" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#cbd)"/>
+  <rect x="660.0" y="48.0" width="196.0" height="78.0" rx="8" fill="#16324d" stroke="#28B9FF" stroke-width="1.4"/>
+  <text x="758.0" y="73.5" font-size="12" fill="#E7E7EE" text-anchor="middle" font-weight="800">tag</text>
+  <text x="758.0" y="91.5" font-size="11" fill="#C9CBD6" text-anchor="middle">deploy -t prod</text>
+  <text x="758.0" y="109.5" font-size="11" fill="#C9CBD6" text-anchor="middle">run as SP</text>
+  <path d="M644.0 87.0 L660.0 87.0" fill="none" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#cbd)"/>
+  <rect x="24.0" y="152.0" width="832.0" height="40.0" rx="8" fill="#1e2550" stroke="#5C78FF" stroke-width="1.4" stroke-dasharray="4 3"/>
+  <text x="440.0" y="176.5" font-size="11.5" fill="#E7E7EE" text-anchor="middle" font-weight="800">dev target: each engineer deploys a personal copy (mode: development)</text>
+</svg>
+<figcaption>The same bundle is deployed to each target; only variables, identity and mode change between them.</figcaption>
+</figure>
+
 <p class="file reveal">example · YAML · per the docs and Databricks Academy, not run here</p>
 <pre class="reveal"><code><span class="ln"> 1</span>  <span class="k">bundle</span>:
 <span class="ln"> 2</span>    <span class="k">name</span>: shop_pipelines
@@ -1303,7 +1571,7 @@ table.fit{min-width:0}</style>
 
 <footer class="reveal">
   <p style="margin-bottom:8px"><a href="../essentials.html">← Back to all articles</a></p>
-  <p style="color:#6b6b78;font-size:13px;margin-bottom:8px">3 generated diagrams · 23 code blocks from the docs, not run here</p>
+  <p style="color:#6b6b78;font-size:13px;margin-bottom:8px">11 generated diagrams · 23 code blocks from the docs, not run here</p>
   <p>© 2026 · Hao Tieu Kim · Built with GitHub Pages</p>
 </footer>
 
