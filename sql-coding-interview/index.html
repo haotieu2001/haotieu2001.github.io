@@ -178,7 +178,7 @@ table.fit{min-width:0}</style>
   <h1>SQL Coding Interviews for Data Engineers</h1>
   <p class="dek">The SQL round as it is actually run, in PostgreSQL only: how to turn a prompt into a pattern, the mechanics that cause quiet bugs, twelve query patterns with the trap inside each, query plans, and a five-questions-in-25-minutes mock. Every query on this page was run, and every result table is its real output.</p>
   <div class="herobar"></div>
-  <p class="byline">~35 min read · Dec 2026 · a drill book: type every query yourself · 20 sections, 11 diagrams, 35 queries run on PostgreSQL 16.2</p>
+  <p class="byline">~35 min read · Dec 2026 · a drill book: type every query yourself · 20 sections, 11 diagrams, 37 queries run on PostgreSQL 16.2</p>
 </header>
 
 <div class="wrap">
@@ -607,7 +607,7 @@ table.fit{min-width:0}</style>
 <!-- ============================================================ 05 -->
 <p class="promptline">~/sql-interview <b>❯</b> mechanics · counting things correctly</p>
 <h2 id="s05" class="reveal"><span class="hico"><svg class="ico"><use href="#i-hash"/></svg></span><span class="n">05.</span><span>Aggregation and FILTER</span></h2>
-<p class="sectionsub reveal">Three different COUNTs, conditional aggregation, and percent of total in one pass</p>
+<p class="sectionsub reveal">Three different COUNTs, conditional aggregation, percent of total in one pass, and the median</p>
 
 <pre class="reveal"><code><span class="ln">1</span>  <span class="k">SELECT</span> COUNT(*)                                        <span class="k">AS</span> all_rows,
 <span class="ln">2</span>         COUNT(email)                                    <span class="k">AS</span> with_email,
@@ -637,6 +637,40 @@ table.fit{min-width:0}</style>
 </div>
 
 <div class="cx reveal"><span>COUNT(*) vs COUNT(col) vs COUNT(DISTINCT)</span><span>FILTER (WHERE …)</span><span>OVER () = the whole result</span></div>
+
+<h3 class="reveal">Median: there is no MEDIAN() in Postgres</h3>
+
+<div class="prose reveal">
+<p>Interviewers like the median because the obvious answer breaks on an even count, where the median is the average of the <b>two</b> middle values. Number the rows in order, count them, and keep the rows whose number lies between <code>cnt / 2.0</code> and <code>cnt / 2.0 + 1</code>: that is one row for an odd count and two for an even one, and <code>AVG</code> handles both.</p>
+</div>
+
+<pre class="reveal"><code><span class="ln"> 1</span>  <span class="k">WITH</span> ranked <span class="k">AS</span> (
+<span class="ln"> 2</span>      <span class="k">SELECT</span> salary,
+<span class="ln"> 3</span>             ROW_NUMBER() <span class="k">OVER</span> (<span class="k">ORDER</span> <span class="k">BY</span> salary) <span class="k">AS</span> rn,
+<span class="ln"> 4</span>             COUNT(*)     <span class="k">OVER</span> ()                <span class="k">AS</span> cnt
+<span class="ln"> 5</span>      <span class="k">FROM</span> employees
+<span class="ln"> 6</span>      <span class="k">WHERE</span> dept &lt;&gt; <span class="g">&#x27;exec&#x27;</span>                  <span class="c">-- 8 rows: an even count</span>
+<span class="ln"> 7</span>  )
+<span class="ln"> 8</span>  <span class="k">SELECT</span> ROUND(AVG(salary), 1) <span class="k">AS</span> median        <span class="c">-- average the 1 or 2 middle rows</span>
+<span class="ln"> 9</span>  <span class="k">FROM</span> ranked
+<span class="ln">10</span>  <span class="k">WHERE</span> rn <span class="k">BETWEEN</span> cnt / 2.0 <span class="k">AND</span> cnt / 2.0 + 1;</code></pre>
+<div class="res reveal"><p class="cap">result · PostgreSQL 16.2 · 1 row</p><div class="restable"><table><thead><tr><th>median</th></tr></thead><tbody><tr><td>165.0</td></tr></tbody></table></div></div>
+
+<div class="prose reveal">
+<p>The eight salaries sorted are 120, 140, 150, 150, 180, 190, 190, 200; rows 4 and 5 lie between 4 and 5, so the median is (150 + 180) / 2 = 165. The <code>2.0</code> matters: with <code>cnt / 2</code> an odd count is cut by integer division (§03), and the window picks the wrong rows. For a median per group, add <code>PARTITION BY dept</code> to both windows and <code>GROUP BY dept</code> at the end. If you are allowed Postgres functions, say there is a built-in and show it:</p>
+</div>
+
+<pre class="reveal"><code><span class="ln">1</span>  <span class="k">SELECT</span> PERCENTILE_CONT(0.5) <span class="k">WITHIN</span> <span class="k">GROUP</span> (<span class="k">ORDER</span> <span class="k">BY</span> salary) <span class="k">AS</span> median_cont,
+<span class="ln">2</span>         PERCENTILE_DISC(0.5) <span class="k">WITHIN</span> <span class="k">GROUP</span> (<span class="k">ORDER</span> <span class="k">BY</span> salary) <span class="k">AS</span> median_disc
+<span class="ln">3</span>  <span class="k">FROM</span> employees
+<span class="ln">4</span>  <span class="k">WHERE</span> dept &lt;&gt; <span class="g">&#x27;exec&#x27;</span>;</code></pre>
+<div class="res reveal"><p class="cap">result · PostgreSQL 16.2 · 1 row</p><div class="restable"><table><thead><tr><th>median_cont</th><th>median_disc</th></tr></thead><tbody><tr><td>165</td><td>150</td></tr></tbody></table></div></div>
+
+<div class="prose reveal">
+<p><code>PERCENTILE_CONT</code> interpolates between the two middle values, so it gives the textbook median. <code>PERCENTILE_DISC</code> always returns a value that exists in the column, here the lower middle one, 150. Know which one the question wants before you pick.</p>
+</div>
+
+<div class="cx reveal"><span>row number between cnt/2.0 and cnt/2.0 + 1</span><span>PERCENTILE_CONT = the textbook median</span><span>Median Employee Salary (569)</span><span>Find Median Given Frequency of Numbers (571)</span></div>
 
 <!-- ============================================================ 06 -->
 <p class="promptline">~/sql-interview <b>❯</b> mechanics · the tool in eight of the twelve patterns</p>
@@ -1616,6 +1650,7 @@ table.fit{min-width:0}</style>
 <tr><td>every day or month in a range</td><td><code>generate_series(start, stop, interval '1 day')</code></td></tr>
 <tr><td>format a date</td><td><code>to_char(ts, 'YYYY-MM')</code>, <code>to_char(ts, 'HH24:MI')</code></td></tr>
 <tr><td>first row per key</td><td><code>DISTINCT ON (key) ... ORDER BY key, ts DESC</code></td></tr>
+<tr><td>median</td><td><code>PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY x)</code> (<code>PERCENTILE_DISC</code> returns a real value)</td></tr>
 <tr><td>conditional aggregate</td><td><code>COUNT(*) FILTER (WHERE ...)</code></td></tr>
 <tr><td>strings</td><td><code>split_part(email, '@', 2)</code>, <code>lower()</code>, <code>trim()</code>, <code>||</code>, <code>string_agg(x, ', ')</code></td></tr>
 <tr><td>NULL handling</td><td><code>COALESCE(x, 0)</code>, <code>NULLIF(x, 0)</code>, <code>IS DISTINCT FROM</code></td></tr>
@@ -1641,7 +1676,7 @@ table.fit{min-width:0}</style>
 
 <footer class="reveal">
   <p style="margin-bottom:8px"><a href="../essentials.html">← Back to all articles</a></p>
-  <p style="color:#6b6b78;font-size:13px;margin-bottom:8px">11 generated diagrams · 35 queries run on PostgreSQL 16.2</p>
+  <p style="color:#6b6b78;font-size:13px;margin-bottom:8px">11 generated diagrams · 37 queries run on PostgreSQL 16.2</p>
   <p>© 2026 · Hao Tieu Kim · Built with GitHub Pages</p>
 </footer>
 
