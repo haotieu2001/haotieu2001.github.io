@@ -4,7 +4,7 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>SQL Coding Interviews for Data Engineers</title>
-<meta name="description" content="The SQL coding round for data engineers, in PostgreSQL: how the round runs, prompt-to-pattern recognition, the mechanics that trip people up, twelve query patterns with real results, query plans, a mock round and a cheat sheet."/>
+<meta name="description" content="The SQL coding round for data engineers, in PostgreSQL: how the round runs, prompt-to-pattern recognition, the mechanics that trip people up, twenty query patterns with real results, query plans, a mock round and a cheat sheet."/>
 <meta property="og:type" content="article"/>
 <meta property="og:title" content="SQL Coding Interviews for Data Engineers"/>
 <meta property="og:description" content="Twelve PostgreSQL patterns, the traps inside each one, and a five-questions-in-25-minutes mock round. Every query run, every result real."/>
@@ -160,6 +160,14 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
 <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3.5" width="18" height="17" rx="2"/><path d="M3 9.2h18M3 14.8h18M9 3.5v17M15 3.5v17"/></symbol>
 <symbol id="i-heap" viewBox="0 0 24 24"><path d="M12 2.8 21 18.5H3L12 2.8Z"/><path d="M12 8.5 15.5 14.5h-7L12 8.5Z"/></symbol>
 <symbol id="i-window" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M8 6v12M14 6v12"/><path d="M17.5 3.5 20.5 3.5"/></symbol>
+<symbol id="i-venn" viewBox="0 0 24 24"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/></symbol>
+<symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2"/></symbol>
+<symbol id="i-overlap" viewBox="0 0 24 24"><rect x="2.5" y="6" width="12" height="5" rx="1.5"/><rect x="9.5" y="13" width="12" height="5" rx="1.5"/><path d="M12 4v16" stroke-dasharray="2 2"/></symbol>
+<symbol id="i-median" viewBox="0 0 24 24"><path d="M4 20V13M8.5 20V9M13 20V5M17.5 20V11M3 14.5h18"/></symbol>
+<symbol id="i-avg" viewBox="0 0 24 24"><path d="M4 20V11M9 20V7M14 20V14M19 20V9"/><path d="M2.5 12h19" stroke-dasharray="2.5 2"/></symbol>
+<symbol id="i-ends" viewBox="0 0 24 24"><path d="M5 4v16M19 4v16M5 12h3M16 12h3"/><circle cx="12" cy="12" r="1.6"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.6 2.7-6 6-6s6 2.4 6 6"/><path d="M16 5.2a3.2 3.2 0 0 1 0 5.6M18 14.4c1.8.9 3 2.9 3 5.6"/></symbol>
+<symbol id="i-text" viewBox="0 0 24 24"><path d="M4 6h5M4 12h5M4 18h5M11 6l3 6-3 6M15 12h5"/></symbol>
 <symbol id="i-graph" viewBox="0 0 24 24"><circle cx="5" cy="6" r="2.2"/><circle cx="19" cy="6" r="2.2"/><circle cx="12" cy="18" r="2.2"/><path d="M7.2 6h9.6M6.3 7.9l4.6 8.2M17.7 7.9l-4.6 8.2"/></symbol>
 <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3.2 2.8 19.6h18.4L12 3.2Z"/><path d="M12 9.5v4.2M12 16.8h.01"/></symbol>
 <symbol id="i-list" viewBox="0 0 24 24"><path d="M8.5 6h12M8.5 12h12M8.5 18h12M3.7 6h.01M3.7 12h.01M3.7 18h.01"/></symbol>
@@ -177,9 +185,9 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
 <header class="hero">
   <div class="kicker">~/essentials <b>❯</b> sql coding interviews for data engineers</div>
   <h1>SQL Coding Interviews for Data Engineers</h1>
-  <p class="dek">The SQL round as it is actually run, in PostgreSQL only: how to turn a prompt into a pattern, the mechanics that cause quiet bugs, twelve query patterns with the trap inside each, query plans, and a five-questions-in-25-minutes mock. Every query on this page was run, and every result table is its real output.</p>
+  <p class="dek">The SQL round as it is actually run, in PostgreSQL only: how to turn a prompt into a pattern, the mechanics that cause quiet bugs, twenty query patterns with the trap inside each, query plans, and a five-questions-in-25-minutes mock. Every query on this page was run, and every result table is its real output.</p>
   <div class="herobar"></div>
-  <p class="byline">~35 min read · Dec 2026 · a drill book: type every query yourself · 20 sections, 11 diagrams, 37 queries run on PostgreSQL 16.2</p>
+  <p class="byline">~50 min read · Dec 2026 · a drill book: type every query yourself · 28 sections, 14 diagrams, 54 queries run on PostgreSQL 16.2</p>
 </header>
 
 <div class="wrap">
@@ -187,7 +195,7 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
 <div class="prose reveal">
 <p class="lead">The interviewer pastes a <code>logins</code> table into a plain editor and says: <em>"Find every user who logged in at least three days in a row. You have about five minutes, then we move on."</em> You know window functions. You have used them at work. And for the first minute you stare at the schema, because knowing <code>ROW_NUMBER</code> is not the same as seeing that this is the one where you subtract it from a date.</p>
 <p>That is the whole problem this page solves. Candidates who report failing SQL rounds rarely say the syntax beat them. They say they <em>"knew the requirements, the functions and the business part, but could not convert it to a query"</em> with someone watching. The fix is the same one that works for LeetCode: a short list of patterns, practised until each one is recognised in seconds and written in minutes.</p>
-<p>The page runs in that order: the round itself (§01-§02), the four mechanics every pattern leans on (§03-§06), the twelve patterns in the order they build on each other (§07-§16), then plans, the mock round, pitfalls and the cheat sheet (§17-§20). It is PostgreSQL only, which is what Meta's screen and StrataScratch use; on LeetCode, switch the language dropdown to PostgreSQL. For how the engine works underneath, see <a href="../postgres-internals/">Postgres Internals</a>; for the Python half of the screen, <a href="../python-coding-interview/">Python Coding Interviews</a>.</p>
+<p>The page runs in that order: the round itself (§01-§02), the four mechanics every pattern leans on (§03-§06), the twenty patterns in the order they build on each other (§07-§24), then plans, the mock round, pitfalls and the cheat sheet (§25-§28). It is PostgreSQL only, which is what Meta's screen and StrataScratch use; on LeetCode, switch the language dropdown to PostgreSQL. For how the engine works underneath, see <a href="../postgres-internals/">Postgres Internals</a>; for the Python half of the screen, <a href="../python-coding-interview/">Python Coding Interviews</a>.</p>
 </div>
 
 <figure class="diagram reveal">
@@ -202,7 +210,7 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
   <text x="38.0" y="176.0" font-size="12.5" fill="#E7E7EE" text-anchor="start">plain editor, no hints</text>
   <text x="38.0" y="200.0" font-size="12.5" fill="#E7E7EE" text-anchor="start">PostgreSQL dataset</text>
   <text x="38.0" y="224.0" font-size="12.5" fill="#E7E7EE" text-anchor="start">talk while you type</text>
-  <text x="38.0" y="262.0" font-size="12.5" fill="#5AC8FF" text-anchor="start" font-weight="700">→ §18</text>
+  <text x="38.0" y="262.0" font-size="12.5" fill="#5AC8FF" text-anchor="start" font-weight="700">→ §26</text>
   <rect x="236.0" y="48.0" width="196.0" height="230.0" rx="12" fill="#242739" stroke="#5C78FF" stroke-width="1.6"/>
   <text x="250.0" y="72.0" font-size="12.5" fill="#8AA0FF" text-anchor="start" font-weight="700">02</text>
   <text x="250.0" y="96.0" font-size="14" fill="#E7E7EE" text-anchor="start" font-weight="800">ONLINE TEST</text>
@@ -229,12 +237,12 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
   <text x="674.0" y="176.0" font-size="12.5" fill="#E7E7EE" text-anchor="start">indexes, sargable</text>
   <text x="674.0" y="200.0" font-size="12.5" fill="#E7E7EE" text-anchor="start">join algorithms</text>
   <text x="674.0" y="224.0" font-size="12.5" fill="#E7E7EE" text-anchor="start">partitions</text>
-  <text x="674.0" y="262.0" font-size="12.5" fill="#5AC8FF" text-anchor="start" font-weight="700">→ §17</text>
+  <text x="674.0" y="262.0" font-size="12.5" fill="#5AC8FF" text-anchor="start" font-weight="700">→ §25</text>
 </svg>
 <figcaption>The formats candidates report. Card 01 decides most loops, and its pace (about five minutes per question) is why recognising the pattern fast matters more than clever SQL.</figcaption>
 </figure>
 
-<div class="cx reveal"><span>the grain first, <b>then the SQL</b></span><span>one CTE per step</span><span>twelve patterns <b>cover most rounds</b></span><span class="w">NOT IN with a NULL <b>= zero rows</b></span></div>
+<div class="cx reveal"><span>the grain first, <b>then the SQL</b></span><span>one CTE per step</span><span>twenty patterns <b>cover most rounds</b></span><span class="w">NOT IN with a NULL <b>= zero rows</b></span></div>
 
 <div class="toc reveal">
   <strong>Contents</strong>
@@ -246,7 +254,7 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
   <a href="#s04"><svg class="ico"><use href="#i-link"/></svg>04 · Joins and fan-out</a>
   <a href="#s05"><svg class="ico"><use href="#i-hash"/></svg>05 · Aggregation and FILTER</a>
   <a href="#s06"><svg class="ico"><use href="#i-window"/></svg>06 · Window functions and frames</a>
-  <span class="grp">THE TWELVE PATTERNS</span>
+  <span class="grp">THE TWENTY PATTERNS</span>
   <a href="#s07"><svg class="ico"><use href="#i-copy"/></svg>07 · Deduplication</a>
   <a href="#s08"><svg class="ico"><use href="#i-heap"/></svg>08 · Top-N per group</a>
   <a href="#s09"><svg class="ico"><use href="#i-gauge"/></svg>09 · Running totals, moving averages</a>
@@ -257,11 +265,19 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
   <a href="#s14"><svg class="ico"><use href="#i-grid"/></svg>14 · Retention cohorts</a>
   <a href="#s15"><svg class="ico"><use href="#i-pivot"/></svg>15 · Pivot</a>
   <a href="#s16"><svg class="ico"><use href="#i-tree"/></svg>16 · Self-joins and hierarchies</a>
+  <a href="#s17"><svg class="ico"><use href="#i-venn"/></svg>17 · Anti-joins</a>
+  <a href="#s18"><svg class="ico"><use href="#i-cal"/></svg>18 · Missing dates, date spine</a>
+  <a href="#s19"><svg class="ico"><use href="#i-overlap"/></svg>19 · Overlapping ranges</a>
+  <a href="#s20"><svg class="ico"><use href="#i-median"/></svg>20 · Median per group</a>
+  <a href="#s21"><svg class="ico"><use href="#i-avg"/></svg>21 · A row vs its group</a>
+  <a href="#s22"><svg class="ico"><use href="#i-ends"/></svg>22 · First and last value</a>
+  <a href="#s23"><svg class="ico"><use href="#i-users"/></svg>23 · New vs returning</a>
+  <a href="#s24"><svg class="ico"><use href="#i-text"/></svg>24 · String aggregation</a>
   <span class="grp">THE DAY ITSELF</span>
-  <a href="#s17"><svg class="ico"><use href="#i-search"/></svg>17 · Beyond the query</a>
-  <a href="#s18"><svg class="ico"><use href="#i-play"/></svg>18 · One round, end to end</a>
-  <a href="#s19"><svg class="ico"><use href="#i-warn"/></svg>19 · Pitfalls</a>
-  <a href="#s20"><svg class="ico"><use href="#i-list"/></svg>20 · Cheat sheet</a>
+  <a href="#s25"><svg class="ico"><use href="#i-search"/></svg>25 · Beyond the query</a>
+  <a href="#s26"><svg class="ico"><use href="#i-play"/></svg>26 · One round, end to end</a>
+  <a href="#s27"><svg class="ico"><use href="#i-warn"/></svg>27 · Pitfalls</a>
+  <a href="#s28"><svg class="ico"><use href="#i-list"/></svg>28 · Cheat sheet</a>
 </div>
 
 <!-- ============================================================ 01 -->
@@ -377,6 +393,14 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
 <tr><td>of users who joined in, came back, retention, cohort</td><td>Retention cohort</td><td><code>date_trunc</code>, <code>COUNT(DISTINCT)</code></td><td>§14</td></tr>
 <tr><td>one column per, rows to columns, side by side</td><td>Pivot</td><td><code>SUM(...) FILTER</code></td><td>§15</td></tr>
 <tr><td>than their manager, pairs, reports to, hierarchy</td><td>Self-join / recursion</td><td>table aliased twice, <code>WITH RECURSIVE</code></td><td>§16</td></tr>
+<tr><td>never, without, no orders, not in</td><td>Anti-join</td><td><code>NOT EXISTS</code>, <code>LEFT JOIN</code> ... <code>IS NULL</code></td><td>§17</td></tr>
+<tr><td>every day, including days with none, zero-filled</td><td>Date spine</td><td><code>generate_series</code> + <code>LEFT JOIN</code></td><td>§18</td></tr>
+<tr><td>overlap, double-booked, conflicting, at the same time</td><td>Overlapping ranges</td><td>self-join, <code>a.start &lt; b.end AND b.start &lt; a.end</code></td><td>§19</td></tr>
+<tr><td>median, middle, percentile, p90</td><td>Median per group</td><td><code>ROW_NUMBER</code> both ways, <code>PERCENTILE_CONT</code></td><td>§20</td></tr>
+<tr><td>above average, share of total, vs the department</td><td>Row vs its group</td><td><code>AVG</code>/<code>SUM</code> <code>OVER (PARTITION BY)</code></td><td>§21</td></tr>
+<tr><td>first and latest, opening and closing</td><td>First and last value</td><td><code>FIRST_VALUE</code>, frame to the end</td><td>§22</td></tr>
+<tr><td>new vs returning, first-time, repeat</td><td>New vs returning</td><td><code>MIN() OVER</code>, label, <code>COUNT(DISTINCT)</code></td><td>§23</td></tr>
+<tr><td>in one line, comma-separated, list of</td><td>String aggregation</td><td><code>string_agg(x, ', ' ORDER BY ...)</code></td><td>§24</td></tr>
 </tbody>
 </table>
 </div>
@@ -600,7 +624,7 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
 <div class="res reveal"><p class="cap">result · PostgreSQL 16.2 · 5 rows</p><div class="restable"><table><thead><tr><th>customer_id</th><th>feb_orders</th></tr></thead><tbody><tr><td>1</td><td>1</td></tr><tr><td>2</td><td>1</td></tr><tr><td>3</td><td>1</td></tr><tr><td>4</td><td>0</td></tr><tr><td>7</td><td>0</td></tr></tbody></table></div></div>
 
 <div class="prose reveal">
-<p>Customers 4 and 7 had no February orders and still appear with <code>0</code>, because the date filter sits in <code>ON</code>: it decides <em>which right rows match</em>. Move it to <code>WHERE</code> and it runs after the join, against NULL dates for the unmatched customers, and throws them away, silently turning the <code>LEFT JOIN</code> into an inner join. The rule: <b>conditions on the right table go in <code>ON</code>; conditions on the left table go in <code>WHERE</code></b>. §18 has this exact bug in a mock question.</p>
+<p>Customers 4 and 7 had no February orders and still appear with <code>0</code>, because the date filter sits in <code>ON</code>: it decides <em>which right rows match</em>. Move it to <code>WHERE</code> and it runs after the join, against NULL dates for the unmatched customers, and throws them away, silently turning the <code>LEFT JOIN</code> into an inner join. The rule: <b>conditions on the right table go in <code>ON</code>; conditions on the left table go in <code>WHERE</code></b>. §26 has this exact bug in a mock question.</p>
 </div>
 
 <div class="cx reveal"><span>semi = EXISTS, anti = NOT EXISTS</span><span>pre-aggregate the many side</span><span class="w">right-table filter in WHERE <b>= inner join</b></span></div>
@@ -674,12 +698,12 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
 <div class="cx reveal"><span>row number between cnt/2.0 and cnt/2.0 + 1</span><span>PERCENTILE_CONT = the textbook median</span><span>Median Employee Salary (569)</span><span>Find Median Given Frequency of Numbers (571)</span></div>
 
 <!-- ============================================================ 06 -->
-<p class="promptline">~/sql-interview <b>❯</b> mechanics · the tool in eight of the twelve patterns</p>
+<p class="promptline">~/sql-interview <b>❯</b> mechanics · the tool in most of the twenty patterns</p>
 <h2 id="s06" class="reveal"><span class="hico"><svg class="ico"><use href="#i-window"/></svg></span><span class="n">06.</span><span>Window functions and frames</span></h2>
 <p class="sectionsub reveal">PARTITION BY, ORDER BY, the frame, and the three ranking functions that differ only on ties</p>
 
 <div class="prose reveal">
-<p>A window function computes a value <b>across related rows while keeping every row</b>, which is the difference from <code>GROUP BY</code> (which collapses them). It has three parts: <code>PARTITION BY</code> says which rows belong together (a separate window per user, per department), <code>ORDER BY</code> says the order inside each window, and the <b>frame</b> says which of those rows the function sees from the current one. Eight of the twelve patterns are window functions plus a filter in an outer query.</p>
+<p>A window function computes a value <b>across related rows while keeping every row</b>, which is the difference from <code>GROUP BY</code> (which collapses them). It has three parts: <code>PARTITION BY</code> says which rows belong together (a separate window per user, per department), <code>ORDER BY</code> says the order inside each window, and the <b>frame</b> says which of those rows the function sees from the current one. Eleven of the twenty patterns are window functions plus a filter in an outer query.</p>
 </div>
 
 <h3 class="reveal">The frame trap: RANGE is the default</h3>
@@ -756,7 +780,7 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
 <div class="cx reveal"><span>PARTITION · ORDER · frame</span><span class="w">default frame = RANGE <b>= ties summed</b></span><span>exactly N rows → ROW_NUMBER</span><span>N values → DENSE_RANK</span></div>
 
 <!-- ============================================================ 07 -->
-<p class="promptline">~/sql-interview <b>❯</b> pattern 1 of 12 · the most common prompt there is</p>
+<p class="promptline">~/sql-interview <b>❯</b> pattern 1 of 20 · the most common prompt there is</p>
 <h2 id="s07" class="reveal"><span class="hico"><svg class="ico"><use href="#i-copy"/></svg></span><span class="n">07.</span><span>Pattern: deduplication</span></h2>
 <p class="sectionsub reveal">Pipelines retry and sources resend, so every company has duplicates. Three decisions, then the query writes itself</p>
 
@@ -844,7 +868,7 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
 <div class="cx reveal"><span>Duplicate Emails (182)</span><span>Delete Duplicate Emails (196)</span><span>Product Sales Analysis III (1070)</span><span>DataLemur: Histogram of Tweets</span></div>
 
 <!-- ============================================================ 08 -->
-<p class="promptline">~/sql-interview <b>❯</b> pattern 2 of 12 · the same window, a different filter</p>
+<p class="promptline">~/sql-interview <b>❯</b> pattern 2 of 20 · the same window, a different filter</p>
 <h2 id="s08" class="reveal"><span class="hico"><svg class="ico"><use href="#i-heap"/></svg></span><span class="n">08.</span><span>Pattern: top-N per group</span></h2>
 <p class="sectionsub reveal">Best products per category, highest paid per department, the second highest salary: one shape, one real decision</p>
 
@@ -887,7 +911,7 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
 <div class="cx reveal"><span>Second Highest Salary (176)</span><span>Nth Highest Salary (177)</span><span>Rank Scores (178)</span><span>Department Highest Salary (184)</span><span>Department Top Three Salaries (185)</span></div>
 
 <!-- ============================================================ 09 -->
-<p class="promptline">~/sql-interview <b>❯</b> pattern 3 of 12 · every dashboard number</p>
+<p class="promptline">~/sql-interview <b>❯</b> patterns 3-4 of 20 · every dashboard number</p>
 <h2 id="s09" class="reveal"><span class="hico"><svg class="ico"><use href="#i-gauge"/></svg></span><span class="n">09.</span><span>Pattern: running totals and moving averages</span></h2>
 <p class="sectionsub reveal">Month-to-date, year-to-date, the 7-day average: an aggregate with OVER, and a frame you write yourself</p>
 
@@ -947,7 +971,7 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
 <div class="cx reveal"><span>ROWS, not the default</span><span>one row per day first</span><span class="w">rows ≠ days <b>without a date spine</b></span><span>Restaurant Growth (1321)</span><span>Last Person to Fit in the Bus (1204)</span></div>
 
 <!-- ============================================================ 10 -->
-<p class="promptline">~/sql-interview <b>❯</b> pattern 4 of 12 · the question asked everywhere</p>
+<p class="promptline">~/sql-interview <b>❯</b> pattern 5 of 20 · the question asked everywhere</p>
 <h2 id="s10" class="reveal"><span class="hico"><svg class="ico"><use href="#i-trend"/></svg></span><span class="n">10.</span><span>Pattern: growth with LAG</span></h2>
 <p class="sectionsub reveal">Aggregate to the period, bring the previous period alongside, then do the arithmetic without the three classic traps</p>
 
@@ -988,7 +1012,7 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
 <div class="cx reveal"><span>aggregate → LAG → math</span><span>first period = NULL</span><span class="w">LAG counts rows, <b>not months</b></span><span>Rising Temperature (197)</span><span>StrataScratch: Monthly Percentage Difference</span><span>DataLemur: Y-on-Y Growth Rate</span></div>
 
 <!-- ============================================================ 11 -->
-<p class="promptline">~/sql-interview <b>❯</b> pattern 5 of 12 · "in a row"</p>
+<p class="promptline">~/sql-interview <b>❯</b> pattern 6 of 20 · "in a row"</p>
 <h2 id="s11" class="reveal"><span class="hico"><svg class="ico"><use href="#i-array"/></svg></span><span class="n">11.</span><span>Pattern: gaps and islands</span></h2>
 <p class="sectionsub reveal">Streaks, consecutive days, runs of the same value: one subtraction turns each run into a group</p>
 
@@ -1062,7 +1086,7 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
 <div class="cx reveal"><span>date − ROW_NUMBER = island id</span><span>DISTINCT days first</span><span>HAVING, not WHERE</span><span>Consecutive Numbers (180)</span><span>Human Traffic of Stadium (601)</span></div>
 
 <!-- ============================================================ 12 -->
-<p class="promptline">~/sql-interview <b>❯</b> pattern 6 of 12 · two patterns you already know, stacked</p>
+<p class="promptline">~/sql-interview <b>❯</b> pattern 7 of 20 · two patterns you already know, stacked</p>
 <h2 id="s12" class="reveal"><span class="hico"><svg class="ico"><use href="#i-clock"/></svg></span><span class="n">12.</span><span>Pattern: sessionization</span></h2>
 <p class="sectionsub reveal">Clickstream with no session id: build one from the gaps between events</p>
 
@@ -1151,7 +1175,7 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
 <div class="cx reveal"><span>LAG → flag → running SUM</span><span>first event always starts one</span><span class="w">&gt; vs &gt;= <b>decides the exact-30 case</b></span><span>StrataScratch: Users By Average Session Time</span></div>
 
 <!-- ============================================================ 13 -->
-<p class="promptline">~/sql-interview <b>❯</b> pattern 7 of 12 · where are we losing people?</p>
+<p class="promptline">~/sql-interview <b>❯</b> pattern 8 of 20 · where are we losing people?</p>
 <h2 id="s13" class="reveal"><span class="hico"><svg class="ico"><use href="#i-funnel"/></svg></span><span class="n">13.</span><span>Pattern: funnels</span></h2>
 <p class="sectionsub reveal">Users per step and conversion between steps, with the order of events enforced</p>
 
@@ -1210,7 +1234,7 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
 <div class="cx reveal"><span>one row per user, first time per step</span><span>count only in-order steps</span><span>NULLIF the denominator</span><span>DataLemur: Signup Activation Rate</span><span>Queries Quality and Percentage (1211)</span></div>
 
 <!-- ============================================================ 14 -->
-<p class="promptline">~/sql-interview <b>❯</b> pattern 8 of 12 · the triangle on every growth dashboard</p>
+<p class="promptline">~/sql-interview <b>❯</b> pattern 9 of 20 · the triangle on every growth dashboard</p>
 <h2 id="s14" class="reveal"><span class="hico"><svg class="ico"><use href="#i-grid"/></svg></span><span class="n">14.</span><span>Pattern: retention cohorts</span></h2>
 <p class="sectionsub reveal">Group users by the month they started, then count how many come back each month after</p>
 
@@ -1290,7 +1314,7 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
 <div class="cx reveal"><span>first month = cohort</span><span>Δyear × 12 + Δmonth</span><span>COUNT(DISTINCT user)</span><span>Game Play Analysis IV (550)</span><span>DataLemur: Active User Retention</span></div>
 
 <!-- ============================================================ 15 -->
-<p class="promptline">~/sql-interview <b>❯</b> pattern 9 of 12 · long rows to wide columns</p>
+<p class="promptline">~/sql-interview <b>❯</b> pattern 10 of 20 · long rows to wide columns</p>
 <h2 id="s15" class="reveal"><span class="hico"><svg class="ico"><use href="#i-pivot"/></svg></span><span class="n">15.</span><span>Pattern: pivot</span></h2>
 <p class="sectionsub reveal">One column per category, with conditional aggregation</p>
 
@@ -1319,7 +1343,7 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
 <div class="cx reveal"><span>SUM(...) FILTER per column</span><span>COALESCE for 0</span><span>Reformat Department Table (1179)</span><span>Monthly Transactions I (1193)</span></div>
 
 <!-- ============================================================ 16 -->
-<p class="promptline">~/sql-interview <b>❯</b> patterns 10-12 · when the answer is in the same table</p>
+<p class="promptline">~/sql-interview <b>❯</b> patterns 11-12 of 20 · when the answer is in the same table</p>
 <h2 id="s16" class="reveal"><span class="hico"><svg class="ico"><use href="#i-tree"/></svg></span><span class="n">16.</span><span>Pattern: self-joins and recursive hierarchies</span></h2>
 <p class="sectionsub reveal">Compare a row with its manager, find matching pairs, then walk a hierarchy of unknown depth</p>
 
@@ -1387,30 +1411,622 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
 </figure>
 
 <pre class="reveal"><code><span class="ln"> 1</span>  <span class="k">WITH</span> <span class="k">RECURSIVE</span> reports <span class="k">AS</span> (
-<span class="ln"> 2</span>      <span class="k">SELECT</span> employee_id, name, 0 <span class="k">AS</span> level        <span class="c">-- anchor: the starting row</span>
-<span class="ln"> 3</span>      <span class="k">FROM</span> employees
-<span class="ln"> 4</span>      <span class="k">WHERE</span> name = <span class="g">'Ravi'</span>
-<span class="ln"> 5</span>    <span class="k">UNION</span> <span class="k">ALL</span>
-<span class="ln"> 6</span>      <span class="k">SELECT</span> e.employee_id, e.name, r.level + 1   <span class="c">-- step: whose manager is found?</span>
-<span class="ln"> 7</span>      <span class="k">FROM</span> employees e
-<span class="ln"> 8</span>      <span class="k">JOIN</span> reports r <span class="k">ON</span> e.manager_id = r.employee_id
-<span class="ln"> 9</span>      <span class="k">WHERE</span> r.level &lt; 20                          <span class="c">-- a cap, in case of a cycle</span>
-<span class="ln">10</span>  )
-<span class="ln">11</span>  <span class="k">SELECT</span> name, level
-<span class="ln">12</span>  <span class="k">FROM</span> reports
-<span class="ln">13</span>  <span class="k">WHERE</span> level &gt; 0
-<span class="ln">14</span>  <span class="k">ORDER</span> <span class="k">BY</span> level, name;</code></pre>
-<div class="res reveal"><p class="cap">result · PostgreSQL 16.2 · 4 rows</p><div class="restable"><table><thead><tr><th>name</th><th>level</th></tr></thead><tbody><tr><td>Kai</td><td>1</td></tr><tr><td>Lena</td><td>1</td></tr><tr><td>Omar</td><td>1</td></tr><tr><td>Vic</td><td>2</td></tr></tbody></table></div></div>
+<span class="ln"> 2</span>      <span class="k">SELECT</span> employee_id, name, 0 <span class="k">AS</span> level,        <span class="c">-- anchor: the starting row</span>
+<span class="ln"> 3</span>             name <span class="k">AS</span> path
+<span class="ln"> 4</span>      <span class="k">FROM</span> employees
+<span class="ln"> 5</span>      <span class="k">WHERE</span> name = <span class="g">'Ravi'</span>
+<span class="ln"> 6</span>    <span class="k">UNION</span> <span class="k">ALL</span>
+<span class="ln"> 7</span>      <span class="k">SELECT</span> e.employee_id, e.name, r.level + 1,   <span class="c">-- step: whose manager is found?</span>
+<span class="ln"> 8</span>             r.path || <span class="g">' &gt; '</span> || e.name
+<span class="ln"> 9</span>      <span class="k">FROM</span> employees e
+<span class="ln">10</span>      <span class="k">JOIN</span> reports r <span class="k">ON</span> e.manager_id = r.employee_id
+<span class="ln">11</span>      <span class="k">WHERE</span> r.level &lt; 20                          <span class="c">-- a cap, in case of a cycle</span>
+<span class="ln">12</span>  )
+<span class="ln">13</span>  <span class="k">SELECT</span> name, level, path
+<span class="ln">14</span>  <span class="k">FROM</span> reports
+<span class="ln">15</span>  <span class="k">WHERE</span> level &gt; 0
+<span class="ln">16</span>  <span class="k">ORDER</span> <span class="k">BY</span> path;</code></pre>
+<div class="res reveal"><p class="cap">result · PostgreSQL 16.2 · 4 rows</p><div class="restable"><table><thead><tr><th>name</th><th>level</th><th>path</th></tr></thead><tbody><tr><td>Kai</td><td>1</td><td>Ravi &gt; Kai</td></tr><tr><td>Lena</td><td>1</td><td>Ravi &gt; Lena</td></tr><tr><td>Vic</td><td>2</td><td>Ravi &gt; Lena &gt; Vic</td></tr><tr><td>Omar</td><td>1</td><td>Ravi &gt; Omar</td></tr></tbody></table></div></div>
 
 <div class="prose reveal">
-<p>The <code>level</code> column was not asked for but costs nothing and shows you understand the mechanics. The <code>WHERE r.level &lt; 20</code> cap is the senior detail: if bad data contains a cycle (A reports to B, B to A), recursion never ends. Postgres 14+ also has a built-in <code>CYCLE</code> clause for this.</p>
+<p>The <code>level</code> and <code>path</code> columns were not asked for but cost nothing and show you understand the mechanics: each round adds one to the manager's level and appends a name to the manager's path, and sorting by <code>path</code> prints the tree in reading order. Both parts must return the same type: with a <code>varchar(20)</code> name, Postgres rejects the query with "column has type character varying(20) in non-recursive term but type character varying overall", so cast the anchor (<code>name::text</code>). The <code>WHERE r.level &lt; 20</code> cap is the senior detail: if bad data contains a cycle (A reports to B, B to A), recursion never ends. Postgres 14+ also has a built-in <code>CYCLE</code> clause for this.</p>
 </div>
 
 <div class="cx reveal"><span>alias by role: e, m</span><span>pairs: a.id &lt; b.id</span><span>anchor UNION ALL step</span><span>Employees Earning More Than Their Managers (181)</span><span>Managers with at Least 5 Direct Reports (570)</span><span>All People Report to the Given Manager (1270)</span></div>
 
 <!-- ============================================================ 17 -->
+<p class="promptline">~/sql-interview <b>❯</b> pattern 13 of 20 · the rows that are not there</p>
+<h2 id="s17" class="reveal"><span class="hico"><svg class="ico"><use href="#i-venn"/></svg></span><span class="n">17.</span><span>Pattern: anti-joins</span></h2>
+<p class="sectionsub reveal">Customers who never ordered, products never sold: the rows that have no partner in another table</p>
+
+<div class="def reveal">
+<p class="t">The prompt</p>
+<p style="margin:0">"List the customers who have never placed an order."</p>
+<p class="ex">Ask first: <b>can the foreign key be NULL?</b> (a guest checkout with no <code>customer_id</code> is the classic case). Never at all, or never in a period?</p>
+</div>
+
+<pre class="reveal"><code><span class="ln">1</span>  <span class="k">SELECT</span> c.customer_id, c.name
+<span class="ln">2</span>  <span class="k">FROM</span> customers c
+<span class="ln">3</span>  <span class="k">WHERE</span> <span class="k">NOT</span> <span class="k">EXISTS</span> (                     <span class="c">-- keep c if no order points at it</span>
+<span class="ln">4</span>      <span class="k">SELECT</span> 1 <span class="k">FROM</span> orders o <span class="k">WHERE</span> o.customer_id = c.customer_id
+<span class="ln">5</span>  )
+<span class="ln">6</span>  <span class="k">ORDER</span> <span class="k">BY</span> c.customer_id;</code></pre>
+<div class="res reveal"><p class="cap">result · PostgreSQL 16.2 · 4 rows</p><div class="restable"><table><thead><tr><th>customer_id</th><th>name</th></tr></thead><tbody><tr><td>4</td><td>Bo</td></tr><tr><td>5</td><td>Cy</td></tr><tr><td>6</td><td>Dee</td></tr><tr><td>7</td><td>Eve</td></tr></tbody></table></div></div>
+<div class="prose reveal">
+<p>An anti-join keeps the rows of the left table that have <b>no</b> match on the right. <code>NOT EXISTS</code> says that directly: for each customer, look for one order that points at it, and keep the customer if there is none. <code>SELECT 1</code> is a convention: <code>EXISTS</code> only asks whether a row comes back, never what is in it. Customer 4 is the duplicate Bo from §07, which is how dedup bugs look in real data: a customer with no history.</p>
+</div>
+
+<pre class="reveal"><code><span class="ln">1</span>  <span class="k">SELECT</span> c.customer_id, c.name
+<span class="ln">2</span>  <span class="k">FROM</span> customers c
+<span class="ln">3</span>  <span class="k">LEFT</span> <span class="k">JOIN</span> orders o <span class="k">ON</span> o.customer_id = c.customer_id
+<span class="ln">4</span>  <span class="k">WHERE</span> o.order_id <span class="k">IS</span> <span class="k">NULL</span>               <span class="c">-- test the right table's NOT NULL key</span>
+<span class="ln">5</span>  <span class="k">ORDER</span> <span class="k">BY</span> c.customer_id;</code></pre>
+<div class="res reveal"><p class="cap">result · PostgreSQL 16.2 · 4 rows</p><div class="restable"><table><thead><tr><th>customer_id</th><th>name</th></tr></thead><tbody><tr><td>4</td><td>Bo</td></tr><tr><td>5</td><td>Cy</td></tr><tr><td>6</td><td>Dee</td></tr><tr><td>7</td><td>Eve</td></tr></tbody></table></div></div>
+<div class="prose reveal">
+<p>The second classic form: keep every customer with a <code>LEFT JOIN</code>, then keep only the rows where the right side came back empty. Test a column that can never be NULL in a real match, the primary key <code>order_id</code>, not a nullable column like an optional coupon code. Postgres plans both forms as the same anti-join, so pick the one you can explain; <code>NOT EXISTS</code> reads closer to the question.</p>
+<p><code>NOT IN (SELECT customer_id FROM orders)</code> returns the same 4 rows today only because no order has a NULL <code>customer_id</code>. Insert one guest order with a NULL and the same query returns zero rows, with no error (we tried it). §03 shows why: <code>4 &lt;&gt; NULL</code> is unknown, and one unknown makes the whole <code>NOT IN</code> unknown. <code>EXCEPT</code> (<code>SELECT customer_id FROM customers EXCEPT SELECT customer_id FROM orders</code>) also works, but returns only the key columns.</p>
+</div>
+
+<h3 class="reveal">The period version: bought then, not now</h3>
+<pre class="reveal"><code><span class="ln"> 1</span>  <span class="c">-- "ordered in January but not in April": the condition lives in each subquery</span>
+<span class="ln"> 2</span>  <span class="k">SELECT</span> c.customer_id, c.name
+<span class="ln"> 3</span>  <span class="k">FROM</span> customers c
+<span class="ln"> 4</span>  <span class="k">WHERE</span> <span class="k">EXISTS</span> (
+<span class="ln"> 5</span>            <span class="k">SELECT</span> 1 <span class="k">FROM</span> orders o
+<span class="ln"> 6</span>            <span class="k">WHERE</span> o.customer_id = c.customer_id
+<span class="ln"> 7</span>              <span class="k">AND</span> o.order_date &gt;= <span class="g">'2026-01-01'</span> <span class="k">AND</span> o.order_date &lt; <span class="g">'2026-02-01'</span>)
+<span class="ln"> 8</span>    <span class="k">AND</span> <span class="k">NOT</span> <span class="k">EXISTS</span> (
+<span class="ln"> 9</span>            <span class="k">SELECT</span> 1 <span class="k">FROM</span> orders o
+<span class="ln">10</span>            <span class="k">WHERE</span> o.customer_id = c.customer_id
+<span class="ln">11</span>              <span class="k">AND</span> o.order_date &gt;= <span class="g">'2026-04-01'</span> <span class="k">AND</span> o.order_date &lt; <span class="g">'2026-05-01'</span>)
+<span class="ln">12</span>  <span class="k">ORDER</span> <span class="k">BY</span> c.customer_id;</code></pre>
+<div class="res reveal"><p class="cap">result · PostgreSQL 16.2 · 1 row</p><div class="restable"><table><thead><tr><th>customer_id</th><th>name</th></tr></thead><tbody><tr><td>2</td><td>Bo</td></tr></tbody></table></div></div>
+<div class="prose reveal">
+<p>"Churned" questions are anti-joins with a date range, and the range belongs <b>inside</b> the subquery. Bo (customer 2) ordered in January and in May but not in April, so Bo is the one row. Written as a <code>LEFT JOIN</code>, the April filter must go in the <code>ON</code> clause; in the <code>WHERE</code> it would throw away the very NULL rows you are looking for, the same bug as §04. <code>EXISTS</code> is the mirror image, a semi-join: it keeps a customer once, however many January orders match.</p>
+</div>
+
+<div class="cx reveal"><span>NOT EXISTS (SELECT 1 ...)</span><span>LEFT JOIN ... WHERE right.pk IS NULL</span><span>NOT IN + a NULL <b>= 0 rows</b></span><span>Customers Who Never Order (183)</span><span>Customer Who Visited but Did Not Make Any Transactions (1581)</span></div>
+
+
+<!-- ============================================================ 18 -->
+<p class="promptline">~/sql-interview <b>❯</b> pattern 14 of 20 · GROUP BY cannot invent a day</p>
+<h2 id="s18" class="reveal"><span class="hico"><svg class="ico"><use href="#i-cal"/></svg></span><span class="n">18.</span><span>Pattern: missing dates and a date spine</span></h2>
+<p class="sectionsub reveal">GROUP BY can only make rows out of data that exists: build the calendar first, then join the data to it</p>
+
+<div class="def reveal">
+<p class="t">The prompt</p>
+<p style="margin:0">"Show the number of orders and the revenue for every day from January 1st to 8th, including the days with no orders."</p>
+<p class="ex">Ask first: <b>should an empty day be 0 or NULL?</b> Which range: the requested one, or first to last order?</p>
+</div>
+
+<pre class="reveal"><code><span class="ln"> 1</span>  <span class="k">WITH</span> spine <span class="k">AS</span> (                        <span class="c">-- 1. every day in the range, no gaps</span>
+<span class="ln"> 2</span>      <span class="k">SELECT</span> d::date <span class="k">AS</span> day
+<span class="ln"> 3</span>      <span class="k">FROM</span> generate_series(date <span class="g">'2026-01-01'</span>, date <span class="g">'2026-01-08'</span>,
+<span class="ln"> 4</span>                           interval <span class="g">'1 day'</span>) <span class="k">AS</span> d
+<span class="ln"> 5</span>  ),
+<span class="ln"> 6</span>  daily <span class="k">AS</span> (                             <span class="c">-- 2. the days that have data</span>
+<span class="ln"> 7</span>      <span class="k">SELECT</span> order_date, COUNT(*) <span class="k">AS</span> orders, SUM(amount) <span class="k">AS</span> revenue
+<span class="ln"> 8</span>      <span class="k">FROM</span> orders
+<span class="ln"> 9</span>      <span class="k">GROUP</span> <span class="k">BY</span> order_date
+<span class="ln">10</span>  )
+<span class="ln">11</span>  <span class="k">SELECT</span> s.day,                          <span class="c">-- 3. start from the spine, LEFT JOIN the data</span>
+<span class="ln">12</span>         COALESCE(d.orders, 0)  <span class="k">AS</span> orders,
+<span class="ln">13</span>         COALESCE(d.revenue, 0) <span class="k">AS</span> revenue
+<span class="ln">14</span>  <span class="k">FROM</span> spine s
+<span class="ln">15</span>  <span class="k">LEFT</span> <span class="k">JOIN</span> daily d <span class="k">ON</span> d.order_date = s.day
+<span class="ln">16</span>  <span class="k">ORDER</span> <span class="k">BY</span> s.day;</code></pre>
+<div class="res reveal"><p class="cap">result · PostgreSQL 16.2 · 8 rows</p><div class="restable"><table><thead><tr><th>day</th><th>orders</th><th>revenue</th></tr></thead><tbody><tr><td>2026-01-01</td><td>0</td><td>0</td></tr><tr><td>2026-01-02</td><td>0</td><td>0</td></tr><tr><td>2026-01-03</td><td>2</td><td>150.00</td></tr><tr><td>2026-01-04</td><td>0</td><td>0</td></tr><tr><td>2026-01-05</td><td>1</td><td>80.00</td></tr><tr><td>2026-01-06</td><td>1</td><td>70.00</td></tr><tr><td>2026-01-07</td><td>0</td><td>0</td></tr><tr><td>2026-01-08</td><td>1</td><td>40.00</td></tr></tbody></table></div></div>
+<div class="prose reveal">
+<p>A plain <code>GROUP BY order_date</code> returns 5 rows: January 1st, 2nd, 4th and 7th simply do not exist in <code>orders</code>, and a chart drawn from it silently joins the dots across them. The fix has three steps. Build a <b>spine</b> of every date with <code>generate_series</code>, aggregate the data on its own, then start <code>FROM</code> the spine and <code>LEFT JOIN</code> the data so every date survives. <code>COALESCE</code> turns the empty days into 0.</p>
+<p>Aggregate before the join, as here, not after: joining raw orders to the spine and then counting with <code>COUNT(*)</code> would count 1 on empty days, because the spine row itself is a row. <code>COUNT(o.order_id)</code> would be right, but the pre-aggregated form cannot get it wrong. The moving average in §09 and the month-over-month growth in §10 both stand on a spine for this reason.</p>
+</div>
+
+<h3 class="reveal">A spine per customer, and an anti-join on it</h3>
+<pre class="reveal"><code><span class="ln"> 1</span>  <span class="k">WITH</span> months <span class="k">AS</span> (
+<span class="ln"> 2</span>      <span class="k">SELECT</span> m::date <span class="k">AS</span> month
+<span class="ln"> 3</span>      <span class="k">FROM</span> generate_series(date <span class="g">'2026-01-01'</span>, date <span class="g">'2026-05-01'</span>, interval <span class="g">'1 month'</span>) <span class="k">AS</span> m
+<span class="ln"> 4</span>  ),
+<span class="ln"> 5</span>  buyers <span class="k">AS</span> (
+<span class="ln"> 6</span>      <span class="k">SELECT</span> <span class="k">DISTINCT</span> customer_id <span class="k">FROM</span> orders
+<span class="ln"> 7</span>  )
+<span class="ln"> 8</span>  <span class="k">SELECT</span> b.customer_id, to_char(m.month, <span class="g">'YYYY-MM'</span>) <span class="k">AS</span> month_without_orders
+<span class="ln"> 9</span>  <span class="k">FROM</span> buyers b
+<span class="ln">10</span>  <span class="k">CROSS</span> <span class="k">JOIN</span> months m                    <span class="c">-- the spine per customer: 3 x 5 cells</span>
+<span class="ln">11</span>  <span class="k">WHERE</span> <span class="k">NOT</span> <span class="k">EXISTS</span> (
+<span class="ln">12</span>      <span class="k">SELECT</span> 1 <span class="k">FROM</span> orders o
+<span class="ln">13</span>      <span class="k">WHERE</span> o.customer_id = b.customer_id
+<span class="ln">14</span>        <span class="k">AND</span> date_trunc(<span class="g">'month'</span>, o.order_date) = m.month
+<span class="ln">15</span>  )
+<span class="ln">16</span>  <span class="k">ORDER</span> <span class="k">BY</span> b.customer_id, m.month;</code></pre>
+<div class="res reveal"><p class="cap">result · PostgreSQL 16.2 · 6 rows</p><div class="restable"><table><thead><tr><th>customer_id</th><th>month_without_orders</th></tr></thead><tbody><tr><td>1</td><td>2026-03</td></tr><tr><td>1</td><td>2026-05</td></tr><tr><td>2</td><td>2026-03</td></tr><tr><td>2</td><td>2026-04</td></tr><tr><td>3</td><td>2026-03</td></tr><tr><td>3</td><td>2026-05</td></tr></tbody></table></div></div>
+<div class="prose reveal">
+<p>A <code>CROSS JOIN</code> of customers and months makes the full grid, every customer times every month, and a <code>NOT EXISTS</code> (§17) keeps the empty cells: which months each buyer skipped. The same grid with a <code>LEFT JOIN</code> and <code>COALESCE</code> gives revenue per customer per month with zeros, the input a churn model or a per-customer chart needs.</p>
+<p>If the database has no <code>generate_series</code> (MySQL, SQL Server before 2022), build the spine with the recursive CTE from §16. On Postgres it returns the same 8 days:</p>
+</div>
+
+<pre class="reveal"><code><span class="ln">1</span>  <span class="k">WITH</span> <span class="k">RECURSIVE</span> spine <span class="k">AS</span> (
+<span class="ln">2</span>      <span class="k">SELECT</span> date <span class="g">'2026-01-01'</span> <span class="k">AS</span> day          <span class="c">-- anchor: the first day</span>
+<span class="ln">3</span>    <span class="k">UNION</span> <span class="k">ALL</span>
+<span class="ln">4</span>      <span class="k">SELECT</span> day + 1 <span class="k">FROM</span> spine                <span class="c">-- step: the next day</span>
+<span class="ln">5</span>      <span class="k">WHERE</span> day &lt; date <span class="g">'2026-01-08'</span>            <span class="c">-- stop condition</span>
+<span class="ln">6</span>  )
+<span class="ln">7</span>  <span class="k">SELECT</span> COUNT(*) <span class="k">AS</span> days, MIN(day) <span class="k">AS</span> first_day, MAX(day) <span class="k">AS</span> last_day <span class="k">FROM</span> spine;</code></pre>
+<div class="cx reveal"><span>spine first, then LEFT JOIN</span><span>aggregate before joining</span><span>COALESCE(x, 0)</span><span>CROSS JOIN = every pair</span><span>Find the Missing IDs (1613)</span></div>
+
+
+<!-- ============================================================ 19 -->
+<p class="promptline">~/sql-interview <b>❯</b> pattern 15 of 20 · the double booking</p>
+<h2 id="s19" class="reveal"><span class="hico"><svg class="ico"><use href="#i-overlap"/></svg></span><span class="n">19.</span><span>Pattern: overlapping ranges</span></h2>
+<p class="sectionsub reveal">Double bookings, clashing shifts, subscriptions that run at the same time: one comparison rule, then merging ranges into periods</p>
+
+<div class="def reveal">
+<p class="t">The prompt</p>
+<p style="margin:0">"Find every pair of bookings for the same room that overlap. <code>check_out</code> is the day the guest leaves, so a new guest can arrive that day."</p>
+<p class="ex">Ask first: <b>is the end date inclusive?</b> (here no: a check-out day is free). Pairs, or the merged busy periods?</p>
+</div>
+
+<figure class="diagram reveal">
+<svg viewBox="0 0 880 338" role="img" aria-label="Six bookings on a January calendar. Room A: booking 1 from the 1st to the 4th, booking 2 from the 3rd to the 6th, booking 3 from the 6th to the 8th. Room B: booking 4 from the 2nd to the 4th, booking 5 from the 5th to the 9th, booking 6 from the 7th to the 10th. Bookings 1 and 2 overlap on the night of the 3rd, 5 and 6 on the nights of the 7th and 8th. Bookings 2 and 3 only touch on a check-out day." font-family="JetBrains Mono, ui-monospace, monospace">
+  <text x="440.0" y="26.0" font-size="11" fill="#E7E7EE" text-anchor="middle" letter-spacing="1.6">OVERLAP: EACH BOOKING STARTS BEFORE THE OTHER ONE ENDS</text>
+  <text x="30.0" y="60.0" font-size="12" fill="#9AA0B4" text-anchor="start">night of Jan</text>
+  <text x="202.0" y="60.0" font-size="12" fill="#9AA0B4" text-anchor="middle">01</text>
+  <line x1="170.0" y1="68.0" x2="170.0" y2="262.0" stroke="#24242e" stroke-width="1"/>
+  <text x="266.0" y="60.0" font-size="12" fill="#9AA0B4" text-anchor="middle">02</text>
+  <line x1="234.0" y1="68.0" x2="234.0" y2="262.0" stroke="#24242e" stroke-width="1"/>
+  <text x="330.0" y="60.0" font-size="12" fill="#9AA0B4" text-anchor="middle">03</text>
+  <line x1="298.0" y1="68.0" x2="298.0" y2="262.0" stroke="#24242e" stroke-width="1"/>
+  <text x="394.0" y="60.0" font-size="12" fill="#9AA0B4" text-anchor="middle">04</text>
+  <line x1="362.0" y1="68.0" x2="362.0" y2="262.0" stroke="#24242e" stroke-width="1"/>
+  <text x="458.0" y="60.0" font-size="12" fill="#9AA0B4" text-anchor="middle">05</text>
+  <line x1="426.0" y1="68.0" x2="426.0" y2="262.0" stroke="#24242e" stroke-width="1"/>
+  <text x="522.0" y="60.0" font-size="12" fill="#9AA0B4" text-anchor="middle">06</text>
+  <line x1="490.0" y1="68.0" x2="490.0" y2="262.0" stroke="#24242e" stroke-width="1"/>
+  <text x="586.0" y="60.0" font-size="12" fill="#9AA0B4" text-anchor="middle">07</text>
+  <line x1="554.0" y1="68.0" x2="554.0" y2="262.0" stroke="#24242e" stroke-width="1"/>
+  <text x="650.0" y="60.0" font-size="12" fill="#9AA0B4" text-anchor="middle">08</text>
+  <line x1="618.0" y1="68.0" x2="618.0" y2="262.0" stroke="#24242e" stroke-width="1"/>
+  <text x="714.0" y="60.0" font-size="12" fill="#9AA0B4" text-anchor="middle">09</text>
+  <line x1="682.0" y1="68.0" x2="682.0" y2="262.0" stroke="#24242e" stroke-width="1"/>
+  <text x="778.0" y="60.0" font-size="12" fill="#9AA0B4" text-anchor="middle">10</text>
+  <line x1="746.0" y1="68.0" x2="746.0" y2="262.0" stroke="#24242e" stroke-width="1"/>
+  <line x1="810.0" y1="68.0" x2="810.0" y2="262.0" stroke="#24242e" stroke-width="1"/>
+  <rect x="298.0" y="74.0" width="64.0" height="60.0" rx="4" fill="#3a2c12" stroke="#FFB454" stroke-width="1.3"/>
+  <rect x="554.0" y="208.0" width="128.0" height="60.0" rx="4" fill="#3a2c12" stroke="#FFB454" stroke-width="1.3"/>
+  <text x="30.0" y="94.0" font-size="12.5" fill="#E7E7EE" text-anchor="start" font-weight="700">room A · #1</text>
+  <rect x="173.0" y="78.0" width="186.0" height="22.0" rx="5" fill="#16324d" stroke="#28B9FF" stroke-width="1.3" fill-opacity="0.92"/>
+  <text x="266.0" y="93.5" font-size="12" fill="#E7E7EE" text-anchor="middle">in 01 · out 04</text>
+  <text x="30.0" y="124.0" font-size="12.5" fill="#E7E7EE" text-anchor="start" font-weight="700">room A · #2</text>
+  <rect x="301.0" y="108.0" width="186.0" height="22.0" rx="5" fill="#16324d" stroke="#28B9FF" stroke-width="1.3" fill-opacity="0.92"/>
+  <text x="394.0" y="123.5" font-size="12" fill="#E7E7EE" text-anchor="middle">in 03 · out 06</text>
+  <text x="30.0" y="154.0" font-size="12.5" fill="#E7E7EE" text-anchor="start" font-weight="700">room A · #3</text>
+  <rect x="493.0" y="138.0" width="122.0" height="22.0" rx="5" fill="#16324d" stroke="#28B9FF" stroke-width="1.3" fill-opacity="0.92"/>
+  <text x="554.0" y="153.5" font-size="12" fill="#E7E7EE" text-anchor="middle">in 06 · out 08</text>
+  <text x="30.0" y="198.0" font-size="12.5" fill="#E7E7EE" text-anchor="start" font-weight="700">room B · #4</text>
+  <rect x="237.0" y="182.0" width="122.0" height="22.0" rx="5" fill="#16324d" stroke="#28B9FF" stroke-width="1.3" fill-opacity="0.92"/>
+  <text x="298.0" y="197.5" font-size="12" fill="#E7E7EE" text-anchor="middle">in 02 · out 04</text>
+  <text x="30.0" y="228.0" font-size="12.5" fill="#E7E7EE" text-anchor="start" font-weight="700">room B · #5</text>
+  <rect x="429.0" y="212.0" width="250.0" height="22.0" rx="5" fill="#16324d" stroke="#28B9FF" stroke-width="1.3" fill-opacity="0.92"/>
+  <text x="554.0" y="227.5" font-size="12" fill="#E7E7EE" text-anchor="middle">in 05 · out 09</text>
+  <text x="30.0" y="258.0" font-size="12.5" fill="#E7E7EE" text-anchor="start" font-weight="700">room B · #6</text>
+  <rect x="557.0" y="242.0" width="186.0" height="22.0" rx="5" fill="#16324d" stroke="#28B9FF" stroke-width="1.3" fill-opacity="0.92"/>
+  <text x="650.0" y="257.5" font-size="12" fill="#E7E7EE" text-anchor="middle">in 07 · out 10</text>
+  <line x1="490.0" y1="100.0" x2="490.0" y2="166.0" stroke="#5AC8FF" stroke-width="1.6" stroke-dasharray="4 3"/>
+  <rect x="40.0" y="284.0" width="22.0" height="14.0" rx="3" fill="#3a2c12" stroke="#FFB454" stroke-width="1.3"/>
+  <text x="72.0" y="296.0" font-size="12" fill="#E7E7EE" text-anchor="start">overlap: a.check_in &lt; b.check_out AND b.check_in &lt; a.check_out</text>
+  <line x1="40.0" y1="317.0" x2="62.0" y2="317.0" stroke="#5AC8FF" stroke-width="1.6" stroke-dasharray="4 3"/>
+  <text x="72.0" y="321.0" font-size="12" fill="#E7E7EE" text-anchor="start">#2 checks out on the 6th, #3 checks in on the 6th: back to back, not an overlap</text>
+</svg>
+<figcaption>The end date is the check-out day, so the guest is not there that night: that is why the test uses a strict &lt; and #2 and #3 do not collide. If both dates were inclusive (a shift that ends on the 6th works the 6th), switch to &lt;=.</figcaption>
+</figure>
+
+<pre class="reveal"><code><span class="ln"> 1</span>  <span class="k">SELECT</span> a.room, a.booking_id <span class="k">AS</span> first, b.booking_id <span class="k">AS</span> second,
+<span class="ln"> 2</span>         GREATEST(a.check_in, b.check_in)   <span class="k">AS</span> overlap_from,
+<span class="ln"> 3</span>         LEAST(a.check_out, b.check_out)    <span class="k">AS</span> overlap_to
+<span class="ln"> 4</span>  <span class="k">FROM</span> bookings a
+<span class="ln"> 5</span>  <span class="k">JOIN</span> bookings b
+<span class="ln"> 6</span>    <span class="k">ON</span> a.room = b.room
+<span class="ln"> 7</span>   <span class="k">AND</span> a.booking_id &lt; b.booking_id       <span class="c">-- each pair once, never a row with itself</span>
+<span class="ln"> 8</span>  <span class="k">WHERE</span> a.check_in &lt; b.check_out         <span class="c">-- a starts before b ends</span>
+<span class="ln"> 9</span>    <span class="k">AND</span> b.check_in &lt; a.check_out         <span class="c">-- b starts before a ends</span>
+<span class="ln">10</span>  <span class="k">ORDER</span> <span class="k">BY</span> a.room, a.booking_id;</code></pre>
+<div class="res reveal"><p class="cap">result · PostgreSQL 16.2 · 2 rows</p><div class="restable"><table><thead><tr><th>room</th><th>first</th><th>second</th><th>overlap_from</th><th>overlap_to</th></tr></thead><tbody><tr><td>A</td><td>1</td><td>2</td><td>2026-01-03</td><td>2026-01-04</td></tr><tr><td>B</td><td>5</td><td>6</td><td>2026-01-07</td><td>2026-01-09</td></tr></tbody></table></div></div>
+<div class="prose reveal">
+<p>Two ranges overlap when <b>each starts before the other ends</b>: <code>a.check_in &lt; b.check_out AND b.check_in &lt; a.check_out</code>. People try to list the cases (a inside b, b inside a, a sticks out on the left, ...) and miss one; the two-condition rule covers all of them, and its negation is just as useful: no overlap means one ends before the other starts.</p>
+<p>Finding pairs is a self-join (§16): same room, and <code>a.booking_id &lt; b.booking_id</code> so a booking is never compared with itself and each pair comes back once, not twice. <code>GREATEST</code> of the starts and <code>LEAST</code> of the ends give the overlapping part itself. Strict <code>&lt;</code> is what lets #2 and #3 share the 6th.</p>
+</div>
+
+<h3 class="reveal">Merging overlaps into busy periods</h3>
+<div class="prose reveal">
+<p>The follow-up: "for each room, list the periods it was occupied", where overlapping or touching bookings merge into one. It is sessionization (§12) with a different flag: a booking starts a new period when it begins after every earlier booking has ended, so compare it with the latest <code>check_out</code> so far, not just the previous row's. A running <code>SUM</code> of the flag numbers the periods.</p>
+</div>
+
+<pre class="reveal"><code><span class="ln"> 1</span>  <span class="k">WITH</span> flagged <span class="k">AS</span> (
+<span class="ln"> 2</span>      <span class="k">SELECT</span> room, booking_id, check_in, check_out,
+<span class="ln"> 3</span>             <span class="k">CASE</span> <span class="k">WHEN</span> check_in &lt;= MAX(check_out) <span class="k">OVER</span> (
+<span class="ln"> 4</span>                      <span class="k">PARTITION</span> <span class="k">BY</span> room <span class="k">ORDER</span> <span class="k">BY</span> check_in, booking_id
+<span class="ln"> 5</span>                      <span class="k">ROWS</span> <span class="k">BETWEEN</span> <span class="k">UNBOUNDED</span> <span class="k">PRECEDING</span> <span class="k">AND</span> 1 <span class="k">PRECEDING</span>)
+<span class="ln"> 6</span>                  <span class="k">THEN</span> 0 <span class="k">ELSE</span> 1 <span class="k">END</span> <span class="k">AS</span> starts_new      <span class="c">-- 1 = a gap before this booking</span>
+<span class="ln"> 7</span>      <span class="k">FROM</span> bookings
+<span class="ln"> 8</span>  ),
+<span class="ln"> 9</span>  grouped <span class="k">AS</span> (
+<span class="ln">10</span>      <span class="k">SELECT</span> *, SUM(starts_new) <span class="k">OVER</span> (
+<span class="ln">11</span>                    <span class="k">PARTITION</span> <span class="k">BY</span> room <span class="k">ORDER</span> <span class="k">BY</span> check_in, booking_id) <span class="k">AS</span> period
+<span class="ln">12</span>      <span class="k">FROM</span> flagged
+<span class="ln">13</span>  )
+<span class="ln">14</span>  <span class="k">SELECT</span> room, period, MIN(check_in) <span class="k">AS</span> busy_from, MAX(check_out) <span class="k">AS</span> busy_to,
+<span class="ln">15</span>         COUNT(*) <span class="k">AS</span> bookings
+<span class="ln">16</span>  <span class="k">FROM</span> grouped
+<span class="ln">17</span>  <span class="k">GROUP</span> <span class="k">BY</span> room, period
+<span class="ln">18</span>  <span class="k">ORDER</span> <span class="k">BY</span> room, period;</code></pre>
+<div class="res reveal"><p class="cap">result · PostgreSQL 16.2 · 3 rows</p><div class="restable"><table><thead><tr><th>room</th><th>period</th><th>busy_from</th><th>busy_to</th><th>bookings</th></tr></thead><tbody><tr><td>A</td><td>1</td><td>2026-01-01</td><td>2026-01-08</td><td>3</td></tr><tr><td>B</td><td>1</td><td>2026-01-02</td><td>2026-01-04</td><td>1</td></tr><tr><td>B</td><td>2</td><td>2026-01-05</td><td>2026-01-10</td><td>2</td></tr></tbody></table></div></div>
+<div class="prose reveal">
+<p><code>ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING</code> is "every earlier booking, but not this one"; on the first row of a room it is empty, <code>MAX</code> returns NULL, the comparison is unknown, and the <code>CASE</code> falls to 1: a new period, which is right. Here <code>&lt;=</code> merges touching bookings, because a room occupied on the 6th by one guest and from the 6th by the next was never free. Room B was empty on the night of the 4th, so it gets two periods.</p>
+</div>
+
+<div class="cx reveal"><span>a.start &lt; b.end AND b.start &lt; a.end</span><span>&lt; for check-out days, &lt;= for inclusive ends</span><span>pairs: a.id &lt; b.id</span><span>merge: MAX(end) so far + running SUM</span><span>Merge Overlapping Events in the Same Hall (2494)</span></div>
+
+
+<!-- ============================================================ 20 -->
+<p class="promptline">~/sql-interview <b>❯</b> pattern 16 of 20 · the middle, not the mean</p>
+<h2 id="s20" class="reveal"><span class="hico"><svg class="ico"><use href="#i-median"/></svg></span><span class="n">20.</span><span>Pattern: median per group</span></h2>
+<p class="sectionsub reveal">The middle value per department or month, the number an outlier cannot drag around, in plain SQL and with a built-in</p>
+
+<div class="def reveal">
+<p class="t">The prompt</p>
+<p style="margin:0">"For every month, show the median order amount."</p>
+<p class="ex">Ask first: <b>with an even count, the average of the two middle values, or the lower one?</b> Any NULL amounts?</p>
+</div>
+
+<figure class="diagram reveal">
+<svg viewBox="0 0 880 402" role="img" aria-label="January order amounts 40, 50, 70, 80, 100 numbered 1 to 5 upward and 5 to 1 downward: only 70 has the same number both ways, so it is the median. April amounts 90 and 150 are numbered 1, 2 and 2, 1: both differ by one, so both are kept and averaged to 120." font-family="JetBrains Mono, ui-monospace, monospace">
+  <text x="440.0" y="26.0" font-size="11" fill="#E7E7EE" text-anchor="middle" letter-spacing="1.6">MEDIAN: NUMBER THE ROWS FROM BOTH ENDS, KEEP WHERE THEY MEET</text>
+  <text x="60.0" y="62.0" font-size="12" fill="#E7E7EE" text-anchor="start" font-weight="700">month</text>
+  <text x="170.0" y="62.0" font-size="12" fill="#E7E7EE" text-anchor="start" font-weight="700">amount</text>
+  <text x="310.0" y="62.0" font-size="12" fill="#E7E7EE" text-anchor="start" font-weight="700">up</text>
+  <text x="420.0" y="62.0" font-size="12" fill="#E7E7EE" text-anchor="start" font-weight="700">down</text>
+  <text x="540.0" y="62.0" font-size="12" fill="#E7E7EE" text-anchor="start" font-weight="700">|up - down|</text>
+  <text x="700.0" y="62.0" font-size="12" fill="#E7E7EE" text-anchor="start" font-weight="700">middle?</text>
+  <rect x="40.0" y="76.0" width="800.0" height="30.0" rx="6" fill="#191921" stroke="#2c2c38" stroke-width="1.2"/>
+  <text x="60.0" y="96.0" font-size="13" fill="#E7E7EE" text-anchor="start">2026-01</text>
+  <text x="170.0" y="96.0" font-size="13" fill="#E7E7EE" text-anchor="start">40</text>
+  <text x="310.0" y="96.0" font-size="13" fill="#E7E7EE" text-anchor="start">1</text>
+  <text x="420.0" y="96.0" font-size="13" fill="#E7E7EE" text-anchor="start">5</text>
+  <text x="540.0" y="96.0" font-size="13" fill="#E7E7EE" text-anchor="start">4</text>
+  <text x="700.0" y="96.0" font-size="13" fill="#9AA0B4" text-anchor="start">no</text>
+  <rect x="40.0" y="112.0" width="800.0" height="30.0" rx="6" fill="#191921" stroke="#2c2c38" stroke-width="1.2"/>
+  <text x="60.0" y="132.0" font-size="13" fill="#E7E7EE" text-anchor="start">2026-01</text>
+  <text x="170.0" y="132.0" font-size="13" fill="#E7E7EE" text-anchor="start">50</text>
+  <text x="310.0" y="132.0" font-size="13" fill="#E7E7EE" text-anchor="start">2</text>
+  <text x="420.0" y="132.0" font-size="13" fill="#E7E7EE" text-anchor="start">4</text>
+  <text x="540.0" y="132.0" font-size="13" fill="#E7E7EE" text-anchor="start">2</text>
+  <text x="700.0" y="132.0" font-size="13" fill="#9AA0B4" text-anchor="start">no</text>
+  <rect x="40.0" y="148.0" width="800.0" height="30.0" rx="6" fill="#16324d" stroke="#28B9FF" stroke-width="1.2"/>
+  <text x="60.0" y="168.0" font-size="13" fill="#E7E7EE" text-anchor="start">2026-01</text>
+  <text x="170.0" y="168.0" font-size="13" fill="#E7E7EE" text-anchor="start">70</text>
+  <text x="310.0" y="168.0" font-size="13" fill="#E7E7EE" text-anchor="start">3</text>
+  <text x="420.0" y="168.0" font-size="13" fill="#E7E7EE" text-anchor="start">3</text>
+  <text x="540.0" y="168.0" font-size="13" fill="#5AC8FF" text-anchor="start" font-weight="700">0</text>
+  <text x="700.0" y="168.0" font-size="13" fill="#5AC8FF" text-anchor="start" font-weight="700">yes</text>
+  <rect x="40.0" y="184.0" width="800.0" height="30.0" rx="6" fill="#191921" stroke="#2c2c38" stroke-width="1.2"/>
+  <text x="60.0" y="204.0" font-size="13" fill="#E7E7EE" text-anchor="start">2026-01</text>
+  <text x="170.0" y="204.0" font-size="13" fill="#E7E7EE" text-anchor="start">80</text>
+  <text x="310.0" y="204.0" font-size="13" fill="#E7E7EE" text-anchor="start">4</text>
+  <text x="420.0" y="204.0" font-size="13" fill="#E7E7EE" text-anchor="start">2</text>
+  <text x="540.0" y="204.0" font-size="13" fill="#E7E7EE" text-anchor="start">2</text>
+  <text x="700.0" y="204.0" font-size="13" fill="#9AA0B4" text-anchor="start">no</text>
+  <rect x="40.0" y="220.0" width="800.0" height="30.0" rx="6" fill="#191921" stroke="#2c2c38" stroke-width="1.2"/>
+  <text x="60.0" y="240.0" font-size="13" fill="#E7E7EE" text-anchor="start">2026-01</text>
+  <text x="170.0" y="240.0" font-size="13" fill="#E7E7EE" text-anchor="start">100</text>
+  <text x="310.0" y="240.0" font-size="13" fill="#E7E7EE" text-anchor="start">5</text>
+  <text x="420.0" y="240.0" font-size="13" fill="#E7E7EE" text-anchor="start">1</text>
+  <text x="540.0" y="240.0" font-size="13" fill="#E7E7EE" text-anchor="start">4</text>
+  <text x="700.0" y="240.0" font-size="13" fill="#9AA0B4" text-anchor="start">no</text>
+  <rect x="40.0" y="270.0" width="800.0" height="30.0" rx="6" fill="#16324d" stroke="#28B9FF" stroke-width="1.2"/>
+  <text x="60.0" y="290.0" font-size="13" fill="#E7E7EE" text-anchor="start">2026-04</text>
+  <text x="170.0" y="290.0" font-size="13" fill="#E7E7EE" text-anchor="start">90</text>
+  <text x="310.0" y="290.0" font-size="13" fill="#E7E7EE" text-anchor="start">1</text>
+  <text x="420.0" y="290.0" font-size="13" fill="#E7E7EE" text-anchor="start">2</text>
+  <text x="540.0" y="290.0" font-size="13" fill="#5AC8FF" text-anchor="start" font-weight="700">1</text>
+  <text x="700.0" y="290.0" font-size="13" fill="#5AC8FF" text-anchor="start" font-weight="700">yes</text>
+  <rect x="40.0" y="306.0" width="800.0" height="30.0" rx="6" fill="#16324d" stroke="#28B9FF" stroke-width="1.2"/>
+  <text x="60.0" y="326.0" font-size="13" fill="#E7E7EE" text-anchor="start">2026-04</text>
+  <text x="170.0" y="326.0" font-size="13" fill="#E7E7EE" text-anchor="start">150</text>
+  <text x="310.0" y="326.0" font-size="13" fill="#E7E7EE" text-anchor="start">2</text>
+  <text x="420.0" y="326.0" font-size="13" fill="#E7E7EE" text-anchor="start">1</text>
+  <text x="540.0" y="326.0" font-size="13" fill="#5AC8FF" text-anchor="start" font-weight="700">1</text>
+  <text x="700.0" y="326.0" font-size="13" fill="#5AC8FF" text-anchor="start" font-weight="700">yes</text>
+  <text x="440.0" y="364.0" font-size="12" fill="#E7E7EE" text-anchor="middle">January has 5 orders: one row where both numbers are 3, so the median is 70</text>
+  <text x="440.0" y="384.0" font-size="12" fill="#E7E7EE" text-anchor="middle">April has 2: both rows differ by 1, so the median is the average of 90 and 150 = 120</text>
+</svg>
+<figcaption>Odd count: one row with equal numbers. Even count: two rows whose numbers differ by one. <code>abs(up - down) &lt;= 1</code> catches both, and <code>AVG</code> finishes the job.</figcaption>
+</figure>
+
+<pre class="reveal"><code><span class="ln"> 1</span>  <span class="k">WITH</span> ranked <span class="k">AS</span> (
+<span class="ln"> 2</span>      <span class="k">SELECT</span> date_trunc(<span class="g">'month'</span>, order_date)::date <span class="k">AS</span> month, amount,
+<span class="ln"> 3</span>             ROW_NUMBER() <span class="k">OVER</span> (<span class="k">PARTITION</span> <span class="k">BY</span> date_trunc(<span class="g">'month'</span>, order_date)
+<span class="ln"> 4</span>                                <span class="k">ORDER</span> <span class="k">BY</span> amount, order_id)           <span class="k">AS</span> up,
+<span class="ln"> 5</span>             ROW_NUMBER() <span class="k">OVER</span> (<span class="k">PARTITION</span> <span class="k">BY</span> date_trunc(<span class="g">'month'</span>, order_date)
+<span class="ln"> 6</span>                                <span class="k">ORDER</span> <span class="k">BY</span> amount <span class="k">DESC</span>, order_id <span class="k">DESC</span>) <span class="k">AS</span> down
+<span class="ln"> 7</span>      <span class="k">FROM</span> orders
+<span class="ln"> 8</span>  )
+<span class="ln"> 9</span>  <span class="k">SELECT</span> to_char(month, <span class="g">'YYYY-MM'</span>) <span class="k">AS</span> month,
+<span class="ln">10</span>         ROUND(AVG(amount), 2)     <span class="k">AS</span> median        <span class="c">-- 1 middle row, or 2 to average</span>
+<span class="ln">11</span>  <span class="k">FROM</span> ranked
+<span class="ln">12</span>  <span class="k">WHERE</span> abs(up - down) &lt;= 1                         <span class="c">-- the middle: both counts meet</span>
+<span class="ln">13</span>  <span class="k">GROUP</span> <span class="k">BY</span> month
+<span class="ln">14</span>  <span class="k">ORDER</span> <span class="k">BY</span> month;</code></pre>
+<div class="res reveal"><p class="cap">result · PostgreSQL 16.2 · 4 rows</p><div class="restable"><table><thead><tr><th>month</th><th>median</th></tr></thead><tbody><tr><td>2026-01</td><td>70.00</td></tr><tr><td>2026-02</td><td>120.00</td></tr><tr><td>2026-04</td><td>120.00</td></tr><tr><td>2026-05</td><td>300.00</td></tr></tbody></table></div></div>
+<div class="prose reveal">
+<p>§05 found one median for a whole table by counting rows. Per group, the trick most interviewers expect is to number each month's rows from both ends: <code>up</code> by amount ascending, <code>down</code> by amount descending. In the middle the two numbers meet. With an odd count one row has equal numbers; with an even count two rows differ by exactly one. <code>WHERE abs(up - down) &lt;= 1</code> keeps both cases, and the <code>AVG</code> per month returns either the single middle value or the mean of the two.</p>
+<p>The tie-break is not decoration. Without <code>order_id</code> in both orderings, two equal amounts can be numbered in a different order up than down, and the "middle" rows stop meeting. Make the descending one the exact mirror of the ascending one: <code>amount, order_id</code> up, <code>amount DESC, order_id DESC</code> down.</p>
+</div>
+
+<h3 class="reveal">The built-in, per group</h3>
+<pre class="reveal"><code><span class="ln">1</span>  <span class="k">SELECT</span> to_char(date_trunc(<span class="g">'month'</span>, order_date), <span class="g">'YYYY-MM'</span>) <span class="k">AS</span> month,
+<span class="ln">2</span>         COUNT(*)                                            <span class="k">AS</span> orders,
+<span class="ln">3</span>         ROUND(AVG(amount), 2)                               <span class="k">AS</span> mean,
+<span class="ln">4</span>         PERCENTILE_CONT(0.5) <span class="k">WITHIN</span> <span class="k">GROUP</span> (<span class="k">ORDER</span> <span class="k">BY</span> amount) <span class="k">AS</span> median,
+<span class="ln">5</span>         PERCENTILE_CONT(0.9) <span class="k">WITHIN</span> <span class="k">GROUP</span> (<span class="k">ORDER</span> <span class="k">BY</span> amount) <span class="k">AS</span> p90
+<span class="ln">6</span>  <span class="k">FROM</span> orders
+<span class="ln">7</span>  <span class="k">GROUP</span> <span class="k">BY</span> 1
+<span class="ln">8</span>  <span class="k">ORDER</span> <span class="k">BY</span> 1;</code></pre>
+<div class="res reveal"><p class="cap">result · PostgreSQL 16.2 · 4 rows</p><div class="restable"><table><thead><tr><th>month</th><th>orders</th><th>mean</th><th>median</th><th>p90</th></tr></thead><tbody><tr><td>2026-01</td><td>5</td><td>68.00</td><td>70</td><td>92</td></tr><tr><td>2026-02</td><td>3</td><td>133.33</td><td>120</td><td>184</td></tr><tr><td>2026-04</td><td>2</td><td>120.00</td><td>120</td><td>144</td></tr><tr><td>2026-05</td><td>1</td><td>300.00</td><td>300</td><td>300</td></tr></tbody></table></div></div>
+<div class="prose reveal">
+<p>In Postgres <code>PERCENTILE_CONT</code> is an ordinary aggregate, so it works with <code>GROUP BY</code> (SQL Server only has it as a window function, which is why tutorials written for it wrap it in <code>DISTINCT</code>). February shows why the question exists: one 200 order pulls the mean to 133.33 while the median stays at 120. Change 0.5 to 0.9 for the 90th percentile; <code>PERCENTILE_DISC</code> returns a value that exists in the column instead of interpolating, as §05 showed.</p>
+</div>
+
+<div class="cx reveal"><span>ROW_NUMBER up and down</span><span>abs(up - down) &lt;= 1</span><span>mirror the tie-break</span><span>PERCENTILE_CONT(0.5) ... GROUP BY</span><span>Median Employee Salary (569)</span></div>
+
+
+<!-- ============================================================ 21 -->
+<p class="promptline">~/sql-interview <b>❯</b> pattern 17 of 20 · above the department average</p>
+<h2 id="s21" class="reveal"><span class="hico"><svg class="ico"><use href="#i-avg"/></svg></span><span class="n">21.</span><span>Pattern: comparing a row with its group</span></h2>
+<p class="sectionsub reveal">Above the department average, share of the category total: put the group value on every row, then compare</p>
+
+<div class="def reveal">
+<p class="t">The prompt</p>
+<p style="margin:0">"Find the employees who earn more than the average salary of their own department. Show the average and each one's share of the department payroll."</p>
+<p class="ex">Ask first: <b>more than, or at least?</b> Should a one-person department count (its only member equals the average)?</p>
+</div>
+
+<pre class="reveal"><code><span class="ln"> 1</span>  <span class="k">WITH</span> with_avg <span class="k">AS</span> (
+<span class="ln"> 2</span>      <span class="k">SELECT</span> name, dept, salary,
+<span class="ln"> 3</span>             ROUND(AVG(salary) <span class="k">OVER</span> (<span class="k">PARTITION</span> <span class="k">BY</span> dept), 2)            <span class="k">AS</span> dept_avg,
+<span class="ln"> 4</span>             ROUND(100.0 * salary / SUM(salary) <span class="k">OVER</span> (<span class="k">PARTITION</span> <span class="k">BY</span> dept), 1)
+<span class="ln"> 5</span>                                                                       <span class="k">AS</span> pct_of_dept
+<span class="ln"> 6</span>      <span class="k">FROM</span> employees
+<span class="ln"> 7</span>  )
+<span class="ln"> 8</span>  <span class="k">SELECT</span> name, dept, salary, dept_avg, pct_of_dept
+<span class="ln"> 9</span>  <span class="k">FROM</span> with_avg
+<span class="ln">10</span>  <span class="k">WHERE</span> salary &gt; dept_avg                <span class="c">-- a window cannot sit in WHERE: filter outside</span>
+<span class="ln">11</span>  <span class="k">ORDER</span> <span class="k">BY</span> dept, salary <span class="k">DESC</span>;</code></pre>
+<div class="res reveal"><p class="cap">result · PostgreSQL 16.2 · 4 rows</p><div class="restable"><table><thead><tr><th>name</th><th>dept</th><th>salary</th><th>dept_avg</th><th>pct_of_dept</th></tr></thead><tbody><tr><td>Vic</td><td>data</td><td>190</td><td>158.00</td><td>24.1</td></tr><tr><td>Ravi</td><td>data</td><td>180</td><td>158.00</td><td>22.8</td></tr><tr><td>Tom</td><td>web</td><td>200</td><td>176.67</td><td>37.7</td></tr><tr><td>Sara</td><td>web</td><td>190</td><td>176.67</td><td>35.8</td></tr></tbody></table></div></div>
+<div class="prose reveal">
+<p><code>GROUP BY dept</code> computes the averages but collapses the employees, and the employee rows are what the question returns. A window keeps both: <code>AVG(salary) OVER (PARTITION BY dept)</code> puts the department average on every employee row without removing any. Then it is a plain comparison, except that a window function cannot appear in <code>WHERE</code> (§03), so it is computed in a CTE and filtered outside.</p>
+<p>Swap the function and the question changes: <code>salary / SUM(salary) OVER (PARTITION BY dept)</code> is each person's share, <code>MAX</code> finds who is below the top, <code>COUNT</code> the department size. Mona is the only member of exec and equals her own average, so a strict <code>&gt;</code> leaves her out.</p>
+</div>
+
+<h3 class="reveal">The same answer with a join</h3>
+<pre class="reveal"><code><span class="ln"> 1</span>  <span class="k">WITH</span> dept_avgs <span class="k">AS</span> (                    <span class="c">-- the group values, one row per dept</span>
+<span class="ln"> 2</span>      <span class="k">SELECT</span> dept, AVG(salary) <span class="k">AS</span> dept_avg
+<span class="ln"> 3</span>      <span class="k">FROM</span> employees
+<span class="ln"> 4</span>      <span class="k">GROUP</span> <span class="k">BY</span> dept
+<span class="ln"> 5</span>  )
+<span class="ln"> 6</span>  <span class="k">SELECT</span> e.name, e.dept, e.salary, ROUND(d.dept_avg, 2) <span class="k">AS</span> dept_avg
+<span class="ln"> 7</span>  <span class="k">FROM</span> employees e
+<span class="ln"> 8</span>  <span class="k">JOIN</span> dept_avgs d <span class="k">ON</span> d.dept = e.dept    <span class="c">-- ...joined back to every row</span>
+<span class="ln"> 9</span>  <span class="k">WHERE</span> e.salary &gt; d.dept_avg
+<span class="ln">10</span>  <span class="k">ORDER</span> <span class="k">BY</span> e.dept, e.salary <span class="k">DESC</span>;</code></pre>
+<div class="res reveal"><p class="cap">result · PostgreSQL 16.2 · 4 rows</p><div class="restable"><table><thead><tr><th>name</th><th>dept</th><th>salary</th><th>dept_avg</th></tr></thead><tbody><tr><td>Vic</td><td>data</td><td>190</td><td>158.00</td></tr><tr><td>Ravi</td><td>data</td><td>180</td><td>158.00</td></tr><tr><td>Tom</td><td>web</td><td>200</td><td>176.67</td></tr><tr><td>Sara</td><td>web</td><td>190</td><td>176.67</td></tr></tbody></table></div></div>
+<div class="prose reveal">
+<p>The older form, still worth showing in an interview: aggregate the group values into a small table, then join it back to every row. Same 4 rows. The window version reads <code>employees</code> once; the join version reads it twice. Knowing both, and saying why the window is shorter, is the senior answer.</p>
+</div>
+
+<div class="cx reveal"><span>AVG() OVER (PARTITION BY g)</span><span>filter a window in an outer query</span><span>share = x / SUM(x) OVER (...)</span><span>join form: GROUP BY, then join back</span><span>Average Salary: Departments VS Company (615)</span></div>
+
+
+<!-- ============================================================ 22 -->
+<p class="promptline">~/sql-interview <b>❯</b> pattern 18 of 20 · the frame that stops at the current row</p>
+<h2 id="s22" class="reveal"><span class="hico"><svg class="ico"><use href="#i-ends"/></svg></span><span class="n">22.</span><span>Pattern: first and last value</span></h2>
+<p class="sectionsub reveal">The first and latest purchase, the opening and closing price: the one window function whose default frame gives a wrong answer</p>
+
+<div class="def reveal">
+<p class="t">The prompt</p>
+<p style="margin:0">"For each customer, show the date and amount of their first order and of their most recent order."</p>
+<p class="ex">Ask first: <b>what breaks a tie when two orders share a date?</b> One row per customer, or the values next to every order?</p>
+</div>
+
+<pre class="reveal"><code><span class="ln">1</span>  <span class="k">SELECT</span> order_id, order_date, amount,
+<span class="ln">2</span>         FIRST_VALUE(amount) <span class="k">OVER</span> w                          <span class="k">AS</span> first_amount,
+<span class="ln">3</span>         LAST_VALUE(amount)  <span class="k">OVER</span> w                          <span class="k">AS</span> last_default,
+<span class="ln">4</span>         LAST_VALUE(amount)  <span class="k">OVER</span> (w <span class="k">ROWS</span> <span class="k">BETWEEN</span> <span class="k">UNBOUNDED</span> <span class="k">PRECEDING</span>
+<span class="ln">5</span>                                          <span class="k">AND</span> <span class="k">UNBOUNDED</span> <span class="k">FOLLOWING</span>) <span class="k">AS</span> last_full
+<span class="ln">6</span>  <span class="k">FROM</span> orders
+<span class="ln">7</span>  <span class="k">WHERE</span> customer_id = 1
+<span class="ln">8</span>  <span class="k">WINDOW</span> w <span class="k">AS</span> (<span class="k">ORDER</span> <span class="k">BY</span> order_date, order_id)
+<span class="ln">9</span>  <span class="k">ORDER</span> <span class="k">BY</span> order_date, order_id;</code></pre>
+<div class="res reveal"><p class="cap">result · PostgreSQL 16.2 · 4 rows</p><div class="restable"><table><thead><tr><th>order_id</th><th>order_date</th><th>amount</th><th>first_amount</th><th>last_default</th><th>last_full</th></tr></thead><tbody><tr><td>1</td><td>2026-01-03</td><td>100.00</td><td>100.00</td><td>100.00</td><td>150.00</td></tr><tr><td>3</td><td>2026-01-05</td><td>80.00</td><td>100.00</td><td>80.00</td><td>150.00</td></tr><tr><td>6</td><td>2026-02-02</td><td>200.00</td><td>100.00</td><td>200.00</td><td>150.00</td></tr><tr><td>9</td><td>2026-04-04</td><td>150.00</td><td>100.00</td><td>150.00</td><td>150.00</td></tr></tbody></table></div></div>
+<div class="prose reveal">
+<p><code>FIRST_VALUE</code> returns 100 on every row of customer 1, as hoped. <code>LAST_VALUE</code> with the same window returns 100, 80, 200, 150: a copy of the amount. When a window has an <code>ORDER BY</code>, the default frame is <code>RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW</code> (§06), so on each row the frame ends at that row and the "last value" is the row itself. <code>FIRST_VALUE</code> only looks right because every frame starts at row 1.</p>
+</div>
+
+<figure class="diagram reveal">
+<svg viewBox="0 0 880 302" role="img" aria-label="Customer 1 has four orders: 100, 80, 200, 150. With the default frame, row 1 sees one row, row 2 two rows, and so on, so LAST_VALUE returns 100, 80, 200, 150: a copy of the amount. With the whole partition as the frame, every row sees all four and LAST_VALUE is 150 everywhere." font-family="JetBrains Mono, ui-monospace, monospace">
+  <text x="440.0" y="26.0" font-size="11" fill="#E7E7EE" text-anchor="middle" letter-spacing="1.4">LAST_VALUE SEES ONLY ITS FRAME, AND THE DEFAULT FRAME STOPS AT THE CURRENT ROW</text>
+  <text x="60.0" y="62.0" font-size="12" fill="#E7E7EE" text-anchor="start" font-weight="700">order · amount</text>
+  <text x="300.0" y="62.0" font-size="12" fill="#E7E7EE" text-anchor="start" font-weight="700">default frame</text>
+  <text x="470.0" y="62.0" font-size="12" fill="#FFB454" text-anchor="start" font-weight="700">LAST_VALUE</text>
+  <text x="610.0" y="62.0" font-size="12" fill="#E7E7EE" text-anchor="start" font-weight="700">whole partition</text>
+  <text x="780.0" y="62.0" font-size="12" fill="#5AC8FF" text-anchor="start" font-weight="700">LAST_VALUE</text>
+  <rect x="40.0" y="76.0" width="800.0" height="34.0" rx="6" fill="#191921" stroke="#2c2c38" stroke-width="1"/>
+  <text x="60.0" y="98.0" font-size="13" fill="#E7E7EE" text-anchor="start">#1 · 01-03 · 100</text>
+  <rect x="300.0" y="82.0" width="22.0" height="22.0" rx="4" fill="#3a2c12" stroke="#FFB454" stroke-width="1.2"/>
+  <rect x="610.0" y="82.0" width="22.0" height="22.0" rx="4" fill="#16324d" stroke="#28B9FF" stroke-width="1.2"/>
+  <rect x="330.0" y="82.0" width="22.0" height="22.0" rx="4" fill="#191921" stroke="#2c2c38" stroke-width="1.2"/>
+  <rect x="640.0" y="82.0" width="22.0" height="22.0" rx="4" fill="#16324d" stroke="#28B9FF" stroke-width="1.2"/>
+  <rect x="360.0" y="82.0" width="22.0" height="22.0" rx="4" fill="#191921" stroke="#2c2c38" stroke-width="1.2"/>
+  <rect x="670.0" y="82.0" width="22.0" height="22.0" rx="4" fill="#16324d" stroke="#28B9FF" stroke-width="1.2"/>
+  <rect x="390.0" y="82.0" width="22.0" height="22.0" rx="4" fill="#191921" stroke="#2c2c38" stroke-width="1.2"/>
+  <rect x="700.0" y="82.0" width="22.0" height="22.0" rx="4" fill="#16324d" stroke="#28B9FF" stroke-width="1.2"/>
+  <text x="470.0" y="98.0" font-size="13" fill="#FFB454" text-anchor="start" font-weight="700">100</text>
+  <text x="780.0" y="98.0" font-size="13" fill="#5AC8FF" text-anchor="start" font-weight="700">150</text>
+  <rect x="40.0" y="118.0" width="800.0" height="34.0" rx="6" fill="#191921" stroke="#2c2c38" stroke-width="1"/>
+  <text x="60.0" y="140.0" font-size="13" fill="#E7E7EE" text-anchor="start">#3 · 01-05 · 80</text>
+  <rect x="300.0" y="124.0" width="22.0" height="22.0" rx="4" fill="#3a2c12" stroke="#FFB454" stroke-width="1.2"/>
+  <rect x="610.0" y="124.0" width="22.0" height="22.0" rx="4" fill="#16324d" stroke="#28B9FF" stroke-width="1.2"/>
+  <rect x="330.0" y="124.0" width="22.0" height="22.0" rx="4" fill="#3a2c12" stroke="#FFB454" stroke-width="1.2"/>
+  <rect x="640.0" y="124.0" width="22.0" height="22.0" rx="4" fill="#16324d" stroke="#28B9FF" stroke-width="1.2"/>
+  <rect x="360.0" y="124.0" width="22.0" height="22.0" rx="4" fill="#191921" stroke="#2c2c38" stroke-width="1.2"/>
+  <rect x="670.0" y="124.0" width="22.0" height="22.0" rx="4" fill="#16324d" stroke="#28B9FF" stroke-width="1.2"/>
+  <rect x="390.0" y="124.0" width="22.0" height="22.0" rx="4" fill="#191921" stroke="#2c2c38" stroke-width="1.2"/>
+  <rect x="700.0" y="124.0" width="22.0" height="22.0" rx="4" fill="#16324d" stroke="#28B9FF" stroke-width="1.2"/>
+  <text x="470.0" y="140.0" font-size="13" fill="#FFB454" text-anchor="start" font-weight="700">80</text>
+  <text x="780.0" y="140.0" font-size="13" fill="#5AC8FF" text-anchor="start" font-weight="700">150</text>
+  <rect x="40.0" y="160.0" width="800.0" height="34.0" rx="6" fill="#191921" stroke="#2c2c38" stroke-width="1"/>
+  <text x="60.0" y="182.0" font-size="13" fill="#E7E7EE" text-anchor="start">#6 · 02-02 · 200</text>
+  <rect x="300.0" y="166.0" width="22.0" height="22.0" rx="4" fill="#3a2c12" stroke="#FFB454" stroke-width="1.2"/>
+  <rect x="610.0" y="166.0" width="22.0" height="22.0" rx="4" fill="#16324d" stroke="#28B9FF" stroke-width="1.2"/>
+  <rect x="330.0" y="166.0" width="22.0" height="22.0" rx="4" fill="#3a2c12" stroke="#FFB454" stroke-width="1.2"/>
+  <rect x="640.0" y="166.0" width="22.0" height="22.0" rx="4" fill="#16324d" stroke="#28B9FF" stroke-width="1.2"/>
+  <rect x="360.0" y="166.0" width="22.0" height="22.0" rx="4" fill="#3a2c12" stroke="#FFB454" stroke-width="1.2"/>
+  <rect x="670.0" y="166.0" width="22.0" height="22.0" rx="4" fill="#16324d" stroke="#28B9FF" stroke-width="1.2"/>
+  <rect x="390.0" y="166.0" width="22.0" height="22.0" rx="4" fill="#191921" stroke="#2c2c38" stroke-width="1.2"/>
+  <rect x="700.0" y="166.0" width="22.0" height="22.0" rx="4" fill="#16324d" stroke="#28B9FF" stroke-width="1.2"/>
+  <text x="470.0" y="182.0" font-size="13" fill="#FFB454" text-anchor="start" font-weight="700">200</text>
+  <text x="780.0" y="182.0" font-size="13" fill="#5AC8FF" text-anchor="start" font-weight="700">150</text>
+  <rect x="40.0" y="202.0" width="800.0" height="34.0" rx="6" fill="#191921" stroke="#2c2c38" stroke-width="1"/>
+  <text x="60.0" y="224.0" font-size="13" fill="#E7E7EE" text-anchor="start">#9 · 04-04 · 150</text>
+  <rect x="300.0" y="208.0" width="22.0" height="22.0" rx="4" fill="#3a2c12" stroke="#FFB454" stroke-width="1.2"/>
+  <rect x="610.0" y="208.0" width="22.0" height="22.0" rx="4" fill="#16324d" stroke="#28B9FF" stroke-width="1.2"/>
+  <rect x="330.0" y="208.0" width="22.0" height="22.0" rx="4" fill="#3a2c12" stroke="#FFB454" stroke-width="1.2"/>
+  <rect x="640.0" y="208.0" width="22.0" height="22.0" rx="4" fill="#16324d" stroke="#28B9FF" stroke-width="1.2"/>
+  <rect x="360.0" y="208.0" width="22.0" height="22.0" rx="4" fill="#3a2c12" stroke="#FFB454" stroke-width="1.2"/>
+  <rect x="670.0" y="208.0" width="22.0" height="22.0" rx="4" fill="#16324d" stroke="#28B9FF" stroke-width="1.2"/>
+  <rect x="390.0" y="208.0" width="22.0" height="22.0" rx="4" fill="#3a2c12" stroke="#FFB454" stroke-width="1.2"/>
+  <rect x="700.0" y="208.0" width="22.0" height="22.0" rx="4" fill="#16324d" stroke="#28B9FF" stroke-width="1.2"/>
+  <text x="470.0" y="224.0" font-size="13" fill="#FFB454" text-anchor="start" font-weight="700">150</text>
+  <text x="780.0" y="224.0" font-size="13" fill="#5AC8FF" text-anchor="start" font-weight="700">150</text>
+  <text x="440.0" y="264.0" font-size="12" fill="#E7E7EE" text-anchor="middle">default: RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW, so the last row is you</text>
+  <text x="440.0" y="284.0" font-size="12" fill="#E7E7EE" text-anchor="middle">fix: ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING</text>
+</svg>
+<figcaption>FIRST_VALUE looks fine with the default frame because every frame starts at row 1. LAST_VALUE needs the frame to run to the end, or use FIRST_VALUE with the order reversed.</figcaption>
+</figure>
+
+<div class="prose reveal">
+<p>Two fixes. Widen the frame to the whole partition, <code>ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING</code>, as in <code>last_full</code> above. Or avoid <code>LAST_VALUE</code>: the last value in ascending order is the first in descending order, and <code>FIRST_VALUE</code> needs no frame at all.</p>
+</div>
+
+<pre class="reveal"><code><span class="ln">1</span>  <span class="k">SELECT</span> <span class="k">DISTINCT</span> customer_id,
+<span class="ln">2</span>         FIRST_VALUE(order_date) <span class="k">OVER</span> first_w <span class="k">AS</span> first_date,
+<span class="ln">3</span>         FIRST_VALUE(amount)     <span class="k">OVER</span> first_w <span class="k">AS</span> first_amount,
+<span class="ln">4</span>         FIRST_VALUE(order_date) <span class="k">OVER</span> last_w  <span class="k">AS</span> last_date,   <span class="c">-- FIRST_VALUE of the</span>
+<span class="ln">5</span>         FIRST_VALUE(amount)     <span class="k">OVER</span> last_w  <span class="k">AS</span> last_amount  <span class="c">-- reversed order = last</span>
+<span class="ln">6</span>  <span class="k">FROM</span> orders
+<span class="ln">7</span>  <span class="k">WINDOW</span> first_w <span class="k">AS</span> (<span class="k">PARTITION</span> <span class="k">BY</span> customer_id <span class="k">ORDER</span> <span class="k">BY</span> order_date, order_id),
+<span class="ln">8</span>         last_w  <span class="k">AS</span> (<span class="k">PARTITION</span> <span class="k">BY</span> customer_id <span class="k">ORDER</span> <span class="k">BY</span> order_date <span class="k">DESC</span>, order_id <span class="k">DESC</span>)
+<span class="ln">9</span>  <span class="k">ORDER</span> <span class="k">BY</span> customer_id;</code></pre>
+<div class="res reveal"><p class="cap">result · PostgreSQL 16.2 · 3 rows</p><div class="restable"><table><thead><tr><th>customer_id</th><th>first_date</th><th>first_amount</th><th>last_date</th><th>last_amount</th></tr></thead><tbody><tr><td>1</td><td>2026-01-03</td><td>100.00</td><td>2026-04-04</td><td>150.00</td></tr><tr><td>2</td><td>2026-01-03</td><td>50.00</td><td>2026-05-02</td><td>300.00</td></tr><tr><td>3</td><td>2026-01-06</td><td>70.00</td><td>2026-04-18</td><td>90.00</td></tr></tbody></table></div></div>
+<div class="prose reveal">
+<p>Every row of a customer carries the same four values, so <code>DISTINCT</code> collapses them to one row per customer. A named <code>WINDOW</code> clause keeps the two orderings readable. For only the latest row, dedup (§07) with <code>ROW_NUMBER</code> is just as good; this pattern earns its place when first and last must sit side by side, or next to every order.</p>
+</div>
+
+<div class="cx reveal"><span>FIRST_VALUE: default frame is fine</span><span>LAST_VALUE: frame to UNBOUNDED FOLLOWING</span><span>or FIRST_VALUE ... DESC</span><span>Game Play Analysis I (511)</span><span>Product Price at a Given Date (1164)</span></div>
+
+
+<!-- ============================================================ 23 -->
+<p class="promptline">~/sql-interview <b>❯</b> pattern 19 of 20 · growth or loyalty?</p>
+<h2 id="s23" class="reveal"><span class="hico"><svg class="ico"><use href="#i-users"/></svg></span><span class="n">23.</span><span>Pattern: new vs returning customers</span></h2>
+<p class="sectionsub reveal">Is the business growing by winning new customers or by keeping old ones? Label every row against the first one</p>
+
+<div class="def reveal">
+<p class="t">The prompt</p>
+<p style="margin:0">"For each month, count the new users (their first month) and the returning users (active before)."</p>
+<p class="ex">Ask first: <b>is a second purchase in the first month new or returning?</b> (new here: the month is what counts). Weeks or months?</p>
+</div>
+
+<pre class="reveal"><code><span class="ln"> 1</span>  <span class="k">WITH</span> firsts <span class="k">AS</span> (
+<span class="ln"> 2</span>      <span class="k">SELECT</span> user_id, txn_date,
+<span class="ln"> 3</span>             MIN(txn_date) <span class="k">OVER</span> (<span class="k">PARTITION</span> <span class="k">BY</span> user_id) <span class="k">AS</span> first_date   <span class="c">-- keeps every row</span>
+<span class="ln"> 4</span>      <span class="k">FROM</span> transactions
+<span class="ln"> 5</span>  ),
+<span class="ln"> 6</span>  labelled <span class="k">AS</span> (
+<span class="ln"> 7</span>      <span class="k">SELECT</span> user_id,
+<span class="ln"> 8</span>             date_trunc(<span class="g">'month'</span>, txn_date)::date <span class="k">AS</span> month,
+<span class="ln"> 9</span>             <span class="k">CASE</span> <span class="k">WHEN</span> date_trunc(<span class="g">'month'</span>, txn_date) = date_trunc(<span class="g">'month'</span>, first_date)
+<span class="ln">10</span>                  <span class="k">THEN</span> <span class="g">'new'</span> <span class="k">ELSE</span> <span class="g">'returning'</span> <span class="k">END</span> <span class="k">AS</span> kind
+<span class="ln">11</span>      <span class="k">FROM</span> firsts
+<span class="ln">12</span>  )
+<span class="ln">13</span>  <span class="k">SELECT</span> to_char(month, <span class="g">'YYYY-MM'</span>) <span class="k">AS</span> month,
+<span class="ln">14</span>         COUNT(<span class="k">DISTINCT</span> user_id) <span class="k">FILTER</span> (<span class="k">WHERE</span> kind = <span class="g">'new'</span>)       <span class="k">AS</span> new_users,
+<span class="ln">15</span>         COUNT(<span class="k">DISTINCT</span> user_id) <span class="k">FILTER</span> (<span class="k">WHERE</span> kind = <span class="g">'returning'</span>) <span class="k">AS</span> returning_users
+<span class="ln">16</span>  <span class="k">FROM</span> labelled
+<span class="ln">17</span>  <span class="k">GROUP</span> <span class="k">BY</span> month
+<span class="ln">18</span>  <span class="k">ORDER</span> <span class="k">BY</span> month;</code></pre>
+<div class="res reveal"><p class="cap">result · PostgreSQL 16.2 · 3 rows</p><div class="restable"><table><thead><tr><th>month</th><th>new_users</th><th>returning_users</th></tr></thead><tbody><tr><td>2025-12</td><td>2</td><td>0</td></tr><tr><td>2026-01</td><td>2</td><td>1</td></tr><tr><td>2026-02</td><td>1</td><td>3</td></tr></tbody></table></div></div>
+<div class="prose reveal">
+<p>Three steps. <code>MIN(txn_date) OVER (PARTITION BY user_id)</code> puts each user's first date on every one of their rows; as a window it keeps the rows, where a <code>GROUP BY</code> would collapse them. A <code>CASE</code> labels each row: same month as the first one means new, any later month means returning. Then the pivot from §15 counts each label per month.</p>
+<p><code>COUNT(DISTINCT user_id)</code> is the part that matters: user 3 bought twice in January and is still one new user, and the <code>FILTER</code> counts only rows of its own label. This is the retention cohort of §14 seen from the calendar month instead of the signup month. Change <code>'month'</code> to <code>'week'</code> in both <code>date_trunc</code> calls for weekly numbers.</p>
+</div>
+
+<div class="cx reveal"><span>first date via MIN() OVER</span><span>label: same month as the first?</span><span>COUNT(DISTINCT) FILTER per label</span><span>New Users Daily Count (1107)</span></div>
+
+
+<!-- ============================================================ 24 -->
+<p class="promptline">~/sql-interview <b>❯</b> pattern 20 of 20 · many rows, one line</p>
+<h2 id="s24" class="reveal"><span class="hico"><svg class="ico"><use href="#i-text"/></svg></span><span class="n">24.</span><span>Pattern: string aggregation</span></h2>
+<p class="sectionsub reveal">Many rows into one line of text: the items of an order, the skills of an employee, in a stable order</p>
+
+<div class="def reveal">
+<p class="t">The prompt</p>
+<p style="margin:0">"For each order, list its SKUs in one comma-separated column, plus each line with its quantity."</p>
+<p class="ex">Ask first: <b>in which order?</b> Duplicates once, or every time?</p>
+</div>
+
+<pre class="reveal"><code><span class="ln">1</span>  <span class="k">SELECT</span> order_id,
+<span class="ln">2</span>         string_agg(sku, <span class="g">', '</span> <span class="k">ORDER</span> <span class="k">BY</span> sku)         <span class="k">AS</span> skus,
+<span class="ln">3</span>         string_agg(sku || <span class="g">' x'</span> || qty, <span class="g">', '</span> <span class="k">ORDER</span> <span class="k">BY</span> sku) <span class="k">AS</span> lines,
+<span class="ln">4</span>         SUM(qty)                                   <span class="k">AS</span> units
+<span class="ln">5</span>  <span class="k">FROM</span> order_items
+<span class="ln">6</span>  <span class="k">GROUP</span> <span class="k">BY</span> order_id
+<span class="ln">7</span>  <span class="k">ORDER</span> <span class="k">BY</span> order_id;</code></pre>
+<div class="res reveal"><p class="cap">result · PostgreSQL 16.2 · 3 rows</p><div class="restable"><table><thead><tr><th>order_id</th><th>skus</th><th>lines</th><th>units</th></tr></thead><tbody><tr><td>1</td><td>ink, pen</td><td>ink x1, pen x2</td><td>3</td></tr><tr><td>2</td><td>cup</td><td>cup x1</td><td>1</td></tr><tr><td>3</td><td>ink, pad, pen</td><td>ink x2, pad x3, pen x1</td><td>6</td></tr></tbody></table></div></div>
+<div class="prose reveal">
+<p><code>string_agg(value, separator)</code> is an aggregate like <code>SUM</code>, but it joins text. Without an <code>ORDER BY</code> inside the call the order is whatever the plan happens to produce: right on your laptop, different in production. Put the order inside the parentheses, after the separator. Any text expression works, so <code>sku || ' x' || qty</code> builds the line labels. For an array instead of text, <code>array_agg(sku ORDER BY sku)</code>.</p>
+</div>
+
+<h3 class="reveal">Each value once, in purchase order</h3>
+<pre class="reveal"><code><span class="ln">1</span>  <span class="k">SELECT</span> o.customer_id,
+<span class="ln">2</span>         string_agg(<span class="k">DISTINCT</span> i.sku, <span class="g">', '</span> <span class="k">ORDER</span> <span class="k">BY</span> o.order_date) <span class="k">AS</span> skus
+<span class="ln">3</span>  <span class="k">FROM</span> orders o
+<span class="ln">4</span>  <span class="k">JOIN</span> order_items i <span class="k">ON</span> i.order_id = o.order_id
+<span class="ln">5</span>  <span class="k">GROUP</span> <span class="k">BY</span> o.customer_id;</code></pre>
+<div class="res err reveal"><p class="cap">result · PostgreSQL 16.2 · the query fails</p><pre class="plan">ERROR:  in an aggregate with DISTINCT, ORDER BY expressions must appear in argument list</pre></div>
+<div class="prose reveal">
+<p>Postgres has <code>string_agg(DISTINCT ...)</code>, unlike SQL Server, but with <code>DISTINCT</code> the <code>ORDER BY</code> may only use the aggregated value itself: it cannot be both deduplicated and sorted by a column it does not contain. So dedup first, keeping the date each SKU was first bought, then aggregate:</p>
+</div>
+
+<pre class="reveal"><code><span class="ln"> 1</span>  <span class="k">WITH</span> firsts <span class="k">AS</span> (                       <span class="c">-- 1. one row per customer and sku</span>
+<span class="ln"> 2</span>      <span class="k">SELECT</span> o.customer_id, i.sku, MIN(o.order_date) <span class="k">AS</span> first_bought
+<span class="ln"> 3</span>      <span class="k">FROM</span> orders o
+<span class="ln"> 4</span>      <span class="k">JOIN</span> order_items i <span class="k">ON</span> i.order_id = o.order_id
+<span class="ln"> 5</span>      <span class="k">GROUP</span> <span class="k">BY</span> o.customer_id, i.sku
+<span class="ln"> 6</span>  )
+<span class="ln"> 7</span>  <span class="k">SELECT</span> customer_id,                    <span class="c">-- 2. then join them in purchase order</span>
+<span class="ln"> 8</span>         string_agg(sku, <span class="g">', '</span> <span class="k">ORDER</span> <span class="k">BY</span> first_bought, sku) <span class="k">AS</span> skus_in_order
+<span class="ln"> 9</span>  <span class="k">FROM</span> firsts
+<span class="ln">10</span>  <span class="k">GROUP</span> <span class="k">BY</span> customer_id
+<span class="ln">11</span>  <span class="k">ORDER</span> <span class="k">BY</span> customer_id;</code></pre>
+<div class="res reveal"><p class="cap">result · PostgreSQL 16.2 · 2 rows</p><div class="restable"><table><thead><tr><th>customer_id</th><th>skus_in_order</th></tr></thead><tbody><tr><td>1</td><td>ink, pen, pad</td></tr><tr><td>2</td><td>cup</td></tr></tbody></table></div></div>
+<div class="prose reveal">
+<p>Customer 1 bought ink and pen on January 3rd and pad on the 5th, so <code>sku</code> breaks the tie on the 3rd. Going the other way, one line back into rows, is <code>string_to_table(skus, ', ')</code> (Postgres 14+) or <code>unnest(string_to_array(...))</code>.</p>
+</div>
+
+<div class="cx reveal"><span>string_agg(x, ', ' ORDER BY ...)</span><span>DISTINCT: ORDER BY the same value only</span><span>dedup in a CTE first</span><span>array_agg / string_to_table</span><span>Group Sold Products By The Date (1484)</span></div>
+
+
+<!-- ============================================================ 25 -->
 <p class="promptline">~/sql-interview <b>❯</b> the day itself · the questions that are not a query</p>
-<h2 id="s17" class="reveal"><span class="hico"><svg class="ico"><use href="#i-search"/></svg></span><span class="n">17.</span><span>Beyond the query: verbal questions and making it fast</span></h2>
+<h2 id="s25" class="reveal"><span class="hico"><svg class="ico"><use href="#i-search"/></svg></span><span class="n">25.</span><span>Beyond the query: verbal questions and making it fast</span></h2>
 <p class="sectionsub reveal">Short answers to the questions asked between problems, then how to read a plan and fix a slow query</p>
 
 <h3 class="reveal">The verbal questions</h3>
@@ -1485,9 +2101,9 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
 
 <div class="cx reveal"><span>EXPLAIN ANALYZE first</span><span>sargable: bare column vs constant</span><span>nested loop · hash · merge</span></div>
 
-<!-- ============================================================ 18 -->
+<!-- ============================================================ 26 -->
 <p class="promptline">~/sql-interview <b>❯</b> the day itself · five questions, twenty-five minutes</p>
-<h2 id="s18" class="reveal"><span class="hico"><svg class="ico"><use href="#i-play"/></svg></span><span class="n">18.</span><span>One round, end to end</span></h2>
+<h2 id="s26" class="reveal"><span class="hico"><svg class="ico"><use href="#i-play"/></svg></span><span class="n">26.</span><span>One round, end to end</span></h2>
 <p class="sectionsub reveal">A Meta-style screen on the tables used throughout this page: the plan for each question, two written out, and a bug to find</p>
 
 <div class="prose reveal">
@@ -1574,9 +2190,9 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
 
 <div class="cx reveal"><span>grain and pattern in 30 seconds</span><span>bank the easy ones first</span><span>3 of 5 passes</span></div>
 
-<!-- ============================================================ 19 -->
+<!-- ============================================================ 27 -->
 <p class="promptline">~/sql-interview <b>❯</b> the day itself · how people actually fail</p>
-<h2 id="s19" class="reveal"><span class="hico"><svg class="ico"><use href="#i-warn"/></svg></span><span class="n">19.</span><span>Pitfalls</span></h2>
+<h2 id="s27" class="reveal"><span class="hico"><svg class="ico"><use href="#i-warn"/></svg></span><span class="n">27.</span><span>Pitfalls</span></h2>
 <p class="sectionsub reveal">The failure modes candidates report over and over, each with its fix</p>
 
 <div class="pain reveal">
@@ -1585,7 +2201,7 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
 </div>
 <div class="fix reveal">
 <h4>Fix</h4>
-<p style="margin:0;font-size:14.5px">Drill the twelve patterns without autocomplete or AI until each takes under 15 minutes from a blank editor, then under 5 for the familiar ones. Do it out loud. A mock interview with a friend is worth a week of silent practice.</p>
+<p style="margin:0;font-size:14.5px">Drill the twenty patterns without autocomplete or AI until each takes under 15 minutes from a blank editor, then under 5 for the familiar ones. Do it out loud. A mock interview with a friend is worth a week of silent practice.</p>
 </div>
 <div class="pain reveal">
 <h4>The right numbers at the wrong grain</h4>
@@ -1614,12 +2230,12 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
 
 <div class="cx reveal"><span>drill without autocomplete</span><span>check the row count</span><span>ties? NULLs? <b>every time</b></span></div>
 
-<!-- ============================================================ 20 -->
+<!-- ============================================================ 28 -->
 <p class="promptline">~/sql-interview <b>❯</b> the night before · everything above on one screen</p>
-<h2 id="s20" class="reveal"><span class="hico"><svg class="ico"><use href="#i-list"/></svg></span><span class="n">20.</span><span>Cheat sheet</span></h2>
+<h2 id="s28" class="reveal"><span class="hico"><svg class="ico"><use href="#i-list"/></svg></span><span class="n">28.</span><span>Cheat sheet</span></h2>
 <p class="sectionsub reveal">If you only have ten minutes, read this section and the diagrams</p>
 
-<h3 class="reveal">The twelve patterns</h3>
+<h3 class="reveal">The twenty patterns</h3>
 <div class="tablewrap reveal">
 <table>
 <thead><tr><th>Pattern</th><th>Signal</th><th>Template</th><th>The trap</th></tr></thead>
@@ -1636,6 +2252,14 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
 <tr><td>Pivot</td><td>one column per</td><td><code>COALESCE(SUM(x) FILTER (WHERE k = 'a'), 0)</code></td><td>NULL vs 0; dynamic columns</td></tr>
 <tr><td>Self-join</td><td>vs manager, pairs</td><td><code>t e JOIN t m ON e.manager_id = m.id</code></td><td>pairs need <code>&lt;</code>, not <code>&lt;&gt;</code></td></tr>
 <tr><td>Recursive</td><td>reports to, all levels</td><td><code>WITH RECURSIVE</code>: anchor <code>UNION ALL</code> step</td><td>cycles: cap the depth</td></tr>
+<tr><td>Anti-join</td><td>never, without</td><td><code>NOT EXISTS (SELECT 1 ... )</code></td><td><code>NOT IN</code> + NULL = 0 rows</td></tr>
+<tr><td>Date spine</td><td>every day, incl. zero</td><td><code>generate_series</code> <code>LEFT JOIN</code> data, <code>COALESCE</code></td><td>start FROM the spine</td></tr>
+<tr><td>Overlap</td><td>double booking</td><td><code>a.s &lt; b.e AND b.s &lt; a.e</code>, <code>a.id &lt; b.id</code></td><td>&lt; vs &lt;= at the ends</td></tr>
+<tr><td>Median</td><td>middle, p50, p90</td><td><code>ROW_NUMBER</code> up and down, <code>abs(up - down) &lt;= 1</code></td><td>even count; mirror the tie-break</td></tr>
+<tr><td>Row vs group</td><td>above average, share</td><td><code>AVG(x) OVER (PARTITION BY g)</code>, filter outside</td><td>window not allowed in WHERE</td></tr>
+<tr><td>First / last</td><td>first and latest</td><td><code>FIRST_VALUE</code> asc and desc</td><td><code>LAST_VALUE</code> default frame</td></tr>
+<tr><td>New vs returning</td><td>first-time, repeat</td><td><code>MIN(d) OVER (PARTITION BY u)</code>, label, pivot</td><td>count users, not rows</td></tr>
+<tr><td>String agg</td><td>in one line</td><td><code>string_agg(x, ', ' ORDER BY ...)</code></td><td>no order = random order</td></tr>
 </tbody>
 </table>
 </div>
@@ -1650,6 +2274,7 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
 <tr><td>date arithmetic</td><td><code>d + 1</code>, <code>d - 7</code>, <code>ts + interval '30 minutes'</code>, <code>d2 - d1</code> (integer days)</td></tr>
 <tr><td>every day or month in a range</td><td><code>generate_series(start, stop, interval '1 day')</code></td></tr>
 <tr><td>format a date</td><td><code>to_char(ts, 'YYYY-MM')</code>, <code>to_char(ts, 'HH24:MI')</code></td></tr>
+<tr><td>first / last in a window</td><td><code>FIRST_VALUE(x) OVER (... ORDER BY d DESC)</code>; <code>LAST_VALUE</code> needs <code>ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING</code></td></tr>
 <tr><td>first row per key</td><td><code>DISTINCT ON (key) ... ORDER BY key, ts DESC</code></td></tr>
 <tr><td>median</td><td><code>PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY x)</code> (<code>PERCENTILE_DISC</code> returns a real value)</td></tr>
 <tr><td>conditional aggregate</td><td><code>COUNT(*) FILTER (WHERE ...)</code></td></tr>
@@ -1677,7 +2302,7 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
 
 <footer class="reveal">
   <p style="margin-bottom:8px"><a href="../essentials.html">← Back to all articles</a></p>
-  <p style="color:#6b6b78;font-size:13px;margin-bottom:8px">11 generated diagrams · 37 queries run on PostgreSQL 16.2</p>
+  <p style="color:#6b6b78;font-size:13px;margin-bottom:8px">14 generated diagrams · 54 queries run on PostgreSQL 16.2</p>
   <p>© 2026 · Hao Tieu Kim · Built with GitHub Pages</p>
 </footer>
 
