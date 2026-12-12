@@ -4,10 +4,10 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>OLTP vs OLAP, In Depth</title>
-<meta name="description" content="Why transactional and analytical databases are built so differently — how a row-store keeps data on disk and runs a query, how to make it fast, why it falls apart under analytics, then how a columnar OLAP engine stores data and runs a SELECT, with every optimization technique explained."/>
+<meta name="description" content="Why transactional and analytical databases are built so differently - how a row-store keeps data on disk and runs a query, how to make it fast, why it falls apart under analytics, then how a columnar OLAP engine stores data and runs a SELECT, with every optimization technique explained."/>
 <meta property="og:type" content="article"/>
 <meta property="og:title" content="OLTP vs OLAP, In Depth"/>
-<meta property="og:description" content="Row-store vs column-store, page layout, B-trees, query execution, predicate pushdown, partition pruning, data skipping, vectorization, MPP — the full mechanics of both worlds, explained from scratch."/>
+<meta property="og:description" content="Row-store vs column-store, page layout, B-trees, query execution, predicate pushdown, partition pruning, data skipping, vectorization, MPP - the full mechanics of both worlds, explained from scratch."/>
 <meta property="og:url" content="https://haotieu2001.github.io/oltp-vs-olap/"/>
 <meta property="og:image" content="https://haotieu2001.github.io/og-cover.png"/>
 <meta property="og:image:width" content="1200"/>
@@ -15,7 +15,7 @@
 <meta property="og:image:alt" content="OLTP vs OLAP, In Depth"/>
 <meta name="twitter:card" content="summary_large_image"/>
 <meta name="twitter:title" content="OLTP vs OLAP, In Depth"/>
-<meta name="twitter:description" content="The full mechanics of transactional vs analytical databases — storage, query execution, and every optimization."/>
+<meta name="twitter:description" content="The full mechanics of transactional vs analytical databases - storage, query execution, and every optimization."/>
 <meta name="twitter:image" content="https://haotieu2001.github.io/og-cover.png"/>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -33,7 +33,7 @@
   #bar{position:fixed;top:0;left:0;height:3px;width:0;z-index:50;background:var(--grad);box-shadow:0 0 12px #5C78FF99;transition:width .1s linear}
   .page{max-width:880px;margin:0 auto;padding:0 24px}
   header{padding:30px 0 6px}
-  .kicker{font-size:13px;color:var(--dim)}
+  .kicker{font-size:13px;color:var(--dim);margin-bottom:6px}
   .back{color:var(--cyan2);text-decoration:none;font-size:13px;border-bottom:1px dotted #5AC8FF66}
   h1{font-size:clamp(28px,4.6vw,46px);line-height:1.12;margin:12px 0 12px;font-weight:800;
      color:#5AC8FF}
@@ -129,6 +129,21 @@ h2 .n{color:var(--blue2,#5C78FF)}
 .hico{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:11px;flex:0 0 36px;background:#0e2740;border:1px solid #2b4a80;color:#5AC8FF}
 .hico .ico{width:19px;height:19px}
 .toc a .ico{width:14px;height:14px;margin-right:9px;vertical-align:-2px;opacity:.85}
+
+  /* shared with the Essentials pages */
+  .promptline{color:var(--dim);font-size:13px;margin:54px 0 -6px}
+  .promptline b{color:var(--cyan2)}
+  .sectionsub{color:var(--muted);margin-top:0}
+  .cx{display:flex;flex-wrap:wrap;gap:8px;margin:22px auto 8px;max-width:820px;justify-content:center}
+  .cx span{font-size:12px;border:1px solid #2c2c38;background:#1D1D26;border-radius:999px;padding:4px 13px;color:#cdd0dd}
+  .cx span b{color:#5AC8FF;font-weight:700}
+  .cx span.w b{color:#FFC978}
+  .godeeper{font-size:13.5px;color:var(--muted);border-left:2px solid #5C78FF;padding:2px 0 2px 14px;margin:18px 0 8px}
+  .godeeper b{color:var(--cyan2);margin-right:10px}
+  .godeeper a{color:var(--cyan2)}
+  .godeeper .sep{color:var(--dim);margin:0 8px}
+  .kicker b{color:var(--cyan2)}
+  @media (max-width:720px){table{display:block;overflow-x:auto;max-width:100%}}
 </style>
 
 <script>document.documentElement.classList.add('js');</script>
@@ -173,10 +188,10 @@ h2 .n{color:var(--blue2,#5C78FF)}
 <div class="page">
 
 <header>
-  <div class="kicker"><a class="back" href="../">❮ Data &amp; AI Engineering, Simply Explained</a></div>
+  <div class="kicker">~/blog <b>❯</b> concepts · oltp vs olap</div>
   <h1>OLTP vs OLAP, In Depth</h1>
-  <p class="dek">Two database worlds, built for opposite jobs. <strong>OLTP</strong> systems answer thousands of tiny questions per second — "place this order," "fetch user 42." <strong>OLAP</strong> systems answer one enormous question at a time — "what was revenue by region, by month, across three years?" This piece opens both up to the metal: how each one <em>stores</em> data on disk, how a query actually <em>runs</em> through it, every trick used to make it <em>fast</em>, and why a design that's perfect for one is a disaster for the other.</p>
-  <div class="byline">~22 min read · Deep dive · Fundamentals</div>
+  <p class="dek">Two database worlds, built for opposite jobs. <strong>OLTP</strong> systems answer thousands of tiny questions per second - "place this order," "fetch user 42." <strong>OLAP</strong> systems answer one enormous question at a time - "what was revenue by region, by month, across three years?" This piece opens both up to the metal: how each one <em>stores</em> data on disk, how a query actually <em>runs</em> through it, every trick used to make it <em>fast</em>, and why a design that's perfect for one is a disaster for the other.</p>
+  <div class="byline">~22 min read · Dec 2026 · concepts, explained from zero · 14 sections, 10 diagrams</div>
 </header>
 
 <figure class="reveal" style="margin:18px 0 6px;background:#141826;border:1px solid #3C4356;border-radius:16px;padding:14px 10px;overflow:hidden">
@@ -215,28 +230,31 @@ h2 .n{color:var(--blue2,#5C78FF)}
 <div class="toc reveal">
   <strong>Contents</strong>
   <a href="#split"><svg class="ico"><use href="#i-list"/></svg>01 · The split: transactions vs analytics</a>
-  <a href="#oltp"><svg class="ico"><use href="#i-blocks"/></svg>02 · OLTP — the world of single-row work</a>
+  <a href="#oltp"><svg class="ico"><use href="#i-blocks"/></svg>02 · OLTP: the world of single-row work</a>
   <a href="#oltp-store"><svg class="ico"><use href="#i-blocks"/></svg>03 · How OLTP stores data on disk</a>
-  <a href="#index"><svg class="ico"><use href="#i-blocks"/></svg>04 · Indexes — the B-tree behind instant lookups</a>
+  <a href="#index"><svg class="ico"><use href="#i-blocks"/></svg>04 · Indexes: the B-tree behind instant lookups</a>
   <a href="#oltp-query"><svg class="ico"><use href="#i-search"/></svg>05 · How an OLTP query runs, step by step</a>
   <a href="#oltp-opt"><svg class="ico"><use href="#i-blocks"/></svg>06 · Making OLTP queries fast</a>
   <a href="#wall"><svg class="ico"><use href="#i-question"/></svg>07 · Why OLTP collapses under analytics</a>
-  <a href="#olap"><svg class="ico"><use href="#i-eye"/></svg>08 · OLAP — the world of big scans</a>
+  <a href="#olap"><svg class="ico"><use href="#i-eye"/></svg>08 · OLAP: the world of big scans</a>
   <a href="#olap-store"><svg class="ico"><use href="#i-blocks"/></svg>09 · How OLAP stores data (columnar &amp; Parquet)</a>
   <a href="#olap-query"><svg class="ico"><use href="#i-search"/></svg>10 · How an OLAP query runs, step by step</a>
   <a href="#olap-opt"><svg class="ico"><use href="#i-blocks"/></svg>11 · Making OLAP queries fast</a>
   <a href="#compare"><svg class="ico"><use href="#i-blocks"/></svg>12 · Side-by-side &amp; when to use which</a>
-  <a href="#glossary"><svg class="ico"><use href="#i-book"/></svg>13 · ＊ · Glossary</a>
+  <a href="#cheat"><svg class="ico"><use href="#i-blocks"/></svg>13 · Cheat sheet</a>
+  <a href="#glossary"><svg class="ico"><use href="#i-book"/></svg>14 · Glossary</a>
 </div>
 
 <!-- 01 -->
-<h2 id="split" class="reveal"><span class="hico"><svg class="ico"><use href="#i-list"/></svg></span><span class="n">01.</span> The split: transactions vs analytics</h2>
+<p class="promptline">~/oltp-vs-olap <b>❯</b> the split · two jobs, two databases</p>
+<h2 id="split" class="reveal"><span class="hico"><svg class="ico"><use href="#i-list"/></svg></span><span class="n">01.</span><span>The split: transactions vs analytics</span></h2>
+<p class="sectionsub reveal">Tiny transactions all day, or huge scans now and then; no single layout wins both</p>
 <p class="reveal lead">Every database is a trade-off. You cannot make one storage layout that is simultaneously the fastest at "change one row" <em>and</em> the fastest at "scan a billion rows." So the industry split into two families, each ruthlessly optimised for one kind of question.</p>
 
 <p class="reveal">The names are old and a little clunky, but they tell you the purpose:</p>
 <ul class="reveal">
-  <li><strong>OLTP — Online Transaction Processing.</strong> A <em>transaction</em> here means a small unit of business work: place an order, transfer money, update a profile, add an item to a cart. These touch a handful of rows, must finish in <em>milliseconds</em>, and happen <em>constantly</em> — thousands or millions per second. This is the database <em>behind your app</em>. Think PostgreSQL, MySQL, SQL Server, Oracle.</li>
-  <li><strong>OLAP — Online Analytical Processing.</strong> An <em>analytical</em> query reads huge swaths of history to compute a summary: total revenue by region, average session length by month, the funnel conversion rate. Each query scans <em>millions to billions</em> of rows, runs for <em>seconds to minutes</em>, and there are relatively <em>few</em> of them. This is the database <em>behind your dashboards and reports</em>. Think BigQuery, Snowflake, Redshift, Spark, ClickHouse, Databricks.</li>
+  <li><strong>OLTP - Online Transaction Processing.</strong> A <em>transaction</em> here means a small unit of business work: place an order, transfer money, update a profile, add an item to a cart. These touch a handful of rows, must finish in <em>milliseconds</em>, and happen <em>constantly</em> - thousands or millions per second. This is the database <em>behind your app</em>. Think PostgreSQL, MySQL, SQL Server, Oracle.</li>
+  <li><strong>OLAP - Online Analytical Processing.</strong> An <em>analytical</em> query reads huge swaths of history to compute a summary: total revenue by region, average session length by month, the funnel conversion rate. Each query scans <em>millions to billions</em> of rows, runs for <em>seconds to minutes</em>, and there are relatively <em>few</em> of them. This is the database <em>behind your dashboards and reports</em>. Think BigQuery, Snowflake, Redshift, Spark, ClickHouse, Databricks.</li>
 </ul>
 
 <figure class="reveal" style="margin:1.4em 0;background:#1C1C2A;border:1px solid #3C4356;border-radius:10px;padding:1.2em 1em 1em;overflow:hidden">
@@ -275,14 +293,19 @@ h2 .n{color:var(--blue2,#5C78FF)}
 
 <div class="callout cy reveal">
   <p style="margin:.2em 0"><span class="t">They usually live side by side</span></p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">This isn't "pick one." A real company runs <em>both</em>: the app writes to an OLTP database all day, and a pipeline (<strong>ETL/ELT</strong> — Extract, Transform, Load: software that copies and reshapes data) moves that data into an OLAP system where analysts run heavy reports — <strong>without</strong> slowing down the live app. The rest of this article explains <em>why</em> you can't just point your dashboards at the production database and call it a day.</p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">This isn't "pick one." A real company runs <em>both</em>: the app writes to an OLTP database all day, and a pipeline (<strong>ETL/ELT</strong> - Extract, Transform, Load: software that copies and reshapes data) moves that data into an OLAP system where analysts run heavy reports - <strong>without</strong> slowing down the live app. The rest of this article explains <em>why</em> you can't just point your dashboards at the production database and call it a day.</p>
 </div>
+<div class="cx reveal"><span>OLTP <b>= the app</b></span><span>OLAP <b>= the dashboards</b></span><span>a pipeline <b>connects them</b></span></div>
+<p class="godeeper reveal"><b>Go deeper</b><a href="../data-engineering-fundamentals/#s03">Fundamentals §03: OLTP vs OLAP, rows vs columns</a></p>
+
 
 <!-- 02 -->
-<h2 id="oltp" class="reveal"><span class="hico"><svg class="ico"><use href="#i-blocks"/></svg></span><span class="n">02.</span> OLTP — the world of single-row work</h2>
+<p class="promptline">~/oltp-vs-olap <b>❯</b> OLTP · single-row work</p>
+<h2 id="oltp" class="reveal"><span class="hico"><svg class="ico"><use href="#i-blocks"/></svg></span><span class="n">02.</span><span>OLTP: the world of single-row work</span></h2>
+<p class="sectionsub reveal">Point access by key, whole rows, many concurrent writers, millisecond latency</p>
 <p class="reveal lead">Picture the database behind an online store. Its whole day is a blizzard of tiny, precise operations, each touching one or a few specific rows:</p>
 
-<div class="cb reveal"><span class="lang">sql — typical OLTP queries</span><pre><span class="c">-- fetch exactly one customer by their id</span>
+<div class="cb reveal"><span class="lang">sql - typical OLTP queries</span><pre><span class="c">-- fetch exactly one customer by their id</span>
 <span class="k">SELECT</span> * <span class="k">FROM</span> customers <span class="k">WHERE</span> id <span class="o">=</span> <span class="y">8842</span>;
 
 <span class="c">-- add one new order</span>
@@ -293,26 +316,30 @@ h2 .n{color:var(--blue2,#5C78FF)}
 
 <p class="reveal">Notice the shape of these: each one names a <strong>specific row</strong> (usually by <code>id</code>), reads or writes <strong>all of its columns</strong>, and must return in a few milliseconds because a human is waiting. The defining traits of an OLTP workload:</p>
 <ul class="reveal">
-  <li><strong>Point access</strong> — find one row (or a small range) by key, not scan everything.</li>
-  <li><strong>Whole-row access</strong> — when you read order #500, you typically want <em>all</em> its fields; when you insert, you write all fields at once.</li>
-  <li><strong>Write-heavy &amp; concurrent</strong> — thousands of users inserting and updating at the same instant, so the system needs strict correctness guarantees (this is where <strong>ACID</strong> transactions come from — the guarantee that each transaction is all-or-nothing and survives crashes).</li>
-  <li><strong>Low latency, high throughput</strong> — each query is cheap, but there is a flood of them.</li>
+  <li><strong>Point access</strong> - find one row (or a small range) by key, not scan everything.</li>
+  <li><strong>Whole-row access</strong> - when you read order #500, you typically want <em>all</em> its fields; when you insert, you write all fields at once.</li>
+  <li><strong>Write-heavy &amp; concurrent</strong> - thousands of users inserting and updating at the same instant, so the system needs strict correctness guarantees (this is where <strong>ACID</strong> transactions come from - the guarantee that each transaction is all-or-nothing and survives crashes).</li>
+  <li><strong>Low latency, high throughput</strong> - each query is cheap, but there is a flood of them.</li>
 </ul>
 <p class="reveal">Every storage and execution decision an OLTP database makes is in service of those four traits. Let's see how.</p>
+<div class="cx reveal"><span>point access <b>by key</b></span><span>whole rows</span><span>many <b>small writes</b></span><span>ACID <b>matters most</b></span></div>
+
 
 <!-- 03 -->
-<h2 id="oltp-store" class="reveal"><span class="hico"><svg class="ico"><use href="#i-blocks"/></svg></span><span class="n">03.</span> How OLTP stores data on disk</h2>
-<p class="reveal lead">To make "read or write one whole row" cheap, an OLTP database stores all of a row's columns <strong>physically next to each other</strong>. This is called <strong>row-oriented storage</strong>, or a <em>row store</em>. But it doesn't drop loose rows onto the disk — it packs them into fixed-size containers called <strong>pages</strong>.</p>
+<p class="promptline">~/oltp-vs-olap <b>❯</b> OLTP · rows on pages</p>
+<h2 id="oltp-store" class="reveal"><span class="hico"><svg class="ico"><use href="#i-blocks"/></svg></span><span class="n">03.</span><span>How OLTP stores data on disk</span></h2>
+<p class="sectionsub reveal">Rows packed into 8-16 KB pages, a buffer pool in RAM, and a write-ahead log for fast durable commits</p>
+<p class="reveal lead">To make "read or write one whole row" cheap, an OLTP database stores all of a row's columns <strong>physically next to each other</strong>. This is called <strong>row-oriented storage</strong>, or a <em>row store</em>. But it doesn't drop loose rows onto the disk - it packs them into fixed-size containers called <strong>pages</strong>.</p>
 
 <h3 class="reveal">The page: the unit of everything</h3>
-<p class="reveal">Disks (and the operating system) move data in blocks, not bytes. So databases adopt a fixed <strong>page</strong> size — commonly somewhere around <strong>8–16&nbsp;KB</strong>, depending on the database — as the smallest unit they ever read from or write to disk. A table is, on disk, just a long sequence of these pages. Each page holds a small header, a slot directory (pointers to where each row lives inside the page), and then the rows themselves packed in.</p>
+<p class="reveal">Disks (and the operating system) move data in blocks, not bytes. So databases adopt a fixed <strong>page</strong> size - commonly somewhere around <strong>8–16&nbsp;KB</strong>, depending on the database - as the smallest unit they ever read from or write to disk. A table is, on disk, just a long sequence of these pages. Each page holds a small header, a slot directory (pointers to where each row lives inside the page), and then the rows themselves packed in.</p>
 
 <figure class="reveal" style="margin:1.4em 0;background:#1C1C2A;border:1px solid #3C4356;border-radius:10px;padding:1.2em 1em 1em;overflow:hidden">
-<figcaption style="font-size:12px;color:#E7E7EE;text-align:center;margin-bottom:.8em;letter-spacing:.06em;text-transform:uppercase">One 8&nbsp;KB page — rows of all columns, packed together</figcaption>
+<figcaption style="font-size:12px;color:#E7E7EE;text-align:center;margin-bottom:.8em;letter-spacing:.06em;text-transform:uppercase">One 8&nbsp;KB page - rows of all columns, packed together</figcaption>
 <svg viewBox="0 0 720 230" width="100%" style="display:block;max-width:720px;margin:0 auto" aria-label="A page contains a header, a slot directory, and several whole rows stored contiguously">
   <defs><style>.p1{font-family:'JetBrains Mono',monospace;}</style></defs>
   <rect x="40" y="20" width="640" height="190" rx="10" fill="#1C1C2A" stroke="#5C78FF" stroke-width="1.6"/>
-  <text x="360" y="14" class="p1" font-size="11" fill="#E7E7EE" text-anchor="middle" font-weight="700">PAGE  (8 KB block — the unit of disk I/O)</text>
+  <text x="360" y="14" class="p1" font-size="11" fill="#E7E7EE" text-anchor="middle" font-weight="700">PAGE  (8 KB block - the unit of disk I/O)</text>
   <!-- header -->
   <rect x="54" y="34" width="612" height="26" rx="5" fill="#223650" stroke="#5C78FF" stroke-width="1.2"/>
   <text x="360" y="51" class="p1" font-size="10.5" fill="#8AA0FF" text-anchor="middle">page header · slot directory → [ptr row1][ptr row2][ptr row3]…</text>
@@ -329,29 +356,34 @@ h2 .n{color:var(--blue2,#5C78FF)}
 </svg>
 </figure>
 
-<p class="reveal">This is the key consequence: <strong>reading row 8843 means reading the one page it lives on, and that single read brings in <em>all</em> of its columns at once.</strong> For OLTP — where you want the whole record — that's ideal. One page read, whole row in hand.</p>
+<p class="reveal">This is the key consequence: <strong>reading row 8843 means reading the one page it lives on, and that single read brings in <em>all</em> of its columns at once.</strong> For OLTP - where you want the whole record - that's ideal. One page read, whole row in hand.</p>
 
 <h3 class="reveal">Heap vs clustered: how pages are ordered</h3>
 <p class="reveal">There are two common ways the pages of a table are organised:</p>
 <ul class="reveal">
-  <li><strong>Heap</strong> — pages are unordered; new rows go wherever there's free space. Fast to insert, but to find a specific row you'd have to scan every page… unless you have an <em>index</em> (next section).</li>
-  <li><strong>Clustered index (index-organised table)</strong> — the rows themselves are stored <em>in primary-key order</em>, inside the leaves of a <strong>B-tree</strong> (the sorted tree structure we unpack in the very next section — for now, just "a structure that keeps rows findable in sorted order"). Looking up by primary key lands you directly on the row.</li>
+  <li><strong>Heap</strong> - pages are unordered; new rows go wherever there's free space. Fast to insert, but to find a specific row you'd have to scan every page… unless you have an <em>index</em> (next section).</li>
+  <li><strong>Clustered index (index-organised table)</strong> - the rows themselves are stored <em>in primary-key order</em>, inside the leaves of a <strong>B-tree</strong> (the sorted tree structure we unpack in the very next section - for now, just "a structure that keeps rows findable in sorted order"). Looking up by primary key lands you directly on the row.</li>
 </ul>
 
 <h3 class="reveal">The buffer pool: RAM is where the work happens</h3>
 <p class="reveal">Disk is slow, RAM is fast. So an OLTP database keeps a big chunk of memory called the <strong>buffer pool</strong> (or buffer cache) that holds recently-used pages. Every read and write goes <em>through</em> it:</p>
-<div class="step reveal"><div class="num-bubble">1</div><div class="body">Need a page? If it's already in the buffer pool (a <strong>cache hit</strong>), use it — no disk touched. This is why a hot row served thousands of times per second never hits the disk.</div></div>
+<div class="step reveal"><div class="num-bubble">1</div><div class="body">Need a page? If it's already in the buffer pool (a <strong>cache hit</strong>), use it - no disk touched. This is why a hot row served thousands of times per second never hits the disk.</div></div>
 <div class="step reveal"><div class="num-bubble">2</div><div class="body">If not (a <strong>cache miss</strong>), read the page from disk into the buffer pool, then use it. It now stays cached for next time.</div></div>
-<div class="step reveal"><div class="num-bubble">3</div><div class="body">Writes modify the page <em>in memory</em> and are made durable by first appending to a <strong>write-ahead log</strong> (WAL) — a sequential journal — so a crash can't lose committed data. The actual page is flushed to disk later, in the background.</div></div>
+<div class="step reveal"><div class="num-bubble">3</div><div class="body">Writes modify the page <em>in memory</em> and are made durable by first appending to a <strong>write-ahead log</strong> (WAL) - a sequential journal - so a crash can't lose committed data. The actual page is flushed to disk later, in the background.</div></div>
 
 <div class="callout reveal">
   <p style="margin:.2em 0"><span class="t">Why the write-ahead log matters</span></p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">Appending one line to the end of a log file is far faster than hunting down and rewriting a random page in the middle of a huge table. The WAL lets the database confirm a transaction as <em>committed</em> the instant the log entry is safely on disk, while the slower page updates happen lazily afterwards. It's the trick that makes durable writes <em>fast</em> — central to OLTP.</p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">Appending one line to the end of a log file is far faster than hunting down and rewriting a random page in the middle of a huge table. The WAL lets the database confirm a transaction as <em>committed</em> the instant the log entry is safely on disk, while the slower page updates happen lazily afterwards. It's the trick that makes durable writes <em>fast</em> - central to OLTP.</p>
 </div>
+<div class="cx reveal"><span>1 page read <b>= 1 whole row</b></span><span>buffer pool <b>serves hot pages</b></span><span>WAL <b>makes commits fast</b></span></div>
+<p class="godeeper reveal"><b>Go deeper</b><a href="../postgres-internals/#s03">Postgres §03: files, pages and the heap</a><span class="sep">·</span><a href="../postgres-internals/#s02">Postgres §02: processes, memory and the WAL</a></p>
+
 
 <!-- 04 -->
-<h2 id="index" class="reveal"><span class="hico"><svg class="ico"><use href="#i-blocks"/></svg></span><span class="n">04.</span> Indexes — the B-tree behind instant lookups</h2>
-<p class="reveal lead">Row storage makes reading a known row cheap — but how does the database <em>find</em> the right row among millions without scanning every page? The answer, almost always, is a <strong>B-tree index</strong>. It is the single most important performance structure in OLTP, so it's worth understanding properly.</p>
+<p class="promptline">~/oltp-vs-olap <b>❯</b> OLTP · the B-tree</p>
+<h2 id="index" class="reveal"><span class="hico"><svg class="ico"><use href="#i-blocks"/></svg></span><span class="n">04.</span><span>Indexes: the B-tree behind instant lookups</span></h2>
+<p class="sectionsub reveal">A wide, balanced tree that finds one row in millions with three or four reads</p>
+<p class="reveal lead">Row storage makes reading a known row cheap - but how does the database <em>find</em> the right row among millions without scanning every page? The answer, almost always, is a <strong>B-tree index</strong>. It is the single most important performance structure in OLTP, so it's worth understanding properly.</p>
 
 <h3 class="reveal">The problem an index solves</h3>
 <p class="reveal">Without an index, <code>WHERE id = 8842</code> forces a <strong>full table scan</strong>: read every page, check every row, until you find it. On a 10-million-row table that's hundreds of thousands of page reads for <em>one</em> answer. An index turns that into a handful of reads.</p>
@@ -360,7 +392,7 @@ h2 .n{color:var(--blue2,#5C78FF)}
 <p class="reveal">A <strong>B-tree</strong> is a balanced tree kept sorted by the indexed column. The top <em>root</em> node and middle <em>branch</em> nodes hold only signposts ("keys 1–1000 are this way, 1001–2000 that way"); the bottom <em>leaf</em> nodes hold the actual keys in sorted order, each pointing to the row's location on disk. Because the tree is balanced and very wide (each node fans out to hundreds of children), it stays only 3–4 levels deep even for billions of rows.</p>
 
 <figure class="reveal" style="margin:1.4em 0;background:#1C1C2A;border:1px solid #3C4356;border-radius:10px;padding:1.2em 1em 1em;overflow:hidden">
-<figcaption style="font-size:12px;color:#E7E7EE;text-align:center;margin-bottom:.8em;letter-spacing:.06em;text-transform:uppercase">Finding id = 8842 — 3 hops instead of millions of reads</figcaption>
+<figcaption style="font-size:12px;color:#E7E7EE;text-align:center;margin-bottom:.8em;letter-spacing:.06em;text-transform:uppercase">Finding id = 8842 - 3 hops instead of millions of reads</figcaption>
 <svg viewBox="0 0 640 320" width="100%" style="display:block;max-width:640px;margin:0 auto" font-family="'JetBrains Mono',monospace" aria-label="B-tree lookup: root to branch to leaf, then one page read to the row">
   <defs><marker id="bt2" markerWidth="9" markerHeight="9" refX="5.5" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 z" fill="#5C78FF"/></marker></defs>
 
@@ -395,7 +427,7 @@ h2 .n{color:var(--blue2,#5C78FF)}
   <rect x="398" y="252" width="92" height="30" rx="8" fill="#223650" stroke="#28B9FF" stroke-width="1.4"/>
   <text x="444" y="271" font-size="10.5" font-weight="700" fill="#5AC8FF" text-anchor="middle">the row</text>
 
-  <text x="320" y="308" font-size="10" fill="#E7E7EE" text-anchor="middle">≈ 4 page reads total — O(log n), not a full table scan</text>
+  <text x="320" y="308" font-size="10" fill="#E7E7EE" text-anchor="middle">≈ 4 page reads total - O(log n), not a full table scan</text>
 </svg>
 </figure>
 
@@ -403,17 +435,22 @@ h2 .n{color:var(--blue2,#5C78FF)}
 
 <div class="callout cy reveal">
   <p style="margin:.2em 0"><span class="t">An index also serves sorted ranges</span></p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">Because leaves are kept in sorted order and linked to their neighbours, a B-tree is great for <code>WHERE id BETWEEN 8000 AND 8100</code> or <code>ORDER BY created_at LIMIT 10</code> too — find the start, then walk sideways along the leaves. The same structure powers equality, ranges, and sorting.</p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">Because leaves are kept in sorted order and linked to their neighbours, a B-tree is great for <code>WHERE id BETWEEN 8000 AND 8100</code> or <code>ORDER BY created_at LIMIT 10</code> too - find the start, then walk sideways along the leaves. The same structure powers equality, ranges, and sorting.</p>
 </div>
 
 <div class="callout gd reveal">
   <p style="margin:.2em 0"><span class="t">Indexes aren't free</span></p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">Each index is a separate B-tree that must be kept in sync. Every <code>INSERT</code>/<code>UPDATE</code>/<code>DELETE</code> now also has to update every index on the table — so more indexes mean <em>slower writes</em> and more disk used. In a write-heavy OLTP system you index the columns you actually search on, and no more. It's a deliberate read-speed-vs-write-cost trade.</p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">Each index is a separate B-tree that must be kept in sync. Every <code>INSERT</code>/<code>UPDATE</code>/<code>DELETE</code> now also has to update every index on the table - so more indexes mean <em>slower writes</em> and more disk used. In a write-heavy OLTP system you index the columns you actually search on, and no more. It's a deliberate read-speed-vs-write-cost trade.</p>
 </div>
+<div class="cx reveal"><span>3-4 levels <b>for billions of rows</b></span><span>serves <b>ranges and sorts</b></span><span class="w">every index <b>slows writes</b></span></div>
+<p class="godeeper reveal"><b>Go deeper</b><a href="../postgres-internals/#s09">Postgres §09: B-trees, scans and EXPLAIN</a></p>
+
 
 <!-- 05 -->
-<h2 id="oltp-query" class="reveal"><span class="hico"><svg class="ico"><use href="#i-search"/></svg></span><span class="n">05.</span> How an OLTP query runs, step by step</h2>
-<p class="reveal lead">Let's trace one query — <code>SELECT * FROM customers WHERE id = 8842</code> — from the text you type to the row you get back. Every relational database follows the same five stages.</p>
+<p class="promptline">~/oltp-vs-olap <b>❯</b> OLTP · one query, five stages</p>
+<h2 id="oltp-query" class="reveal"><span class="hico"><svg class="ico"><use href="#i-search"/></svg></span><span class="n">05.</span><span>How an OLTP query runs, step by step</span></h2>
+<p class="sectionsub reveal">Parse, bind, plan, execute, return; the optimizer picks the plan from statistics</p>
+<p class="reveal lead">Let's trace one query - <code>SELECT * FROM customers WHERE id = 8842</code> - from the text you type to the row you get back. Every relational database follows the same five stages.</p>
 
 <figure class="reveal" style="margin:1.4em 0;background:#1C1C2A;border:1px solid #3C4356;border-radius:10px;padding:1.2em 1em 1em;overflow:hidden">
 <figcaption style="font-size:12px;color:#E7E7EE;text-align:center;margin-bottom:.8em;letter-spacing:.06em;text-transform:uppercase">The five stages of running a SQL query</figcaption>
@@ -437,25 +474,30 @@ h2 .n{color:var(--blue2,#5C78FF)}
 </figure>
 
 <div class="step reveal"><div class="num-bubble">1</div><div class="body"><strong>Parse.</strong> The database checks your SQL is syntactically valid and converts the text into an internal tree of operations. A syntax error stops here.</div></div>
-<div class="step reveal"><div class="num-bubble">2</div><div class="body"><strong>Bind.</strong> It resolves every name against the catalog (the database's internal list of tables and columns) — confirming the <code>customers</code> table and <code>id</code> column exist, checking types and your permissions.</div></div>
-<div class="step reveal"><div class="num-bubble">3</div><div class="body"><strong>Plan (optimize).</strong> The <strong>query optimizer</strong> considers the possible ways to get the answer and picks the cheapest, using <strong>statistics</strong> it keeps about each table (row counts, how many distinct values a column has, data distribution). For <code>id = 8842</code> it sees a B-tree on <code>id</code> and chooses an <em>index seek</em> over a full scan. This chosen plan is the <strong>query plan</strong> — you can see it yourself with <code>EXPLAIN</code>.</div></div>
+<div class="step reveal"><div class="num-bubble">2</div><div class="body"><strong>Bind.</strong> It resolves every name against the catalog (the database's internal list of tables and columns) - confirming the <code>customers</code> table and <code>id</code> column exist, checking types and your permissions.</div></div>
+<div class="step reveal"><div class="num-bubble">3</div><div class="body"><strong>Plan (optimize).</strong> The <strong>query optimizer</strong> considers the possible ways to get the answer and picks the cheapest, using <strong>statistics</strong> it keeps about each table (row counts, how many distinct values a column has, data distribution). For <code>id = 8842</code> it sees a B-tree on <code>id</code> and chooses an <em>index seek</em> over a full scan. This chosen plan is the <strong>query plan</strong> - you can see it yourself with <code>EXPLAIN</code>.</div></div>
 <div class="step reveal"><div class="num-bubble">4</div><div class="body"><strong>Execute.</strong> The engine runs the plan: traverse the B-tree to find the row's page address, fetch that page (from the buffer pool if cached, else disk), and extract the row.</div></div>
 <div class="step reveal"><div class="num-bubble">5</div><div class="body"><strong>Return.</strong> The row travels back to the client. For a point lookup the whole round trip is well under a millisecond once the page is cached.</div></div>
 
 <div class="callout reveal">
   <p style="margin:.2em 0"><span class="t">The optimizer is a cost estimator</span></p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">"Plan" sounds abstract but it's concrete: the optimizer assigns an estimated <em>cost</em> (roughly, how many pages it'll have to read) to each candidate strategy and picks the smallest. If its statistics are stale or wrong, it can pick a bad plan — which is why "run <code>ANALYZE</code> to refresh statistics" is a classic fix for a query that suddenly got slow.</p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">"Plan" sounds abstract but it's concrete: the optimizer assigns an estimated <em>cost</em> (roughly, how many pages it'll have to read) to each candidate strategy and picks the smallest. If its statistics are stale or wrong, it can pick a bad plan - which is why "run <code>ANALYZE</code> to refresh statistics" is a classic fix for a query that suddenly got slow.</p>
 </div>
+<div class="cx reveal"><span>optimizer <b>= cost estimator</b></span><span>EXPLAIN <b>shows the plan</b></span><span class="w">stale stats <b>= bad plans</b></span></div>
+<p class="godeeper reveal"><b>Go deeper</b><a href="../postgres-internals/#s10">Postgres §10: statistics and estimates</a></p>
+
 
 <!-- 06 -->
-<h2 id="oltp-opt" class="reveal"><span class="hico"><svg class="ico"><use href="#i-blocks"/></svg></span><span class="n">06.</span> Making OLTP queries fast</h2>
-<p class="reveal lead">Given that storage layout and that execution path, here is the full toolbox an engineer reaches for to keep an OLTP database snappy — and <em>why</em> each one works.</p>
+<p class="promptline">~/oltp-vs-olap <b>❯</b> OLTP · the toolbox</p>
+<h2 id="oltp-opt" class="reveal"><span class="hico"><svg class="ico"><use href="#i-blocks"/></svg></span><span class="n">06.</span><span>Making OLTP queries fast</span></h2>
+<p class="sectionsub reveal">Every trick either reads fewer pages or keeps the pages you need in memory</p>
+<p class="reveal lead">Given that storage layout and that execution path, here is the full toolbox an engineer reaches for to keep an OLTP database snappy - and <em>why</em> each one works.</p>
 
 <table class="reveal">
   <tr><th>Technique</th><th>What it does</th><th>Why it helps</th></tr>
-  <tr><td><strong>Indexing</strong></td><td>Build a B-tree on the columns you filter or join by.</td><td>Turns full scans into O(log n) seeks — the #1 OLTP lever.</td></tr>
+  <tr><td><strong>Indexing</strong></td><td>Build a B-tree on the columns you filter or join by.</td><td>Turns full scans into O(log n) seeks - the #1 OLTP lever.</td></tr>
   <tr><td><strong>Composite indexes</strong></td><td>One index over several columns, e.g. <code>(customer_id, created_at)</code>.</td><td>Serves multi-column filters and sorts in one structure, in the right order.</td></tr>
-  <tr><td><strong>Covering index</strong></td><td>Index that <em>includes</em> all columns a query needs.</td><td>The answer is read straight from the index — the table page is never touched ("index-only scan").</td></tr>
+  <tr><td><strong>Covering index</strong></td><td>Index that <em>includes</em> all columns a query needs.</td><td>The answer is read straight from the index - the table page is never touched ("index-only scan").</td></tr>
   <tr><td><strong>Clustering (clustered index)</strong></td><td>Physically store the table's rows in key order (§03), instead of a heap.</td><td>Adjacent keys sit on adjacent pages, so range scans (<code>BETWEEN</code>, <code>ORDER BY</code>) read a few contiguous pages instead of jumping all over disk. Only one per table.</td></tr>
   <tr><td><strong>Bigger buffer pool</strong></td><td>Give the cache more RAM.</td><td>More of the working set (the pages your queries actually touch) stays in memory → fewer disk reads.</td></tr>
   <tr><td><strong>Fresh statistics</strong></td><td>Keep the optimizer's table stats up to date.</td><td>Good stats → good plans. Stale stats cause bad plan choices.</td></tr>
@@ -463,7 +505,7 @@ h2 .n{color:var(--blue2,#5C78FF)}
   <tr><td><strong>Partitioning</strong></td><td>Split one giant table into smaller chunks by a key (e.g. by month).</td><td>Queries and maintenance touch only the relevant partition; smaller indexes per chunk.</td></tr>
   <tr><td><strong>Denormalization</strong></td><td>Store some redundant data together to avoid joins.</td><td>Fewer joins per request = less work on the hot path (a deliberate trade against write simplicity).</td></tr>
   <tr><td><strong>Read replicas</strong></td><td>Copies of the DB that serve reads only.</td><td>Spread read load across machines; the primary focuses on writes.</td></tr>
-  <tr><td><strong>Sharding</strong></td><td>Split rows across multiple databases by a key (e.g. <code>user_id</code> ranges).</td><td>Scales <em>writes</em> out past one machine — each shard owns a slice. The cost: cross-shard queries and transactions get hard, so it's a last resort.</td></tr>
+  <tr><td><strong>Sharding</strong></td><td>Split rows across multiple databases by a key (e.g. <code>user_id</code> ranges).</td><td>Scales <em>writes</em> out past one machine - each shard owns a slice. The cost: cross-shard queries and transactions get hard, so it's a last resort.</td></tr>
   <tr><td><strong>Right-sized data types</strong></td><td>Use <code>INT</code> not <code>BIGINT</code>, avoid bloated rows.</td><td>Smaller rows = more rows per page = fewer page reads for the same data.</td></tr>
 </table>
 
@@ -471,54 +513,68 @@ h2 .n{color:var(--blue2,#5C78FF)}
   <p style="margin:.2em 0"><span class="t">The pattern behind all of them</span></p>
   <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">Every OLTP optimization is doing one of two things: <strong>(a) read fewer pages</strong> to answer a query (indexes, covering indexes, partitioning, smaller rows), or <strong>(b) keep the pages you need in fast memory</strong> (bigger buffer pool, replicas, pooling). Hold that lens and the list stops being a list to memorise.</p>
 </div>
+<div class="cx reveal"><span>index <b>what you filter on</b></span><span>covering <b>= index-only scan</b></span><span>shard <b>last</b></span></div>
+<p class="godeeper reveal"><b>Go deeper</b><a href="../postgres-internals/#s13">Postgres §13: partial, covering and expression indexes</a></p>
+
 
 <!-- 07 -->
-<h2 id="wall" class="reveal"><span class="hico"><svg class="ico"><use href="#i-question"/></svg></span><span class="n">07.</span> Why OLTP collapses under analytics</h2>
+<p class="promptline">~/oltp-vs-olap <b>❯</b> the wall · analytics on a row store</p>
+<h2 id="wall" class="reveal"><span class="hico"><svg class="ico"><use href="#i-question"/></svg></span><span class="n">07.</span><span>Why OLTP collapses under analytics</span></h2>
+<p class="sectionsub reveal">It reads every column to use three, indexes cannot help, and it starves the live app</p>
 <p class="reveal lead">Here's the crux. The OLTP database is beautifully tuned for "touch a few known rows." Now point an analyst's question at it:</p>
 
-<div class="cb reveal"><span class="lang">sql — an analytical query on an OLTP database</span><pre><span class="k">SELECT</span> city, <span class="k">AVG</span>(total)
+<div class="cb reveal"><span class="lang">sql - an analytical query on an OLTP database</span><pre><span class="k">SELECT</span> city, <span class="k">AVG</span>(total)
 <span class="k">FROM</span>   orders                 <span class="c">-- 500 million rows</span>
 <span class="k">WHERE</span>  created_at <span class="o">&gt;=</span> <span class="g">'2023-01-01'</span>
 <span class="k">GROUP BY</span> city;</pre></div>
 
-<p class="reveal">This query needs only <strong>three</strong> columns — <code>city</code>, <code>total</code>, <code>created_at</code> — but it needs them from <em>hundreds of millions of rows</em>. Watch what the row store is forced to do:</p>
+<p class="reveal">This query needs only <strong>three</strong> columns - <code>city</code>, <code>total</code>, <code>created_at</code> - but it needs them from <em>hundreds of millions of rows</em>. Watch what the row store is forced to do:</p>
 
 <div class="pain reveal">
   <h4>− It reads everything, to use almost nothing</h4>
-  <p style="margin:.3em 0 0;font-size:14.5px;color:#cdd0dd">Columns are glued together inside each row, inside each page. To get the <code>total</code> column from every row, the engine must read <em>every page of the whole table</em> — dragging along <code>customer_name</code>, <code>shipping_address</code>, <code>notes</code> and every other column it doesn't want. If the three columns it needs are 5% of each row, it still reads 100% of the bytes — <strong>20× more disk I/O (the reads and writes between disk and memory) than the query actually needs.</strong></p>
+  <p style="margin:.3em 0 0;font-size:14.5px;color:#cdd0dd">Columns are glued together inside each row, inside each page. To get the <code>total</code> column from every row, the engine must read <em>every page of the whole table</em> - dragging along <code>customer_name</code>, <code>shipping_address</code>, <code>notes</code> and every other column it doesn't want. If the three columns it needs are 5% of each row, it still reads 100% of the bytes - <strong>20× more disk I/O (the reads and writes between disk and memory) than the query actually needs.</strong></p>
 </div>
 <div class="pain reveal">
   <h4>− The index can't save it</h4>
-  <p style="margin:.3em 0 0;font-size:14.5px;color:#cdd0dd">Indexes shine at finding a <em>few</em> rows. This query wants <em>most</em> rows, so the optimizer correctly falls back to a full table scan — the index is useless here. There is no "few rows" to seek to.</p>
+  <p style="margin:.3em 0 0;font-size:14.5px;color:#cdd0dd">Indexes shine at finding a <em>few</em> rows. This query wants <em>most</em> rows, so the optimizer correctly falls back to a full table scan - the index is useless here. There is no "few rows" to seek to.</p>
 </div>
 <div class="pain reveal">
   <h4>− Poor compression</h4>
-  <p style="margin:.3em 0 0;font-size:14.5px;color:#cdd0dd">A page holds a jumble of different types — ints, strings, dates, all mixed. Because the page interleaves values from many different columns, there are almost no long runs of similar values for a compressor to latch onto — so a row store compresses far worse than the same data laid out one column at a time. The table stays large on disk, so the scan reads even more bytes.</p>
+  <p style="margin:.3em 0 0;font-size:14.5px;color:#cdd0dd">A page holds a jumble of different types - ints, strings, dates, all mixed. Because the page interleaves values from many different columns, there are almost no long runs of similar values for a compressor to latch onto - so a row store compresses far worse than the same data laid out one column at a time. The table stays large on disk, so the scan reads even more bytes.</p>
 </div>
 <div class="pain reveal">
   <h4>− It fights the live app for resources</h4>
-  <p style="margin:.3em 0 0;font-size:14.5px;color:#cdd0dd">A scan of 500M rows floods the buffer pool with cold analytical pages, evicting the hot rows your <em>customers'</em> requests need. One heavy report can make the whole app slow. And an OLTP database scales mainly by scaling <em>up</em> (a bigger machine) plus read replicas — not by spreading one query across many machines — so there's a hard ceiling on CPU and RAM for that giant scan.</p>
+  <p style="margin:.3em 0 0;font-size:14.5px;color:#cdd0dd">A scan of 500M rows floods the buffer pool with cold analytical pages, evicting the hot rows your <em>customers'</em> requests need. One heavy report can make the whole app slow. And an OLTP database scales mainly by scaling <em>up</em> (a bigger machine) plus read replicas - not by spreading one query across many machines - so there's a hard ceiling on CPU and RAM for that giant scan.</p>
 </div>
 
-<p class="reveal">None of these are bugs. They're the direct, unavoidable consequence of a layout optimised for the opposite job. <strong>Row storage makes whole-row access cheap by making whole-column access expensive</strong> — and analytics is <em>all</em> whole-column access. That's the wall. The fix isn't to tune the row store harder; it's to flip the layout 90 degrees.</p>
+<p class="reveal">None of these are bugs. They're the direct, unavoidable consequence of a layout optimised for the opposite job. <strong>Row storage makes whole-row access cheap by making whole-column access expensive</strong> - and analytics is <em>all</em> whole-column access. That's the wall. The fix isn't to tune the row store harder; it's to flip the layout 90 degrees.</p>
+<div class="cx reveal"><span class="w">reads <b>100% of the bytes</b></span><span class="w">index <b>is useless</b></span><span class="w">evicts <b>hot pages</b></span></div>
+<p class="godeeper reveal"><b>Go deeper</b><a href="../postgres-internals/#s15">Postgres §15: Postgres for analytics</a></p>
+
 
 <!-- 08 -->
-<h2 id="olap" class="reveal"><span class="hico"><svg class="ico"><use href="#i-eye"/></svg></span><span class="n">08.</span> OLAP — the world of big scans</h2>
+<p class="promptline">~/oltp-vs-olap <b>❯</b> OLAP · big scans</p>
+<h2 id="olap" class="reveal"><span class="hico"><svg class="ico"><use href="#i-eye"/></svg></span><span class="n">08.</span><span>OLAP: the world of big scans</span></h2>
+<p class="sectionsub reveal">Few columns, many rows, aggregates, read-mostly, throughput over latency</p>
 <p class="reveal lead">OLAP systems are built for exactly the query that broke the row store. Their workload is the mirror image of OLTP:</p>
 <ul class="reveal">
-  <li><strong>Few columns, many rows</strong> — read 3 columns out of 50, but across billions of rows.</li>
-  <li><strong>Aggregation, not point lookup</strong> — <code>SUM</code>, <code>AVG</code>, <code>COUNT</code>, <code>GROUP BY</code> over huge ranges; almost never "fetch row #8842."</li>
-  <li><strong>Read-mostly</strong> — data is loaded in big batches (or streamed in), then queried many times; few row-level updates.</li>
-  <li><strong>Throughput over latency</strong> — a query running for 5 seconds over a billion rows is fine; what matters is scanning enormous data efficiently and in parallel.</li>
+  <li><strong>Few columns, many rows</strong> - read 3 columns out of 50, but across billions of rows.</li>
+  <li><strong>Aggregation, not point lookup</strong> - <code>SUM</code>, <code>AVG</code>, <code>COUNT</code>, <code>GROUP BY</code> over huge ranges; almost never "fetch row #8842."</li>
+  <li><strong>Read-mostly</strong> - data is loaded in big batches (or streamed in), then queried many times; few row-level updates.</li>
+  <li><strong>Throughput over latency</strong> - a query running for 5 seconds over a billion rows is fine; what matters is scanning enormous data efficiently and in parallel.</li>
 </ul>
 <p class="reveal">To serve that, OLAP flips the two foundations we just studied: it stores data <em>by column</em>, and it spreads the work across <em>many machines</em>. Let's open both up.</p>
+<div class="cx reveal"><span>few columns, <b>many rows</b></span><span>aggregate, <b>not look up</b></span><span>scale <b>out</b></span></div>
+
 
 <!-- 09 -->
-<h2 id="olap-store" class="reveal"><span class="hico"><svg class="ico"><use href="#i-blocks"/></svg></span><span class="n">09.</span> How OLAP stores data (columnar &amp; Parquet)</h2>
+<p class="promptline">~/oltp-vs-olap <b>❯</b> OLAP · columns and Parquet</p>
+<h2 id="olap-store" class="reveal"><span class="hico"><svg class="ico"><use href="#i-blocks"/></svg></span><span class="n">09.</span><span>How OLAP stores data (columnar &amp; Parquet)</span></h2>
+<p class="sectionsub reveal">Store each column together, compress it hard, and keep min/max stats to skip what cannot match</p>
 <p class="reveal lead">The core move is <strong>column-oriented storage</strong>: instead of keeping each row's fields together, keep each <em>column's</em> values together. All the <code>city</code> values in one run, all the <code>total</code> values in another, all the <code>created_at</code> values in another.</p>
 
 <figure class="reveal" style="margin:1.4em 0;background:#1C1C2A;border:1px solid #3C4356;border-radius:10px;padding:1.2em 1em 1em;overflow:hidden">
-<figcaption style="font-size:12px;color:#E7E7EE;text-align:center;margin-bottom:.8em;letter-spacing:.06em;text-transform:uppercase">Same rows, stored by column — read only what you need</figcaption>
+<figcaption style="font-size:12px;color:#E7E7EE;text-align:center;margin-bottom:.8em;letter-spacing:.06em;text-transform:uppercase">Same rows, stored by column - read only what you need</figcaption>
 <div class="diagram" style="background:none;border:none;padding:6px 4px;margin:0">  the logical table:                          stored on disk as columns:
 
    id  city    total  notes                    <span class="hl">id    </span>: 1, 2, 3, 4, 5, …      ◀ skip
@@ -528,13 +584,13 @@ h2 .n{color:var(--blue2,#5C78FF)}
    4   …                                        <span class="dim">created</span>: 2023-…, 2023-…      ◀ (read if filtered)
 
   <span class="dim">Query needs city + total? Read just those two blocks. The other columns'</span>
-  <span class="dim">bytes are never touched — the exact opposite of the row store's problem.</span></div>
+  <span class="dim">bytes are never touched - the exact opposite of the row store's problem.</span></div>
 </figure>
 
 <p class="reveal">That one change unlocks three compounding wins:</p>
-<div class="step reveal"><div class="num-bubble">1</div><div class="body"><strong>Column pruning (projection pushdown).</strong> A query reads only the columns it names. Need 3 of 50 columns? Read ~6% of the data, not 100%. This directly erases the row store's biggest waste. (<em>Pushdown</em>, a word you'll see a lot below, just means pushing an operation — picking columns, applying a filter — <em>down</em> into the storage/scan layer so it happens as early as possible, on as little data as possible.)</div></div>
-<div class="step reveal"><div class="num-bubble">2</div><div class="body"><strong>Brilliant compression.</strong> A column holds values of <em>one type</em>, often very repetitive (the <code>city</code> column is the same few city names over and over). Same-type, repetitive data compresses enormously — often 5–10×. Less data on disk = less to read = faster scans <em>and</em> cheaper storage.</div></div>
-<div class="step reveal"><div class="num-bubble">3</div><div class="body"><strong>Vectorized execution.</strong> A tight, contiguous run of one column is perfect for the CPU to process in bulk — apply <code>total &gt; 100</code> to a whole batch of values at once (an approach called <strong>SIMD</strong> — Single Instruction, Multiple Data: one CPU instruction operating on many values together), instead of row-by-row. More on this in §10.</div></div>
+<div class="step reveal"><div class="num-bubble">1</div><div class="body"><strong>Column pruning (projection pushdown).</strong> A query reads only the columns it names. Need 3 of 50 columns? Read ~6% of the data, not 100%. This directly erases the row store's biggest waste. (<em>Pushdown</em>, a word you'll see a lot below, just means pushing an operation - picking columns, applying a filter - <em>down</em> into the storage/scan layer so it happens as early as possible, on as little data as possible.)</div></div>
+<div class="step reveal"><div class="num-bubble">2</div><div class="body"><strong>Brilliant compression.</strong> A column holds values of <em>one type</em>, often very repetitive (the <code>city</code> column is the same few city names over and over). Same-type, repetitive data compresses enormously - often 5–10×. Less data on disk = less to read = faster scans <em>and</em> cheaper storage.</div></div>
+<div class="step reveal"><div class="num-bubble">3</div><div class="body"><strong>Vectorized execution.</strong> A tight, contiguous run of one column is perfect for the CPU to process in bulk - apply <code>total &gt; 100</code> to a whole batch of values at once (an approach called <strong>SIMD</strong> - Single Instruction, Multiple Data: one CPU instruction operating on many values together), instead of row-by-row. More on this in §10.</div></div>
 
 <h3 class="reveal">Parquet: a columnar file, opened up</h3>
 <p class="reveal">In the modern data world the data usually lives in <strong>files</strong> (in cloud object storage like S3), and the dominant columnar file format is <strong>Apache Parquet</strong>. Understanding its layout makes every OLAP optimization obvious. A Parquet file is organised into a hierarchy:</p>
@@ -560,15 +616,15 @@ h2 .n{color:var(--blue2,#5C78FF)}
   <text x="52" y="252" font-size="11.5" font-weight="700" fill="#5AC8FF">FOOTER</text>
   <text x="120" y="252" font-size="10.5" fill="#E7E7EE">◀── schema + min/max stats of every column chunk</text>
   <text x="52" y="268" font-size="10" fill="#E7E7EE">read first · tells the engine which row groups &amp; columns it even needs</text>
-  <text x="350" y="302" font-size="10.5" fill="#E7E7EE" text-anchor="middle">The reader opens the FOOTER first, then reads only the chunks it needs — often skipping most.</text>
+  <text x="350" y="302" font-size="10.5" fill="#E7E7EE" text-anchor="middle">The reader opens the FOOTER first, then reads only the chunks it needs - often skipping most.</text>
 </svg>
 </figure>
 
 <ul class="reveal">
-  <li><strong>Row group</strong> — a horizontal slice of the table (commonly ~128&nbsp;MB / ~1M rows). Inside a row group, data is stored column-by-column.</li>
-  <li><strong>Column chunk</strong> — all the values of one column, for the rows in that row group, stored contiguously and compressed.</li>
-  <li><strong>Data pages</strong> — a column chunk is split into pages, each <em>encoded</em> — e.g. <em>dictionary encoding</em>, which replaces repeated values with small integer codes — then squeezed further with a general-purpose <em>compressor</em> (Snappy, Zstd). Encoding exploits the column's repetition; compression shrinks whatever's left.</li>
-  <li><strong>Footer (metadata)</strong> — at the end of the file: the schema, and crucially the <strong>min and max value of each column chunk</strong>, plus null counts. This tiny summary is what powers <em>data skipping</em>.</li>
+  <li><strong>Row group</strong> - a horizontal slice of the table (commonly ~128&nbsp;MB / ~1M rows). Inside a row group, data is stored column-by-column.</li>
+  <li><strong>Column chunk</strong> - all the values of one column, for the rows in that row group, stored contiguously and compressed.</li>
+  <li><strong>Data pages</strong> - a column chunk is split into pages, each <em>encoded</em> - e.g. <em>dictionary encoding</em>, which replaces repeated values with small integer codes - then squeezed further with a general-purpose <em>compressor</em> (Snappy, Zstd). Encoding exploits the column's repetition; compression shrinks whatever's left.</li>
+  <li><strong>Footer (metadata)</strong> - at the end of the file: the schema, and crucially the <strong>min and max value of each column chunk</strong>, plus null counts. This tiny summary is what powers <em>data skipping</em>.</li>
 </ul>
 
 <div class="callout cy reveal">
@@ -577,38 +633,43 @@ h2 .n{color:var(--blue2,#5C78FF)}
 </div>
 
 <h3 class="reveal">Partitioning: skipping at the folder level</h3>
-<p class="reveal">One level up from the file, OLAP datasets are usually <strong>partitioned</strong> — physically split into folders by a column, most often a date:</p>
+<p class="reveal">One level up from the file, OLAP datasets are usually <strong>partitioned</strong> - physically split into folders by a column, most often a date:</p>
 <div class="cb reveal"><span class="lang">object storage layout</span><pre>s3://lake/orders/
   <span class="k">date=2023-01-01/</span>  part-0001.parquet  part-0002.parquet
   <span class="k">date=2023-01-02/</span>  part-0001.parquet  …
   <span class="k">date=2023-01-03/</span>  …</pre></div>
-<p class="reveal">Now <code>WHERE date = '2023-01-02'</code> reads <em>only that one folder</em> and ignores the rest entirely — the engine never even lists the other files. This is <strong>partition pruning</strong>, and it's the cheapest, biggest win in analytics: skip terabytes by reading a folder name.</p>
+<p class="reveal">Now <code>WHERE date = '2023-01-02'</code> reads <em>only that one folder</em> and ignores the rest entirely - the engine never even lists the other files. This is <strong>partition pruning</strong>, and it's the cheapest, biggest win in analytics: skip terabytes by reading a folder name.</p>
+<div class="cx reveal"><span>read <b>3 of 50</b> columns</span><span>compression <b>5-10×</b></span><span>zone maps <b>skip row groups</b></span><span>partitions <b>skip folders</b></span></div>
+<p class="godeeper reveal"><b>Go deeper</b><a href="../spark-kafka-streaming/#s08">Spark §08: file layout and Delta</a></p>
+
 
 <!-- 10 -->
-<h2 id="olap-query" class="reveal"><span class="hico"><svg class="ico"><use href="#i-search"/></svg></span><span class="n">10.</span> How an OLAP query runs, step by step</h2>
-<p class="reveal lead">Now the payoff. Let's run the same query that broke the row store — <code>SELECT city, AVG(total) FROM orders WHERE created_at &gt;= '2023-01-01' GROUP BY city</code> — but on a columnar, distributed OLAP engine. The same parse → bind → plan front-end from §05 still runs first; what's different — and what makes analytics fast — is the <em>execute</em> stage. It works like a funnel: each stage throws away data so the next stage does less.</p>
+<p class="promptline">~/oltp-vs-olap <b>❯</b> OLAP · the funnel</p>
+<h2 id="olap-query" class="reveal"><span class="hico"><svg class="ico"><use href="#i-search"/></svg></span><span class="n">10.</span><span>How an OLAP query runs, step by step</span></h2>
+<p class="sectionsub reveal">Prune, skip, project, push down, vectorize, aggregate in parallel, then merge</p>
+<p class="reveal lead">Now the payoff. Let's run the same query that broke the row store - <code>SELECT city, AVG(total) FROM orders WHERE created_at &gt;= '2023-01-01' GROUP BY city</code> - but on a columnar, distributed OLAP engine. The same parse → bind → plan front-end from §05 still runs first; what's different - and what makes analytics fast - is the <em>execute</em> stage. It works like a funnel: each stage throws away data so the next stage does less.</p>
 
 <figure class="reveal" style="margin:1.4em 0;background:#1C1C2A;border:1px solid #3C4356;border-radius:10px;padding:1.2em 1em 1em;overflow:hidden">
-<figcaption style="font-size:12px;color:#E7E7EE;text-align:center;margin-bottom:.8em;letter-spacing:.06em;text-transform:uppercase">The OLAP funnel — drop data at every stage before reading it</figcaption>
+<figcaption style="font-size:12px;color:#E7E7EE;text-align:center;margin-bottom:.8em;letter-spacing:.06em;text-transform:uppercase">The OLAP funnel - drop data at every stage before reading it</figcaption>
 <svg viewBox="0 0 700 424" width="100%" style="display:block;max-width:700px;margin:0 auto" font-family="'JetBrains Mono',monospace" aria-label="Seven stages, each dropping data before the next: partition pruning, data skipping, column pruning, predicate pushdown, vectorized scan, partial aggregate, shuffle and merge">
   <rect x="20" y="22" width="620" height="40" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.3"/>
-  <text x="330" y="47" font-size="12" font-weight="700" fill="#E7E7EE" text-anchor="middle">500,000,000 rows × 50 columns — the whole dataset</text>
+  <text x="330" y="47" font-size="12" font-weight="700" fill="#E7E7EE" text-anchor="middle">500,000,000 rows × 50 columns - the whole dataset</text>
   <rect x="20" y="74" width="620" height="34" rx="7" fill="#1B2A46" stroke="#3C4356" stroke-width="1.2"/><circle cx="42" cy="91" r="11" fill="#223650" stroke="#28B9FF55"/><text x="42" y="95" font-size="11" font-weight="700" fill="#5AC8FF" text-anchor="middle">1</text><text x="64" y="89" font-size="11.5" font-weight="700" fill="#5AC8FF">PARTITION PRUNING</text><text x="64" y="103" font-size="10" fill="#E7E7EE">skip date folders before 2023</text><text x="632" y="95" font-size="10" fill="#E7E7EE" text-anchor="end">▾ fewer files</text><rect x="20" y="114" width="620" height="34" rx="7" fill="#1B2A46" stroke="#3C4356" stroke-width="1.2"/><circle cx="42" cy="131" r="11" fill="#223650" stroke="#28B9FF55"/><text x="42" y="135" font-size="11" font-weight="700" fill="#5AC8FF" text-anchor="middle">2</text><text x="64" y="129" font-size="11.5" font-weight="700" fill="#5AC8FF">DATA SKIPPING</text><text x="64" y="143" font-size="10" fill="#E7E7EE">drop row groups whose min/max can't match</text><text x="632" y="135" font-size="10" fill="#E7E7EE" text-anchor="end">▾ fewer row groups</text><rect x="20" y="154" width="620" height="34" rx="7" fill="#1B2A46" stroke="#3C4356" stroke-width="1.2"/><circle cx="42" cy="171" r="11" fill="#223650" stroke="#28B9FF55"/><text x="42" y="175" font-size="11" font-weight="700" fill="#5AC8FF" text-anchor="middle">3</text><text x="64" y="169" font-size="11.5" font-weight="700" fill="#5AC8FF">COLUMN PRUNING</text><text x="64" y="183" font-size="10" fill="#E7E7EE">read only city, total, created_at (3 of 50)</text><text x="632" y="175" font-size="10" fill="#E7E7EE" text-anchor="end">▾ fewer columns</text><rect x="20" y="194" width="620" height="34" rx="7" fill="#1B2A46" stroke="#3C4356" stroke-width="1.2"/><circle cx="42" cy="211" r="11" fill="#223650" stroke="#28B9FF55"/><text x="42" y="215" font-size="11" font-weight="700" fill="#5AC8FF" text-anchor="middle">4</text><text x="64" y="209" font-size="11.5" font-weight="700" fill="#5AC8FF">PREDICATE PUSHDOWN</text><text x="64" y="223" font-size="10" fill="#E7E7EE">apply created_at filter while scanning</text><text x="632" y="215" font-size="10" fill="#E7E7EE" text-anchor="end">▾ fewer rows</text><rect x="20" y="234" width="620" height="34" rx="7" fill="#1B2A46" stroke="#3C4356" stroke-width="1.2"/><circle cx="42" cy="251" r="11" fill="#223650" stroke="#28B9FF55"/><text x="42" y="255" font-size="11" font-weight="700" fill="#5AC8FF" text-anchor="middle">5</text><text x="64" y="249" font-size="11.5" font-weight="700" fill="#5AC8FF">VECTORIZED SCAN</text><text x="64" y="263" font-size="10" fill="#E7E7EE">decode &amp; filter columns in batches (SIMD)</text><rect x="20" y="274" width="620" height="34" rx="7" fill="#1B2A46" stroke="#3C4356" stroke-width="1.2"/><circle cx="42" cy="291" r="11" fill="#223650" stroke="#28B9FF55"/><text x="42" y="295" font-size="11" font-weight="700" fill="#5AC8FF" text-anchor="middle">6</text><text x="64" y="289" font-size="11.5" font-weight="700" fill="#5AC8FF">PARTIAL AGGREGATE</text><text x="64" y="303" font-size="10" fill="#E7E7EE">each node sums its slice locally</text><rect x="20" y="314" width="620" height="34" rx="7" fill="#1B2A46" stroke="#3C4356" stroke-width="1.2"/><circle cx="42" cy="331" r="11" fill="#223650" stroke="#28B9FF55"/><text x="42" y="335" font-size="11" font-weight="700" fill="#5AC8FF" text-anchor="middle">7</text><text x="64" y="329" font-size="11.5" font-weight="700" fill="#5AC8FF">SHUFFLE + MERGE</text><text x="64" y="343" font-size="10" fill="#E7E7EE">combine partials by city → final answer</text>
   <rect x="196" y="364" width="308" height="38" rx="9" fill="#223650" stroke="#28B9FF" stroke-width="1.5"/>
   <text x="350" y="388" font-size="12" font-weight="700" fill="#5AC8FF" text-anchor="middle">a few rows: city, avg(total)</text>
 </svg>
 </figure>
 
-<div class="step reveal"><div class="num-bubble">1</div><div class="body"><strong>Plan &amp; partition pruning.</strong> The optimizer reads the query, sees the <code>created_at</code> / date filter, and immediately eliminates every date-partition folder that can't match — those files are never opened.</div></div>
+<div class="step reveal"><div class="num-bubble">1</div><div class="body"><strong>Plan &amp; partition pruning.</strong> The optimizer reads the query, sees the <code>created_at</code> / date filter, and immediately eliminates every date-partition folder that can't match - those files are never opened.</div></div>
 <div class="step reveal"><div class="num-bubble">2</div><div class="body"><strong>Data skipping.</strong> For the surviving files, it reads each Parquet <em>footer</em> and uses the per-row-group min/max stats to drop any row group whose range can't contain matching rows. More data gone, unread.</div></div>
-<div class="step reveal"><div class="num-bubble">3</div><div class="body"><strong>Column pruning (projection pushdown).</strong> It reads only the <code>city</code>, <code>total</code>, and <code>created_at</code> column chunks from the remaining row groups — the other 47 columns are skipped on disk.</div></div>
-<div class="step reveal"><div class="num-bubble">4</div><div class="body"><strong>Predicate pushdown.</strong> The <code>created_at &gt;= '2023-01-01'</code> filter is applied <em>at the scan</em>, as data is decoded — so rows that fail are discarded before any later operator (the aggregation) ever sees them.</div></div>
-<div class="step reveal"><div class="num-bubble">5</div><div class="body"><strong>Vectorized execution.</strong> Surviving column data is processed in <em>batches</em> (e.g. 1,024 values at a time) rather than row by row. Working a batch at a time avoids the per-row bookkeeping of the old one-row engine and lets the CPU stay cache-friendly and use SIMD — together, several times faster.</div></div>
-<div class="step reveal"><div class="num-bubble">6</div><div class="body"><strong>Distributed partial aggregation.</strong> The data is spread across many worker nodes (this is <strong>MPP</strong> — Massively Parallel Processing). Each node computes a <em>partial</em> result over its slice — its own running sum and count of <code>total</code> per <code>city</code>.</div></div>
+<div class="step reveal"><div class="num-bubble">3</div><div class="body"><strong>Column pruning (projection pushdown).</strong> It reads only the <code>city</code>, <code>total</code>, and <code>created_at</code> column chunks from the remaining row groups - the other 47 columns are skipped on disk.</div></div>
+<div class="step reveal"><div class="num-bubble">4</div><div class="body"><strong>Predicate pushdown.</strong> The <code>created_at &gt;= '2023-01-01'</code> filter is applied <em>at the scan</em>, as data is decoded - so rows that fail are discarded before any later operator (the aggregation) ever sees them.</div></div>
+<div class="step reveal"><div class="num-bubble">5</div><div class="body"><strong>Vectorized execution.</strong> Surviving column data is processed in <em>batches</em> (e.g. 1,024 values at a time) rather than row by row. Working a batch at a time avoids the per-row bookkeeping of the old one-row engine and lets the CPU stay cache-friendly and use SIMD - together, several times faster.</div></div>
+<div class="step reveal"><div class="num-bubble">6</div><div class="body"><strong>Distributed partial aggregation.</strong> The data is spread across many worker nodes (this is <strong>MPP</strong> - Massively Parallel Processing). Each node computes a <em>partial</em> result over its slice - its own running sum and count of <code>total</code> per <code>city</code>.</div></div>
 <div class="step reveal"><div class="num-bubble">7</div><div class="body"><strong>Shuffle &amp; final merge.</strong> Partial results are <em>shuffled</em> so all partials for the same <code>city</code> meet on one node, which combines them into the final average. The handful of result rows go back to the client.</div></div>
 
 <figure class="reveal" style="margin:1.4em 0;background:#1C1C2A;border:1px solid #3C4356;border-radius:10px;padding:1.2em 1em 1em;overflow:hidden">
-<figcaption style="font-size:12px;color:#E7E7EE;text-align:center;margin-bottom:.8em;letter-spacing:.06em;text-transform:uppercase">MPP — split the scan across nodes, then combine</figcaption>
+<figcaption style="font-size:12px;color:#E7E7EE;text-align:center;margin-bottom:.8em;letter-spacing:.06em;text-transform:uppercase">MPP - split the scan across nodes, then combine</figcaption>
 <svg viewBox="0 0 720 250" width="100%" style="display:block;max-width:720px;margin:0 auto" font-family="'JetBrains Mono',monospace" aria-label="A coordinator splits work across four worker nodes; their partial sums are shuffled by city and merged into the final result">
   <defs><marker id="mpp" markerWidth="9" markerHeight="9" refX="5.5" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 z" fill="#5C78FF"/></marker></defs>
 
@@ -642,7 +703,7 @@ h2 .n{color:var(--blue2,#5C78FF)}
 
   <!-- shuffle bar -->
   <rect x="90" y="152" width="540" height="30" rx="8" fill="#1B2A46" stroke="#5C78FF" stroke-width="1.5"/>
-  <text x="360" y="171" font-size="11" font-weight="700" fill="#8AA0FF" text-anchor="middle">SHUFFLE — regroup partial sums by city</text>
+  <text x="360" y="171" font-size="11" font-weight="700" fill="#8AA0FF" text-anchor="middle">SHUFFLE - regroup partial sums by city</text>
 
   <!-- shuffle -> merge -->
   <line x1="360" y1="182" x2="360" y2="204" stroke="#5C78FF" stroke-width="1.5" marker-end="url(#mpp)"/>
@@ -656,39 +717,49 @@ h2 .n{color:var(--blue2,#5C78FF)}
 
 <div class="callout gr reveal">
   <p style="margin:.2em 0"><span class="t">Compare the two paths</span></p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">The row store read 100% of the bytes on one machine. The column store skipped whole folders and row groups, read 3 columns out of 50, filtered at the scan, processed in vectorized batches, and split what remained across many nodes. Same SQL, same answer — but orders of magnitude less I/O and far more parallelism. <em>That</em> is why analytics belongs on OLAP.</p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">The row store read 100% of the bytes on one machine. The column store skipped whole folders and row groups, read 3 columns out of 50, filtered at the scan, processed in vectorized batches, and split what remained across many nodes. Same SQL, same answer - but orders of magnitude less I/O and far more parallelism. <em>That</em> is why analytics belongs on OLAP.</p>
 </div>
+<div class="cx reveal"><span>drop data <b>before reading it</b></span><span>batches of <b>~1,024 values</b></span><span>partial aggregates, <b>then shuffle</b></span></div>
+<p class="godeeper reveal"><b>Go deeper</b><a href="../spark-kafka-streaming/#s02">Spark §02: how Spark runs a query</a><span class="sep">·</span><a href="../spark-kafka-streaming/#s04">Spark §04: joins</a></p>
+
 
 <!-- 11 -->
-<h2 id="olap-opt" class="reveal"><span class="hico"><svg class="ico"><use href="#i-blocks"/></svg></span><span class="n">11.</span> Making OLAP queries fast</h2>
-<p class="reveal lead">Here's the full optimization toolbox for analytics. Notice the theme is no longer "find the row fast" — it's <strong>"read as little data as possible, and process what's left in parallel."</strong> The first rows gather the mechanics you just saw in §09–§10 into one reference; the lower rows are extra levers we haven't met yet (compaction, materialized views, caching, bloom filters).</p>
+<p class="promptline">~/oltp-vs-olap <b>❯</b> OLAP · the toolbox</p>
+<h2 id="olap-opt" class="reveal"><span class="hico"><svg class="ico"><use href="#i-blocks"/></svg></span><span class="n">11.</span><span>Making OLAP queries fast</span></h2>
+<p class="sectionsub reveal">Read as few bytes as possible, then parallelize what is left</p>
+<p class="reveal lead">Here's the full optimization toolbox for analytics. Notice the theme is no longer "find the row fast" - it's <strong>"read as little data as possible, and process what's left in parallel."</strong> The first rows gather the mechanics you just saw in §09–§10 into one reference; the lower rows are extra levers we haven't met yet (compaction, materialized views, caching, bloom filters).</p>
 
 <table class="reveal">
   <tr><th>Technique</th><th>What it does</th><th>Why it helps</th></tr>
-  <tr><td><strong>Columnar storage</strong></td><td>Store each column contiguously (Parquet/ORC).</td><td>The foundation — enables column pruning, compression, and vectorization.</td></tr>
-  <tr><td><strong>Partition pruning</strong></td><td>Split data into folders by a key; skip folders the filter excludes.</td><td>Eliminates the most data for the least effort — reads a folder name, skips terabytes.</td></tr>
+  <tr><td><strong>Columnar storage</strong></td><td>Store each column contiguously (Parquet/ORC).</td><td>The foundation - enables column pruning, compression, and vectorization.</td></tr>
+  <tr><td><strong>Partition pruning</strong></td><td>Split data into folders by a key; skip folders the filter excludes.</td><td>Eliminates the most data for the least effort - reads a folder name, skips terabytes.</td></tr>
   <tr><td><strong>Data skipping (zone maps)</strong></td><td>Use per-file/row-group min/max stats to skip chunks that can't match.</td><td>Avoids reading data even within the files you do open.</td></tr>
   <tr><td><strong>Projection pushdown</strong></td><td>Read only the columns the query references.</td><td>3 of 50 columns = ~6% of the bytes. The core columnar win.</td></tr>
-  <tr><td><strong>Predicate pushdown</strong></td><td>Apply <code>WHERE</code> filters at the scan, not after.</td><td>Discards rows before they reach joins/aggregations — less work downstream.</td></tr>
+  <tr><td><strong>Predicate pushdown</strong></td><td>Apply <code>WHERE</code> filters at the scan, not after.</td><td>Discards rows before they reach joins/aggregations - less work downstream.</td></tr>
   <tr><td><strong>Compression &amp; encoding</strong></td><td>Dictionary &amp; run-length (RLE) encoding + Snappy/Zstd compression on each column.</td><td>Less data on disk and over the network = faster scans, cheaper storage.</td></tr>
   <tr><td><strong>Cost-based optimization</strong></td><td>The planner uses table statistics to choose the cheapest plan (join order, strategy, scan).</td><td>Fresh stats → good plans; the same optimizer idea as OLTP (§05), but choosing across a distributed plan.</td></tr>
-  <tr><td><strong>Right-sized files / compaction</strong></td><td>Merge many tiny files into fewer ~128MB–1GB files.</td><td>Avoids the "small files problem" — per-file overhead and metadata thrash.</td></tr>
-  <tr><td><strong>Sorting / clustering / Z-order</strong></td><td>Physically sort data so related values land in the same files (Z-order = a curve that keeps rows close on several columns at once).</td><td>Tightens each file's min/max ranges, so data skipping eliminates far more — the single best way to make skipping pay off.</td></tr>
-  <tr><td><strong>Vectorized execution</strong></td><td>Process columns in batches with SIMD, not row by row.</td><td>Uses the CPU and caches efficiently — several times faster per core.</td></tr>
+  <tr><td><strong>Right-sized files / compaction</strong></td><td>Merge many tiny files into fewer ~128MB–1GB files.</td><td>Avoids the "small files problem" - per-file overhead and metadata thrash.</td></tr>
+  <tr><td><strong>Sorting / clustering / Z-order</strong></td><td>Physically sort data so related values land in the same files (Z-order = a curve that keeps rows close on several columns at once).</td><td>Tightens each file's min/max ranges, so data skipping eliminates far more - the single best way to make skipping pay off.</td></tr>
+  <tr><td><strong>Vectorized execution</strong></td><td>Process columns in batches with SIMD, not row by row.</td><td>Uses the CPU and caches efficiently - several times faster per core.</td></tr>
   <tr><td><strong>MPP parallelism</strong></td><td>Spread the scan across many worker nodes.</td><td>Scales <em>out</em>: throw more machines at a bigger scan. The opposite of OLTP's single-box ceiling.</td></tr>
   <tr><td><strong>Join strategy</strong></td><td>Pick how to join: <em>broadcast</em> a small table to every node, vs <em>shuffle</em> both tables by the join key.</td><td>Broadcasting a small table avoids a costly shuffle entirely; choosing the wrong one is a top cause of slow analytical queries.</td></tr>
   <tr><td><strong>Materialized views / pre-aggregation</strong></td><td>Precompute common rollups (e.g. daily totals) ahead of time.</td><td>Turns a billion-row scan into a tiny lookup of already-summarised data.</td></tr>
   <tr><td><strong>Caching</strong></td><td>Cache results and hot data (result cache, local SSD cache).</td><td>Repeated dashboard queries skip the scan entirely.</td></tr>
-  <tr><td><strong>Bloom filters</strong></td><td>Compact per-file "is this value possibly here?" filters.</td><td>Skip files for equality filters on high-cardinality columns — ones with very many distinct values, like an email or UUID — where the min/max range is too wide to rule anything out.</td></tr>
+  <tr><td><strong>Bloom filters</strong></td><td>Compact per-file "is this value possibly here?" filters.</td><td>Skip files for equality filters on high-cardinality columns - ones with very many distinct values, like an email or UUID - where the min/max range is too wide to rule anything out.</td></tr>
 </table>
 
 <div class="callout cy reveal">
   <p style="margin:.2em 0"><span class="t">The mirror image of OLTP</span></p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">OLTP optimization = "read <em>fewer pages</em> to find a few rows" (indexes, caching). OLAP optimization = "read <em>fewer bytes</em> of a giant scan, then parallelize the rest" (pruning, skipping, columnar compression, MPP). Same goal — do less I/O — but pursued from opposite directions because the workloads are opposite.</p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">OLTP optimization = "read <em>fewer pages</em> to find a few rows" (indexes, caching). OLAP optimization = "read <em>fewer bytes</em> of a giant scan, then parallelize the rest" (pruning, skipping, columnar compression, MPP). Same goal - do less I/O - but pursued from opposite directions because the workloads are opposite.</p>
 </div>
+<div class="cx reveal"><span>sort or cluster <b>so skipping works</b></span><span>broadcast <b>small tables</b></span><span class="w">tiny files <b>hurt here too</b></span></div>
+<p class="godeeper reveal"><b>Go deeper</b><a href="../spark-kafka-streaming/#s10">Spark §10: the tuning playbook</a></p>
+
 
 <!-- 12 -->
-<h2 id="compare" class="reveal"><span class="hico"><svg class="ico"><use href="#i-blocks"/></svg></span><span class="n">12.</span> Side-by-side &amp; when to use which</h2>
+<p class="promptline">~/oltp-vs-olap <b>❯</b> decision · one table</p>
+<h2 id="compare" class="reveal"><span class="hico"><svg class="ico"><use href="#i-blocks"/></svg></span><span class="n">12.</span><span>Side-by-side &amp; when to use which</span></h2>
+<p class="sectionsub reveal">The workload decides the layout, and the layout decides everything else</p>
 <p class="reveal lead">Everything in this article reduces to one table. Read it top to bottom and notice how the <em>workload</em> (row 1) forces every other choice.</p>
 
 <table class="reveal">
@@ -708,7 +779,7 @@ h2 .n{color:var(--blue2,#5C78FF)}
 <h3 class="reveal">So which do you use?</h3>
 
 <figure class="reveal" style="margin:1.4em 0;background:#1C1C2A;border:1px solid #3C4356;border-radius:10px;padding:1.2em 1em 1em;overflow:hidden">
-<figcaption style="font-size:12px;color:#E7E7EE;text-align:center;margin-bottom:.8em;letter-spacing:.06em;text-transform:uppercase">A decision shortcut — what is the query really doing?</figcaption>
+<figcaption style="font-size:12px;color:#E7E7EE;text-align:center;margin-bottom:.8em;letter-spacing:.06em;text-transform:uppercase">A decision shortcut - what is the query really doing?</figcaption>
 <svg viewBox="0 0 720 340" width="100%" style="display:block;max-width:720px;margin:0 auto" font-family="'JetBrains Mono',monospace" aria-label="Decision: few rows by key leads to OLTP row store; scans and aggregates lead to OLAP column store; in practice both are used together">
   <defs><marker id="fl-ar" markerWidth="9" markerHeight="9" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 z" fill="#5C78FF"/></marker></defs>
   <!-- question -->
@@ -745,65 +816,78 @@ h2 .n{color:var(--blue2,#5C78FF)}
 </figure>
 
 <ul class="reveal">
-  <li>Powering an <strong>application</strong> — user accounts, orders, inventory, anything that reads/writes individual records live? <strong>OLTP.</strong></li>
-  <li>Powering <strong>reports, dashboards, BI</strong> (business-intelligence reporting)<strong>, ML features</strong> — anything that crunches large history into summaries? <strong>OLAP.</strong></li>
+  <li>Powering an <strong>application</strong> - user accounts, orders, inventory, anything that reads/writes individual records live? <strong>OLTP.</strong></li>
+  <li>Powering <strong>reports, dashboards, BI</strong> (business-intelligence reporting)<strong>, ML features</strong> - anything that crunches large history into summaries? <strong>OLAP.</strong></li>
   <li>Both, which is the norm: run OLTP for the app, copy data into OLAP for analytics, and keep heavy reporting off the production database. The pipeline that moves data between them is the daily work of data engineering.</li>
 </ul>
 
 <div class="callout reveal">
   <p style="margin:.2em 0"><span class="t">The line is blurring (HTAP &amp; the lakehouse)</span></p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">Newer systems try to do both at once — <strong>HTAP</strong> (Hybrid Transactional/Analytical Processing) databases keep a row store for writes and a column store for reads in sync; <strong>lakehouse</strong> formats like Delta Lake and Iceberg add transactions and updates on top of columnar files. The two worlds are converging — but the underlying trade-off between row and column layout is physics, and it never fully goes away. Knowing which side of it you're on is the whole game.</p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">Newer systems try to do both at once - <strong>HTAP</strong> (Hybrid Transactional/Analytical Processing) databases keep a row store for writes and a column store for reads in sync; <strong>lakehouse</strong> formats like Delta Lake and Iceberg add transactions and updates on top of columnar files. The two worlds are converging - but the underlying trade-off between row and column layout is physics, and it never fully goes away. Knowing which side of it you're on is the whole game.</p>
 </div>
 
 <hr/>
-<p class="reveal" style="color:#9aa0b4;font-size:14.5px">That's both worlds, end to end: how a row store packs whole rows into pages and finds them with B-trees; how to tune it, and why it hits a wall under analytics; then how a column store splits data into Parquet files it can skip, read column-by-column, and crunch across many nodes. The through-line worth remembering: <em>row layout makes record access cheap, column layout makes scan access cheap — and that one physical choice decides everything else.</em></p>
+<p class="reveal" style="color:#9aa0b4;font-size:14.5px">That's both worlds, end to end: how a row store packs whole rows into pages and finds them with B-trees; how to tune it, and why it hits a wall under analytics; then how a column store splits data into Parquet files it can skip, read column-by-column, and crunch across many nodes. The through-line worth remembering: <em>row layout makes record access cheap, column layout makes scan access cheap - and that one physical choice decides everything else.</em></p>
 
 <div class="gloss reveal">
   <h4>❯ A note on specific databases</h4>
-  <p style="margin:0 0 10px;font-size:13.5px;color:#cdd0dd">This article stayed general on purpose — "a row store," "an OLTP database" — because the concepts apply everywhere. For the curious, here's how a couple of real engines differ on the details above:</p>
+  <p style="margin:0 0 10px;font-size:13.5px;color:#cdd0dd">This article stayed general on purpose - "a row store," "an OLTP database" - because the concepts apply everywhere. For the curious, here's how a couple of real engines differ on the details above:</p>
   <dl>
     <dt>Page size</dt><dd>PostgreSQL and SQL Server both default to 8&nbsp;KB pages; MySQL/InnoDB uses a larger 16&nbsp;KB page.</dd>
-    <dt>Heap vs. clustered</dt><dd>PostgreSQL tables are always heaps — every index, including the primary key, is a separate structure pointing back into the heap. MySQL/InnoDB always clusters a table on its primary key. SQL Server lets you choose either, per table.</dd>
+    <dt>Heap vs. clustered</dt><dd>PostgreSQL tables are always heaps - every index, including the primary key, is a separate structure pointing back into the heap. MySQL/InnoDB always clusters a table on its primary key. SQL Server lets you choose either, per table.</dd>
   </dl>
 </div>
+<p class="godeeper reveal"><b>Go deeper</b><a href="../data-engineering-fundamentals/#s03">Fundamentals §03: OLTP vs OLAP, rows vs columns</a></p>
+
+
+<!-- cheat sheet -->
+<p class="promptline">~/oltp-vs-olap <b>❯</b> reference · questions → answers</p>
+<h2 id="cheat" class="reveal"><span class="hico"><svg class="ico"><use href="#i-blocks"/></svg></span><span class="n">13.</span><span>Cheat sheet</span></h2>
+<p class="sectionsub reveal">The questions this article answers, one line each</p>
+<table class="reveal">
+<tr><th>Question</th><th>Answer</th></tr>
+<tr><td>OLTP or OLAP for an app backend?</td><td>OLTP: point reads and writes by key, in milliseconds</td></tr><tr><td>OLTP or OLAP for dashboards?</td><td>OLAP: scans and aggregates over history, scaled out</td></tr><tr><td>Why is a row store bad at analytics?</td><td>It reads every column of every row to use a few columns</td></tr><tr><td>Why is a column store bad at single-row updates?</td><td>One row is spread across many column chunks, in immutable files</td></tr><tr><td>What makes a B-tree lookup fast?</td><td>A wide, balanced tree: 3-4 reads, with the top levels cached</td></tr><tr><td>Why are writes fast and durable?</td><td>The WAL: append to a sequential log, flush pages later</td></tr><tr><td>A query suddenly got slow?</td><td>Check the plan with EXPLAIN and refresh statistics with ANALYZE</td></tr><tr><td>How does OLAP skip data?</td><td>Partition pruning, then min/max data skipping, then column pruning</td></tr><tr><td>What makes skipping effective?</td><td>Sorting or clustering so each file holds a narrow range</td></tr><tr><td>Can one system do both?</td><td>HTAP and lakehouses narrow the gap; the row vs column trade-off remains</td></tr>
+</table>
 
 <!-- glossary -->
-<h2 id="glossary" class="reveal"><span class="hico"><svg class="ico"><use href="#i-book"/></svg></span><span class="n">13.</span> ＊ · Glossary</h2>
+<p class="promptline">~/oltp-vs-olap <b>❯</b> reference · every term in one place</p>
+<h2 id="glossary" class="reveal"><span class="hico"><svg class="ico"><use href="#i-book"/></svg></span><span class="n">14.</span><span>Glossary</span></h2>
+<p class="sectionsub reveal">Skim it first if you are new, or come back whenever a word feels rushed</p>
 <div class="gloss reveal">
   <dl>
-    <dt>OLTP</dt><dd>Online Transaction Processing — databases for many small, live read/write operations on individual rows (the app's database).</dd>
-    <dt>OLAP</dt><dd>Online Analytical Processing — databases for large scans and aggregations over history (the reporting/analytics database).</dd>
+    <dt>OLTP</dt><dd>Online Transaction Processing - databases for many small, live read/write operations on individual rows (the app's database).</dd>
+    <dt>OLAP</dt><dd>Online Analytical Processing - databases for large scans and aggregations over history (the reporting/analytics database).</dd>
     <dt>ACID</dt><dd>The correctness guarantees of a transaction: Atomic (all-or-nothing), Consistent, Isolated, Durable (survives crashes).</dd>
-    <dt>ETL / ELT</dt><dd>Extract, Transform, Load — the pipeline that copies and reshapes data from OLTP into OLAP (ELT just reorders the last two steps).</dd>
-    <dt>I/O</dt><dd>Input/Output — the reads and writes that move data between disk and memory; the main cost a database tries to minimise.</dd>
+    <dt>ETL / ELT</dt><dd>Extract, Transform, Load - the pipeline that copies and reshapes data from OLTP into OLAP (ELT just reorders the last two steps).</dd>
+    <dt>I/O</dt><dd>Input/Output - the reads and writes that move data between disk and memory; the main cost a database tries to minimise.</dd>
     <dt>Row store</dt><dd>Storage that keeps all of a row's columns physically together. Great for whole-row access.</dd>
     <dt>Column store</dt><dd>Storage that keeps all of one column's values together. Great for scanning few columns over many rows.</dd>
     <dt>Page / block</dt><dd>The fixed-size unit (e.g. 8–16 KB) a database reads from and writes to disk. A table is a sequence of pages.</dd>
     <dt>Heap</dt><dd>A table whose pages are unordered; rows go wherever there's space.</dd>
-    <dt>B-tree</dt><dd>A balanced, sorted tree index that locates a row in O(log n) — a few hops instead of a full scan.</dd>
+    <dt>B-tree</dt><dd>A balanced, sorted tree index that locates a row in O(log n) - a few hops instead of a full scan.</dd>
     <dt>Clustered index</dt><dd>A table physically stored in primary-key order inside a B-tree's leaves.</dd>
     <dt>Buffer pool</dt><dd>The in-RAM cache of recently used pages; reads/writes pass through it to avoid disk.</dd>
     <dt>Write-ahead log (WAL)</dt><dd>A sequential journal written before pages, making commits both fast and crash-safe.</dd>
     <dt>Query optimizer</dt><dd>The component that chooses the cheapest execution plan using table statistics.</dd>
     <dt>Query plan</dt><dd>The chosen step-by-step strategy for running a query (seen via <code>EXPLAIN</code>).</dd>
-    <dt>Full table scan</dt><dd>Reading every page of a table — what happens with no useful index.</dd>
+    <dt>Full table scan</dt><dd>Reading every page of a table - what happens with no useful index.</dd>
     <dt>Parquet</dt><dd>The dominant open columnar file format: row groups → column chunks → pages, with a stats footer.</dd>
     <dt>Row group</dt><dd>A horizontal slice of a Parquet file (~1M rows), stored column-by-column inside.</dd>
     <dt>Column chunk</dt><dd>All values of one column within one row group, contiguous and compressed.</dd>
     <dt>Footer / metadata</dt><dd>The end of a Parquet file holding the schema and per-chunk min/max stats.</dd>
     <dt>Partitioning</dt><dd>Splitting a dataset into folders by a key (often date) so queries skip whole folders.</dd>
-    <dt>Partition pruning</dt><dd>Skipping partition folders that a filter rules out — the cheapest big win in OLAP.</dd>
+    <dt>Partition pruning</dt><dd>Skipping partition folders that a filter rules out - the cheapest big win in OLAP.</dd>
     <dt>Data skipping / zone maps</dt><dd>Using per-chunk min/max stats to skip data that can't match a filter.</dd>
     <dt>Projection pushdown</dt><dd>Reading only the columns a query references (column pruning).</dd>
     <dt>Predicate pushdown</dt><dd>Applying <code>WHERE</code> filters at the scan, before later operators.</dd>
     <dt>Vectorized execution</dt><dd>Processing columns in batches rather than one row at a time, avoiding per-row overhead.</dd>
-    <dt>SIMD</dt><dd>Single Instruction, Multiple Data — one CPU instruction that operates on many values at once; a big part of why batch (vectorized) processing is fast.</dd>
+    <dt>SIMD</dt><dd>Single Instruction, Multiple Data - one CPU instruction that operates on many values at once; a big part of why batch (vectorized) processing is fast.</dd>
     <dt>Parquet / ORC</dt><dd>The two dominant open columnar file formats; ORC is an alternative to Parquet with the same row-group + column-chunk + stats idea.</dd>
-    <dt>Bloom filter</dt><dd>A compact per-file structure answering "is this value possibly here?" — lets a query skip files for equality filters on high-cardinality columns.</dd>
-    <dt>MPP</dt><dd>Massively Parallel Processing — splitting a query across many worker nodes that scan in parallel.</dd>
+    <dt>Bloom filter</dt><dd>A compact per-file structure answering "is this value possibly here?" - lets a query skip files for equality filters on high-cardinality columns.</dd>
+    <dt>MPP</dt><dd>Massively Parallel Processing - splitting a query across many worker nodes that scan in parallel.</dd>
     <dt>Shuffle</dt><dd>Redistributing data across nodes (e.g. by <code>GROUP BY</code> key) so related rows meet to be combined.</dd>
     <dt>Materialized view</dt><dd>A precomputed, stored query result (e.g. a daily rollup) that turns a big scan into a small lookup.</dd>
-    <dt>HTAP</dt><dd>Hybrid Transactional/Analytical Processing — systems that serve both OLTP and OLAP from one place.</dd>
+    <dt>HTAP</dt><dd>Hybrid Transactional/Analytical Processing - systems that serve both OLTP and OLAP from one place.</dd>
   </dl>
 </div>
 
