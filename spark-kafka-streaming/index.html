@@ -40,6 +40,7 @@
   a{color:var(--cyan2);text-decoration:none;border-bottom:1px dotted #5AC8FF66}
   a:hover{color:#fff;border-bottom-color:#fff}
   code{font-family:var(--font);background:#1D1D26;color:#5AC8FF;padding:1px 7px;border-radius:5px;font-size:.9em;border:1px solid var(--line)}
+  p code,li code{overflow-wrap:anywhere}
   pre{background:#1D1D26;border:1px solid var(--line);border-radius:12px;padding:16px 20px;margin:20px auto;max-width:820px;overflow-x:auto}
   pre code{background:none;border:none;padding:0;color:#dcdce4;font-size:13px;line-height:1.65;white-space:pre}
   pre .c{color:#6B6B78}
@@ -986,7 +987,7 @@ AQE      tasks=  9  median=  160,245  max=  613,600</pre></div>
 
 <h3 class="reveal">Sizing executors: the arithmetic interviewers want</h3>
 <div class="prose reveal">
-<p>Take nodes with 16 cores and 64 GB. Leave 1 core and about 1 GB for the OS and node daemons: 15 cores, 63 GB. The common rule is <b>about 5 cores per executor</b> (more cores per JVM means more garbage-collection pressure and contention on the executor's disk and network; fewer means more JVMs wasting memory each). That gives 3 executors per node with 21 GB each, of which roughly 10% is overhead: <code style="white-space:nowrap">--executor-cores 5 --executor-memory 19g</code>, leaving ~2 GB of <code>memoryOverhead</code>. Each core then has about 3.8 GB of heap, and with unified memory at 60% of the heap after the 300 MB reserved, about 2.2 GB per running task. With 128 MB partitions, that is comfortable; with 2 GB partitions it spills.</p>
+<p>Take nodes with 16 cores and 64 GB. Leave 1 core and about 1 GB for the OS and node daemons: 15 cores, 63 GB. The common rule is <b>about 5 cores per executor</b> (more cores per JVM means more garbage-collection pressure and contention on the executor's disk and network; fewer means more JVMs wasting memory each). That gives 3 executors per node with 21 GB each, of which roughly 10% is overhead: <code>--executor-cores 5 --executor-memory 19g</code>, leaving ~2 GB of <code>memoryOverhead</code>. Each core then has about 3.8 GB of heap, and with unified memory at 60% of the heap after the 300 MB reserved, about 2.2 GB per running task. With 128 MB partitions, that is comfortable; with 2 GB partitions it spills.</p>
 </div>
 
 <h3 class="reveal">Caching</h3>
@@ -1417,6 +1418,76 @@ plain UDF      1.41s   python operator: [&#x27;BatchEvalPython&#x27;]</pre></div
 <tr><td>4 · Scala/Java UDF</td><td>stays in the JVM, still opaque to the optimizer</td><td>a hot path a team already maintains in Scala</td></tr>
 </tbody>
 </table>
+</div>
+
+<h3 class="reveal">Nested data: arrays, structs, maps and JSON</h3>
+<div class="prose reveal">
+<p>Real sources rarely send flat rows. An order arrives as JSON with an array of line items and a map of tags, and the interview prompt is "flatten this" or "why is <code>from_json</code> returning nulls?". Everything needed is built in, so none of it should become a UDF. <code>from_json</code> parses a string into typed columns, <code>explode</code> turns an array into rows, higher-order functions (<code>transform</code>, <code>filter</code>, <code>aggregate</code>, <code>exists</code>) work inside an array without exploding it, and <code>collect_list</code> goes back from rows to an array:</p>
+</div>
+
+<pre class="reveal"><code><span class="ln"> 1</span>  <span class="c"># orders arrive as JSON strings: parse, explode, aggregate back, all built-in</span>
+<span class="ln"> 2</span>  <span class="k">from</span> pyspark.sql <span class="k">import</span> functions <span class="k">as</span> F
+<span class="ln"> 3</span>  
+<span class="ln"> 4</span>  raw = spark.createDataFrame([
+<span class="ln"> 5</span>      (<span class="g">'{"order_id": 1, "items": [{"sku": "tea", "qty": 2, "price": 4.5},'</span>
+<span class="ln"> 6</span>       <span class="g">' {"sku": "mug", "qty": 1, "price": 12.0}], "tags": {"channel": "app"}}'</span>,),
+<span class="ln"> 7</span>      (<span class="g">'{"order_id": 2, "items": [{"sku": "tea", "qty": 1, "price": 4.5}],'</span>
+<span class="ln"> 8</span>       <span class="g">' "tags": {"channel": "web", "promo": "XMAS"}}'</span>,),
+<span class="ln"> 9</span>  ], [<span class="g">"json"</span>])
+<span class="ln">10</span>  
+<span class="ln">11</span>  sample = F.schema_of_json(F.lit(raw.first().json))           <span class="c"># infer from ONE row</span>
+<span class="ln">12</span>  print(<span class="g">"inferred:"</span>, spark.range(1).select(sample).first()[0])
+<span class="ln">13</span>  ddl = (<span class="g">"order_id INT, tags MAP&lt;STRING, STRING&gt;, "</span>            <span class="c"># declare it instead</span>
+<span class="ln">14</span>         <span class="g">"items ARRAY&lt;STRUCT&lt;sku: STRING, qty: INT, price: DOUBLE&gt;&gt;"</span>)
+<span class="ln">15</span>  orders = raw.select(F.from_json(<span class="g">"json"</span>, ddl).alias(<span class="g">"o"</span>)).select(<span class="g">"o.*"</span>)
+<span class="ln">16</span>  
+<span class="ln">17</span>  lines = orders.select(<span class="g">"order_id"</span>, F.explode(<span class="g">"items"</span>).alias(<span class="g">"item"</span>))   <span class="c"># row per item</span>
+<span class="ln">18</span>  lines.select(<span class="g">"order_id"</span>, <span class="g">"item.sku"</span>, <span class="g">"item.qty"</span>).show()
+<span class="ln">19</span>  
+<span class="ln">20</span>  orders.select(                                    <span class="c"># no explode, no UDF: per-row arrays</span>
+<span class="ln">21</span>      <span class="g">"order_id"</span>,
+<span class="ln">22</span>      F.size(<span class="g">"items"</span>).alias(<span class="g">"n_items"</span>),
+<span class="ln">23</span>      F.element_at(<span class="g">"items"</span>, 1)[<span class="g">"sku"</span>].alias(<span class="g">"first_sku"</span>),               <span class="c"># 1-based</span>
+<span class="ln">24</span>      F.array_contains(F.transform(<span class="g">"items"</span>, <span class="k">lambda</span> i: i[<span class="g">"sku"</span>]), <span class="g">"mug"</span>).alias(<span class="g">"has_mug"</span>),
+<span class="ln">25</span>      F.aggregate(<span class="g">"items"</span>, F.lit(0.0),
+<span class="ln">26</span>                  <span class="k">lambda</span> acc, i: acc + i[<span class="g">"qty"</span>] * i[<span class="g">"price"</span>]).alias(<span class="g">"total"</span>),
+<span class="ln">27</span>      F.col(<span class="g">"tags"</span>)[<span class="g">"promo"</span>].alias(<span class="g">"promo"</span>),                            <span class="c"># absent key: NULL</span>
+<span class="ln">28</span>  ).show()
+<span class="ln">29</span>  
+<span class="ln">30</span>  (lines.groupBy(<span class="g">"item.sku"</span>)                        <span class="c"># and back: rows to an array</span>
+<span class="ln">31</span>        .agg(F.collect_list(<span class="g">"order_id"</span>).alias(<span class="g">"orders"</span>), F.sum(<span class="g">"item.qty"</span>).alias(<span class="g">"qty"</span>))
+<span class="ln">32</span>        .orderBy(<span class="g">"sku"</span>).show())</code></pre>
+<div class="res reveal"><p class="cap">output · Spark 4.0.5 · local[4] · real run</p><pre class="plan">inferred: STRUCT&lt;items: ARRAY&lt;STRUCT&lt;price: DOUBLE, qty: BIGINT, sku: STRING&gt;&gt;, order_id: BIGINT, tags: STRUCT&lt;channel: STRING&gt;&gt;
++--------+---+---+
+|order_id|sku|qty|
++--------+---+---+
+|       1|tea|  2|
+|       1|mug|  1|
+|       2|tea|  1|
++--------+---+---+
+
++--------+-------+---------+-------+-----+-----+
+|order_id|n_items|first_sku|has_mug|total|promo|
++--------+-------+---------+-------+-----+-----+
+|       1|      2|      tea|   true| 21.0| NULL|
+|       2|      1|      tea|  false|  4.5| XMAS|
++--------+-------+---------+-------+-----+-----+
+
++---+------+---+
+|sku|orders|qty|
++---+------+---+
+|mug|   [1]|  1|
+|tea|[1, 2]|  3|
++---+------+---+</pre></div>
+
+<div class="prose reveal">
+<p>Four things to say out loud. First, <b>declare the schema</b>. <code>schema_of_json</code> inferred it from one sample row, so <code>tags</code> became a struct with only <code>channel</code>, and the second order's <code>promo</code> would be dropped without an error. A JSON object with open-ended keys is a <code>MAP</code>; a fixed record is a <code>STRUCT</code>. Fields that do not match the declared types come back as NULL, which is the usual answer to "why nulls?". Second, <b>explode multiplies rows</b>: two orders became three item rows, so a count or a sum after it counts line items, not orders, the same fan-out as a join on a non-unique key. <code>explode</code> also drops an order whose array is empty or NULL; <code>explode_outer</code> keeps it with a NULL item. Third, the per-order <code>total</code> and <code>has_mug</code> never left the row: <code>transform</code> and <code>aggregate</code> run inside the JVM like any built-in (the table above), so prefer them over explode-then-regroup when the answer is per parent row. Fourth, <code>collect_list</code> gives no order guarantee after a shuffle; sort the array (<code>array_sort</code>) when order matters, and use <code>collect_set</code> to drop duplicates.</p>
+<p>When the shape is not known in advance, Spark 4.0 also has the <code>VARIANT</code> type: <code>parse_json</code> stores the document in a binary form without a schema, and <code>variant_get</code> or the <code>col:path</code> syntax extracts fields at query time. It trades the type checks of a declared schema for flexibility, which suits a bronze layer. On Databricks it is also how ingestion handles semi-structured data (<a href="/building-on-databricks/#s04">Building on Databricks §04</a>).</p>
+</div>
+
+<div class="def reveal">
+<p class="t">They will ask: "Flatten nested JSON with an array of items, but keep orders that have no items."</p>
+<p style="margin:0"><code>from_json</code> with a declared schema (open-ended keys as a <code>MAP</code>), then <code>explode_outer</code> on the array and <code>item.*</code> to spread the struct into columns. Name the fan-out: any aggregate after the explode is per item, so aggregate per order first or count distinct order ids. If only per-order values are needed, skip the explode and use <code>aggregate</code> or <code>transform</code> on the array.</p>
 </div>
 
 <h3 class="reveal">Window functions: a shuffle and a sort</h3>
@@ -2596,6 +2667,67 @@ after round 5   state rows  no watermark: 10,000   watermark:  2,000</pre></div>
 <tr><td>custom logic per key</td><td><code>transformWithState</code> (Spark 4.0) with timers and TTL, or <code>applyInPandasWithState</code></td></tr>
 </tbody>
 </table>
+</div>
+
+<h3 class="reveal">Custom state per key: transformWithState</h3>
+<div class="prose reveal">
+<p>Windows, dedup and joins cover most stateful work. Some logic is a small state machine per key instead: alert on the third failed login in a row, but reset on a success; open a session on a custom rule; send one reminder per day. For that, Spark 4.0 adds <b><code>transformWithState</code></b> (in Python, <code>transformWithStateInPandas</code>), the successor to <code>mapGroupsWithState</code> and <code>applyInPandasWithState</code>. A <b>stateful processor</b> holds named state variables per key (<code>ValueState</code>, <code>ListState</code>, <code>MapState</code>), can register processing-time or event-time <b>timers</b>, and can give each variable a <b>TTL</b>. It needs the RocksDB state store:</p>
+</div>
+
+<pre class="reveal"><code><span class="ln"> 1</span>  <span class="c"># per-user state no window can express: alert on the 3rd failed login in a row</span>
+<span class="ln"> 2</span>  <span class="k">import</span> json, tempfile
+<span class="ln"> 3</span>  <span class="k">import</span> pandas <span class="k">as</span> pd
+<span class="ln"> 4</span>  <span class="k">from</span> pyspark.sql.streaming <span class="k">import</span> StatefulProcessor, StatefulProcessorHandle
+<span class="ln"> 5</span>  
+<span class="ln"> 6</span>  spark.conf.set(<span class="g">"spark.sql.streaming.stateStore.providerClass"</span>,        <span class="c"># required by</span>
+<span class="ln"> 7</span>                 <span class="g">"org.apache.spark.sql.execution.streaming.state."</span>      <span class="c"># transformWithState</span>
+<span class="ln"> 8</span>                 <span class="g">"RocksDBStateStoreProvider"</span>)
+<span class="ln"> 9</span>  
+<span class="ln">10</span>  <span class="k">class</span> FailedLogins(StatefulProcessor):
+<span class="ln">11</span>      <span class="k">def</span> init(self, handle: StatefulProcessorHandle) -&gt; <span class="k">None</span>:
+<span class="ln">12</span>          self.fails = handle.getValueState(<span class="g">"fails"</span>, <span class="g">"n INT"</span>)           <span class="c"># one value per key</span>
+<span class="ln">13</span>  
+<span class="ln">14</span>      <span class="k">def</span> handleInputRows(self, key, rows, timerValues):
+<span class="ln">15</span>          n = self.fails.get()[0] <span class="k">if</span> self.fails.exists() <span class="k">else</span> 0
+<span class="ln">16</span>          alerts = []
+<span class="ln">17</span>          <span class="k">for</span> pdf <span class="k">in</span> rows:
+<span class="ln">18</span>              <span class="k">for</span> ok <span class="k">in</span> pdf[<span class="g">"ok"</span>]:
+<span class="ln">19</span>                  n = 0 <span class="k">if</span> ok <span class="k">else</span> n + 1                                <span class="c"># success resets</span>
+<span class="ln">20</span>                  <span class="k">if</span> n == 3:
+<span class="ln">21</span>                      alerts.append(n)
+<span class="ln">22</span>                      n = 0
+<span class="ln">23</span>          self.fails.update((n,))                                       <span class="c"># kept for next batch</span>
+<span class="ln">24</span>          <span class="k">if</span> alerts:
+<span class="ln">25</span>              <span class="k">yield</span> pd.DataFrame({<span class="g">"user"</span>: key[0], <span class="g">"alert_at"</span>: pd.Series(alerts, dtype=<span class="g">"int32"</span>)})
+<span class="ln">26</span>  
+<span class="ln">27</span>      <span class="k">def</span> close(self) -&gt; <span class="k">None</span>:
+<span class="ln">28</span>          <span class="k">pass</span>
+<span class="ln">29</span>  
+<span class="ln">30</span>  src, chk = tempfile.mkdtemp(), tempfile.mkdtemp()
+<span class="ln">31</span>  alerts = (spark.readStream.schema(<span class="g">"user STRING, ok BOOLEAN"</span>).json(src)
+<span class="ln">32</span>            .groupBy(<span class="g">"user"</span>)
+<span class="ln">33</span>            .transformWithStateInPandas(statefulProcessor=FailedLogins(),
+<span class="ln">34</span>                                        outputStructType=<span class="g">"user STRING, alert_at INT"</span>,
+<span class="ln">35</span>                                        outputMode=<span class="g">"Update"</span>, timeMode=<span class="g">"None"</span>))
+<span class="ln">36</span>  q = (alerts.writeStream.format(<span class="g">"memory"</span>).queryName(<span class="g">"alerts"</span>).outputMode(<span class="g">"update"</span>)
+<span class="ln">37</span>       .option(<span class="g">"checkpointLocation"</span>, chk).start())
+<span class="ln">38</span>  
+<span class="ln">39</span>  batches = [[(<span class="g">"ana"</span>, <span class="k">False</span>), (<span class="g">"ana"</span>, <span class="k">False</span>), (<span class="g">"bo"</span>, <span class="k">False</span>)],          <span class="c"># ana 2, bo 1</span>
+<span class="ln">40</span>             [(<span class="g">"ana"</span>, <span class="k">False</span>), (<span class="g">"bo"</span>, <span class="k">True</span>), (<span class="g">"bo"</span>, <span class="k">False</span>)],            <span class="c"># ana reaches 3</span>
+<span class="ln">41</span>             [(<span class="g">"bo"</span>, <span class="k">False</span>), (<span class="g">"bo"</span>, <span class="k">False</span>), (<span class="g">"ana"</span>, <span class="k">False</span>)]]           <span class="c"># bo reaches 3</span>
+<span class="ln">42</span>  <span class="k">for</span> i, batch <span class="k">in</span> enumerate(batches, 1):
+<span class="ln">43</span>      <span class="k">with</span> open(<span class="g">f"</span>{src}<span class="g">/b</span>{i}<span class="g">.json"</span>, <span class="g">"w"</span>) <span class="k">as</span> f:
+<span class="ln">44</span>          f.writelines(json.dumps({<span class="g">"user"</span>: u, <span class="g">"ok"</span>: ok}) + <span class="g">"\n"</span> <span class="k">for</span> u, ok <span class="k">in</span> batch)
+<span class="ln">45</span>      q.processAllAvailable()
+<span class="ln">46</span>      print(<span class="g">f"after batch </span>{i}<span class="g">:"</span>, sorted(tuple(r) <span class="k">for</span> r <span class="k">in</span> spark.table(<span class="g">"alerts"</span>).collect()))
+<span class="ln">47</span>  q.stop()</code></pre>
+<div class="res reveal"><p class="cap">output · Spark 4.0.5 · local[4] · real run</p><pre class="plan">after batch 1: []
+after batch 2: [(&#x27;ana&#x27;, 3)]
+after batch 3: [(&#x27;ana&#x27;, 3), (&#x27;bo&#x27;, 3)]</pre></div>
+
+<div class="prose reveal">
+<p>The count lives in the state store, not in the batch. ana had two failures in batch 1, which produced no output, and the third, in batch 2, raised the alert. bo's success in batch 2 reset the count, so bo needed three more failures and alerted in batch 3. No window could express "three in a row, reset on success", because the rule depends on order and on history, not on a time range.</p>
+<p>The same warning as for <code>dropDuplicates</code> applies: state that is never cleared grows with every new key. Clear it in code (<code>self.fails.clear()</code>), give the variable a TTL (<code>ttlDurationMs</code> in <code>getValueState</code>), or register a timer and clear the key in <code>handleExpiredTimer</code>. The state also lives in the checkpoint, so changing a state variable's schema is a migration, not a redeploy.</p>
 </div>
 
 <div class="def reveal">

@@ -590,7 +590,7 @@ their sum: 2418  true distinct users: 996</pre></div>
 
 <div class="prose reveal">
 <p>On Dec 31 the two accounts hold 200 together, which is true. Summing across the three days gives 520, money that never existed; the average daily total, 173.33, is the number an "average balance in the period" question wants. Distinct users per channel are each correct, but their sum is 2,418 while only 996 distinct users exist, because most users visit on more than one channel. A distinct count has to be recomputed from rows (or from a mergeable sketch such as HyperLogLog) at every level of the rollup.</p>
-<p>The modeling consequence: write the additivity down next to each measure, and let the semantic layer carry it. Metric definitions in dbt's MetricFlow, Databricks metric views or Cube declare how a measure aggregates, so a dashboard cannot sum a balance across months by accident. Pre-aggregated tables are where the trap usually closes: a daily table of "distinct users" looks reusable for a monthly number, and it is not.</p>
+<p>The modeling consequence: write the additivity down next to each measure, and let the semantic layer carry it. Metric definitions in dbt's MetricFlow, Databricks metric views (<a href="/building-on-databricks/#s12">how to write one</a>) or Cube declare how a measure aggregates, so a dashboard cannot sum a balance across months by accident. Pre-aggregated tables are where the trap usually closes: a daily table of "distinct users" looks reusable for a monthly number, and it is not.</p>
 </div>
 
 <div class="def reveal">
