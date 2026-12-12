@@ -182,7 +182,7 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
   <h1>Data Engineering System Design Interviews</h1>
   <p class="dek">The design round as it is run in 2026: an open prompt, five minutes of questions, a number behind every box, two deep dives the interviewer picks, and a walk through everything that breaks. This page drills the framework, the ten building blocks of any data platform, the failure modes behind the follow-ups, and five designs walked end to end, with the numbers measured on real runs.</p>
   <div class="herobar"></div>
-  <p class="byline">~47 min read · Dec 2026 · a drill book: run every snippet yourself · 20 sections, 16 diagrams, 10 code blocks</p>
+  <p class="byline">~48 min read · Dec 2026 · a drill book: run every snippet yourself · 20 sections, 16 diagrams, 10 code blocks</p>
 </header>
 
 <div class="wrap">
@@ -323,7 +323,22 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
 <p style="margin:0">"Before I draw anything I'd like to ask a few questions: who uses this and for what decision, how fresh it needs to be, roughly how much data, how long we keep it, and whether the numbers must match finance exactly." Then write the answers on the board; they are the acceptance test for every box you draw next.</p>
 </div>
 
-<div class="cx reveal"><span>ask <b>before</b> drawing</span><span>a number <b>behind each box</b></span><span>a failure <b>at each arrow</b></span></div>
+<h3 class="reveal">The same spine for "tell me about your project"</h3>
+<div class="prose reveal">
+<p>A second-round interviewer, often a senior engineer or an architect, asks about your own project to learn whether you understand it end to end or only the part you coded. Answer with the same left-to-right spine, starting one step earlier, at the business:</p>
+<ol>
+<li><b>The problem.</b> Who the platform was for and what they could not do before: "orders, CRM and partner data sat in three systems, and nobody had one view of a customer".</li>
+<li><b>Sources, with their role.</b> Not a list of names: "Postgres held orders, Salesforce was the CRM, partner files landed in S3 every night".</li>
+<li><b>Ingestion.</b> How each source arrives and how often, CDC, a managed connector, file loading or an API pull, and what makes a rerun safe.</li>
+<li><b>Layers, with their rules.</b> What each layer guaranteed in your project: bronze raw and replayable, silver cleaned and conformed with quality checks, gold modeled for readers, and a semantic layer if there was one.</li>
+<li><b>Consumers.</b> Dashboards, a Genie space, ML features or an API, and the decision each one drives.</li>
+<li><b>Running it.</b> Orchestration, CI/CD, monitoring and alerts, cost; for senior roles also governance: catalog, roles and how PII was handled.</li>
+<li><b>Your part and one hard problem.</b> What you owned, one thing that broke or was hard, what you did about it, and a number: runtime, cost, freshness or incidents.</li>
+</ol>
+<p>Keep the first pass to two or three minutes, then let the interviewer choose where to dig; each step above is a door to a deep dive you should be ready for. If you use AI tools in the work, say how in one sentence (drafting and reviewing code, tests, documentation) before you are asked, because it has become a standard follow-up. Claim only the numbers you can defend in the next question.</p>
+</div>
+
+<div class="cx reveal"><span>ask <b>before</b> drawing</span><span>a number <b>behind each box</b></span><span>a failure <b>at each arrow</b></span><span>your project: <b>the problem first</b></span></div>
 
 <!-- ============================================================ 03 -->
 <p class="promptline">~/data-eng <b>❯</b> estimate · the answers that pick the tools</p>
