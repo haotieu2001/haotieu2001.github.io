@@ -673,7 +673,7 @@
       - <span class="k">run</span>: pip install -r requirements.txt
       - <span class="k">run</span>: pytest -q                      <span class="c"># test</span>
       - <span class="k">run</span>: python -m build                 <span class="c"># produce dist/*.whl</span>
-      - <span class="k">uses</span>: actions/upload-artifact@v4    <span class="c"># save the build for the next job</span>
+      - <span class="k">uses</span>: actions/upload-artifact@v7    <span class="c"># save the build for the next job</span>
         <span class="k">with</span>:
           <span class="k">name</span>: package
           <span class="k">path</span>: dist/
@@ -685,7 +685,7 @@
     <span class="k">runs-on</span>: ubuntu-latest
     <span class="k">environment</span>: production              <span class="c"># attaches approval + prod secrets (set up in Settings → §08)</span>
     <span class="k">steps</span>:
-      - <span class="k">uses</span>: actions/download-artifact@v4  <span class="c"># grab the package built in job 1</span>
+      - <span class="k">uses</span>: actions/download-artifact@v8  <span class="c"># grab the package built in job 1</span>
         <span class="k">with</span>: { <span class="k">name</span>: package, <span class="k">path</span>: dist/ }
       - <span class="k">run</span>: ./scripts/deploy.sh
         <span class="k">env</span>:
@@ -1075,8 +1075,8 @@
 actions/checkout@v6                   <span class="c"># clone the repo</span>
 actions/setup-python@v6               <span class="c"># install Python</span>
 actions/cache@v5                      <span class="c"># cache deps between runs</span>
-actions/upload-artifact@v4            <span class="c"># save a file for later jobs</span>
-actions/download-artifact@v4          <span class="c"># retrieve it</span>
+actions/upload-artifact@v7            <span class="c"># save a file for later jobs</span>
+actions/download-artifact@v8          <span class="c"># retrieve it</span>
 
 <span class="c">── secrets, vars &amp; expressions ───────────────────────</span>
 ${{ secrets.MY_TOKEN }}               <span class="c"># encrypted secret</span>
