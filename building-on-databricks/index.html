@@ -180,7 +180,7 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
   <h1>Building on Databricks for Interviews</h1>
   <p class="dek">The builder&#x27;s side of the platform: Auto Loader and Lakeflow Connect, Declarative Pipelines with expectations and AUTO CDC, Lakeflow Jobs, procedural SQL, metric views and Genie, Real-Time Mode, and the data a model or a RAG agent needs.</p>
   <div class="herobar"></div>
-  <p class="byline">~52 min read · Dec 2026 · a drill book: answer each "they will ask" before reading on · 19 sections, 11 diagrams, 23 code blocks</p>
+  <p class="byline">~1 hr read · Dec 2026 · a drill book: answer each "they will ask" before reading on · 19 sections, 11 diagrams, 23 code blocks</p>
 </header>
 
 <div class="wrap">
@@ -217,7 +217,7 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
   <a href="#s15"><svg class="ico"><use href="#i-spark"/></svg>15 · Data for ML: feature tables, batch inference and monitoring</a>
   <a href="#s16"><svg class="ico"><use href="#i-bot"/></svg>16 · Data for RAG and agents: parsing, chunking, AI Search and Lakebase</a>
   <span class="grp">SHIPPING AND THE DAY ITSELF</span>
-  <a href="#s17"><svg class="ico"><use href="#i-play"/></svg>17 · Dev workflow: bundles, Databricks Connect and tests</a>
+  <a href="#s17"><svg class="ico"><use href="#i-play"/></svg>17 · Dev workflow: notebooks, Genie Code, bundles and tests</a>
   <a href="#s18"><svg class="ico"><use href="#i-graph"/></svg>18 · Design: a retailer&#x27;s orders, from files to answers</a>
   <a href="#s19"><svg class="ico"><use href="#i-warn"/></svg>19 · Pitfalls and cheat sheet</a>
 </div>
@@ -404,12 +404,58 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
 </table>
 </div>
 
+<h3 class="reveal">A metadata-driven framework: many tables, one loader</h3>
+<div class="prose reveal">
+<p>Teams with hundreds of source tables do not write a pipeline per table. They write one generic loader and describe every table in a <b>control table</b>: source, target, load type (full or incremental), the watermark column, the merge keys, an active flag. Onboarding a table becomes one reviewed row instead of new code. Three kinds of table carry the framework, and naming them is most of the interview answer:</p>
+<ul>
+<li><b>Driving.</b> The control table, one row per source table, and a parameters table beside it if per-table options (partition or cluster columns, file format, filters) vary a lot.</li>
+<li><b>Tracking.</b> A watermark table with the high-water mark each incremental table has loaded up to. The loader reads it, pulls only newer rows, and advances it only after the write has committed, so a failed run simply repeats (<a href="/data-engineering-fundamentals/#s10">Fundamentals §10</a>).</li>
+<li><b>Auditing.</b> A run log, one row per table per run: run id, start, end, status, rows written, error message. A final task reads it and sends one summary of what loaded and what failed, instead of a hundred separate alerts.</li>
+</ul>
+<p>On Databricks the loader is one notebook or Python file, and a Lakeflow Jobs <b>for each</b> task runs it once per active row (§09), so a failed table is retried or repaired on its own (§10). Lakeflow Connect and a framework are not rivals. Use a managed connector where one exists and the team wants no loader code to own. Build the framework when the sources are many databases or file drops with no connector, when the load rules are your own, or when hundreds of tables must follow one pattern. The trap is a framework that grows into an unowned product: keep the control table small, the loader boring, and both in Git.</p>
+</div>
+
+<p class="file reveal">example · Databricks SQL · a sketch of the pattern, not run here</p>
+<pre class="reveal"><code><span class="ln"> 1</span>  <span class="k">CREATE</span> <span class="k">TABLE</span> ops.ingest_control (             <span class="c">-- driving: one row per source table</span>
+<span class="ln"> 2</span>    table_id      <span class="k">STRING</span>,                       <span class="c">-- 'crm.customers'</span>
+<span class="ln"> 3</span>    source_query  <span class="k">STRING</span>,                       <span class="c">-- SELECT ... FROM customers</span>
+<span class="ln"> 4</span>    target        <span class="k">STRING</span>,                       <span class="c">-- 'main.bronze.crm_customers'</span>
+<span class="ln"> 5</span>    load_type     <span class="k">STRING</span>,                       <span class="c">-- 'full' or 'incremental'</span>
+<span class="ln"> 6</span>    watermark_col <span class="k">STRING</span>,                       <span class="c">-- 'updated_at'</span>
+<span class="ln"> 7</span>    merge_keys    <span class="k">ARRAY</span>&lt;<span class="k">STRING</span>&gt;,
+<span class="ln"> 8</span>    active        <span class="k">BOOLEAN</span>
+<span class="ln"> 9</span>  );
+<span class="ln">10</span>  <span class="k">CREATE</span> <span class="k">TABLE</span> ops.ingest_watermark (           <span class="c">-- tracking: how far each table has loaded</span>
+<span class="ln">11</span>    table_id <span class="k">STRING</span>, last_value <span class="k">TIMESTAMP</span>, updated_at <span class="k">TIMESTAMP</span>);
+<span class="ln">12</span>  <span class="k">CREATE</span> <span class="k">TABLE</span> ops.ingest_runs (                <span class="c">-- auditing: one row per table per run</span>
+<span class="ln">13</span>    run_id <span class="k">STRING</span>, table_id <span class="k">STRING</span>, started_at <span class="k">TIMESTAMP</span>, ended_at <span class="k">TIMESTAMP</span>,
+<span class="ln">14</span>    status <span class="k">STRING</span>, rows_written <span class="k">BIGINT</span>, error <span class="k">STRING</span>);</code></pre>
+
+<p class="file reveal">example · Python · the loader, one for each iteration; helpers omitted, not run here</p>
+<pre class="reveal"><code><span class="ln"> 1</span>  table_id = dbutils.widgets.get(<span class="g">"table_id"</span>)   <span class="c"># one iteration of the for each task</span>
+<span class="ln"> 2</span>  cfg = spark.table(<span class="g">"ops.ingest_control"</span>).where(F.col(<span class="g">"table_id"</span>) == table_id).first()
+<span class="ln"> 3</span>  wm  = spark.table(<span class="g">"ops.ingest_watermark"</span>).where(F.col(<span class="g">"table_id"</span>) == table_id).first()
+<span class="ln"> 4</span>  
+<span class="ln"> 5</span>  query = cfg.source_query
+<span class="ln"> 6</span>  <span class="k">if</span> cfg.load_type == <span class="g">"incremental"</span> <span class="k">and</span> wm:
+<span class="ln"> 7</span>      query += f<span class="g">" WHERE {cfg.watermark_col} &gt; '{wm.last_value}'"</span>   <span class="c"># runs at the source</span>
+<span class="ln"> 8</span>  df = spark.read.format(<span class="g">"jdbc"</span>).options(**jdbc_opts).option(<span class="g">"query"</span>, query).load()
+<span class="ln"> 9</span>  
+<span class="ln">10</span>  write_target(df, cfg)        <span class="c"># MERGE on cfg.merge_keys, or overwrite for a full load</span>
+<span class="ln">11</span>  advance_watermark(cfg, df)   <span class="c"># only after the write committed</span>
+<span class="ln">12</span>  log_run(table_id, df)        <span class="c"># status, rows, error into ops.ingest_runs</span></code></pre>
+
 <div class="def reveal">
 <p class="t">They will ask: "Files land in S3 all day. How do you ingest them?"</p>
 <p style="margin:0">Auto Loader into a bronze streaming table, reading from a Unity Catalog volume or external location, with the checkpoint tracking which files are done. Triggered every few minutes if the latency allows (cheap, the cluster stops), continuous only if it must be. Keep bronze close to raw: all columns, the source file name from <code>_metadata</code>, and <code>_rescued_data</code> so nothing is silently lost (§04). COPY INTO only if the team wants plain SQL and the file count stays in the thousands.</p>
 </div>
 
-<div class="cx reveal"><span>CTAS <b>re-reads all</b></span><span>COPY INTO <b>skips loaded</b></span><span>Auto Loader <b>the default</b></span><span class="w">Federation <b>hits the source</b></span></div>
+<div class="def reveal">
+<p class="t">They will ask: "You have 300 tables in five source databases. How do you ingest them?"</p>
+<p style="margin:0">One loader, driven by metadata. A control table lists each table's source, target, load type, watermark column and keys; a watermark table records how far each incremental load got; a run log records every run's status, row count and error. A job's for each task runs the loader per active table, so one failure is retried alone, and a last task emails a summary from the run log. Adding table 301 is one row in a pull request. Where a Lakeflow Connect connector covers a source, I'd use it instead and keep the framework for the rest.</p>
+</div>
+
+<div class="cx reveal"><span>CTAS <b>re-reads all</b></span><span>COPY INTO <b>skips loaded</b></span><span>Auto Loader <b>the default</b></span><span class="w">Federation <b>hits the source</b></span><span>metadata framework <b>one row per table</b></span></div>
 
 <!-- ============================================================ 04 -->
 <p class="promptline">~/databricks <b>❯</b> getting data in · the source sends something new</p>
@@ -644,12 +690,38 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
 <p>Expectations check rows. Checks across rows (uniqueness of a key, a row count close to yesterday&#x27;s, totals that reconcile with the source) belong in a materialized view that computes the check, or in a job task that runs after the pipeline and fails the run, see §10. One detail from the docs: a materialized view with expectations is always fully recomputed, not incrementally refreshed, so put row rules on the streaming tables upstream.</p>
 </div>
 
+<h3 class="reveal">Outside a pipeline: DQX, and monitors that need no rules</h3>
+<div class="prose reveal">
+<p>Expectations live inside declarative pipelines. For PySpark jobs and notebooks, <b>DQX</b> (a Databricks Labs library) brings the same idea as a DataFrame API. Each rule has a criticality, <code>error</code> or <code>warn</code>, and is defined in code or as YAML metadata. <code>apply_checks_and_split</code> (or <code>apply_checks_by_metadata_and_split</code> for YAML rules) returns a valid DataFrame and a quarantine DataFrame: rows that fail an error rule go to quarantine, rows that fail only a warn rule stay valid but flagged, and result columns record which rule failed and why. The part interviewers like is the profiler: <code>DQProfiler</code> profiles a sample of a table and <code>DQGenerator</code> drafts candidate rules from that profile, which you review and commit. Great Expectations and Soda do the same job outside Databricks (<a href="/data-engineering-fundamentals/#s15">Fundamentals §15</a>).</p>
+<p>All of these are rules you write. <b>Anomaly detection</b> (part of data quality monitoring, in Beta at the time of writing) needs none. Enabled on a schema, it learns each table's commit rhythm and daily row counts, and marks a table unhealthy when it is not <b>fresh</b> (a commit is late against its usual pattern) or not <b>complete</b> (the last day's rows fall outside the predicted range). It does not change the tables or slow the jobs that write them, and it skips views and foreign tables. Health shows in Catalog Explorer, and results land in <code>system.data_quality_monitoring.table_results</code>, which is what you alert on. Data profiling is the per-table option with full column statistics and drift over time.</p>
+</div>
+
+<p class="file reveal">example · Python · DQX, per its docs, not run here</p>
+<pre class="reveal"><code><span class="ln"> 1</span>  <span class="k">from</span> databricks.labs.dqx.engine <span class="k">import</span> DQEngine
+<span class="ln"> 2</span>  <span class="k">from</span> databricks.labs.dqx.profiler.profiler <span class="k">import</span> DQProfiler
+<span class="ln"> 3</span>  <span class="k">from</span> databricks.labs.dqx.profiler.generator <span class="k">import</span> DQGenerator
+<span class="ln"> 4</span>  <span class="k">from</span> databricks.sdk <span class="k">import</span> WorkspaceClient
+<span class="ln"> 5</span>  
+<span class="ln"> 6</span>  ws = WorkspaceClient()
+<span class="ln"> 7</span>  df = spark.read.table(<span class="g">"main.bronze.orders"</span>)
+<span class="ln"> 8</span>  summary_stats, profiles = DQProfiler(ws).profile(df)   <span class="c"># profiles a sample</span>
+<span class="ln"> 9</span>  checks = DQGenerator(ws).generate_dq_rules(profiles)   <span class="c"># draft rules: review, then commit</span>
+<span class="ln">10</span>  
+<span class="ln">11</span>  valid, quarantine = DQEngine(ws).apply_checks_by_metadata_and_split(df, checks)
+<span class="ln">12</span>  valid.write.mode(<span class="g">"append"</span>).saveAsTable(<span class="g">"main.silver.orders"</span>)
+<span class="ln">13</span>  quarantine.write.mode(<span class="g">"append"</span>).saveAsTable(<span class="g">"main.quarantine.orders"</span>)</code></pre>
+
 <div class="def reveal">
 <p class="t">They will ask: "Some orders have negative amounts. What do you do in the pipeline?"</p>
 <p style="margin:0">Not drop silently. Quarantine them: the silver table keeps valid rows, a quarantine table keeps the rest with a timestamp and the rule that failed, and an alert fires when the quarantine count rises. Tell the producer, because it is their bug. Use fail only for rules whose violation would corrupt everything downstream, such as a NULL merge key. Warn for rules you are still learning about.</p>
 </div>
 
-<div class="cx reveal"><span>warn <b>keep</b></span><span>drop <b>discard</b></span><span>fail <b>stop the flow</b></span><span class="w">quarantine <b>when someone must fix it</b></span></div>
+<div class="def reveal">
+<p class="t">They will ask: "How do you ensure data quality in your pipelines?"</p>
+<p style="margin:0">In two places. In motion: rules between layers, as expectations in declarative pipelines or DQX in PySpark jobs, with error rules sending rows to a quarantine table and warn rules only flagging them; a dashboard over the quarantine counts. At rest: anomaly detection on the gold schemas for freshness and completeness, plus a few reconciliation checks against the source after the load. Rules catch bad rows; monitors catch the rows that never arrived.</p>
+</div>
+
+<div class="cx reveal"><span>warn <b>keep</b></span><span>drop <b>discard</b></span><span>fail <b>stop the flow</b></span><span class="w">quarantine <b>when someone must fix it</b></span><span>DQX <b>valid / quarantine</b></span><span>anomaly detection <b>no rules</b></span></div>
 
 <!-- ============================================================ 07 -->
 <p class="promptline">~/databricks <b>❯</b> pipelines · the source changes rows, not just adds them</p>
@@ -1135,7 +1207,8 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
 <div class="prose reveal">
 <p>Analysts query through a <b>SQL warehouse</b>: serverless compute sized in T-shirt sizes, with Intelligent Workload Management scaling clusters for concurrency and stopping when idle. Separate warehouses per audience (BI, ad-hoc, Genie) keep one heavy user from slowing a CFO dashboard. Underneath runs <b>Photon</b>, Databricks&#x27; vectorized engine written in C++, on by default on SQL warehouses and serverless compute. It needs no code change but does not run everything: Python UDFs and some operators fall back to the standard engine, and the query profile shows how much of a query ran in Photon. Predictive I/O speeds up selective reads on top.</p>
 <p><b>AI/BI dashboards</b> are built from datasets (a Unity Catalog table, a metric view, or a metric view local to the dashboard), with visuals, filters, parameters and pages. Publishing decides whose identity runs the queries: <i>Share data permission</i> runs them as the publisher, so every viewer sees the same rows from a shared cache, while <i>Individual data permission</i> runs them as each viewer, who then needs SELECT on the data, and row filters and masks apply per person. Scheduled refreshes and subscriptions email snapshots.</p>
-<p><b>Genie</b> answers questions in natural language by writing SQL over the tables and metric views it is given. A curated <b>Genie Agent</b> (a Genie space) is a governed, shareable set of data sources plus instructions, example queries and trusted SQL; ad-hoc Genie from Catalog Explorer is single-table and session-only. The engineer&#x27;s part decides the quality: clean, well-commented gold tables, metric views with synonyms, a small number of curated sources rather than a whole schema, and benchmark questions with known answers to test it against. Genie Code is the separate AI assistant that drafts SQL, pipelines and metric view definitions for you.</p>
+<p><b>Genie</b> answers questions in natural language by writing SQL over the tables and metric views it is given. A curated <b>Genie Agent</b> (a Genie space) is a governed, shareable set of data sources plus instructions, example queries and trusted SQL; ad-hoc Genie from Catalog Explorer is single-table and session-only. The engineer&#x27;s part decides the quality: clean, well-commented gold tables, metric views with synonyms, a small number of curated sources rather than a whole schema, and benchmark questions with known answers to test it against. Genie Code is the separate AI assistant that drafts SQL, pipelines and metric view definitions for you (§17).</p>
+<p><b>Databricks One</b> is where business users meet all of this: a simplified interface, generally available in 2026, showing the dashboards, Genie spaces and apps shared with them, grouped into business domains (in Beta), with no notebooks, clusters or catalogs in sight. Users who have only the consumer access entitlement land there. For the engineer the data side does not change, because Unity Catalog permissions still decide what each user sees; what changes is the audience you publish to.</p>
 </div>
 
 <h3 class="reveal">Three things in Databricks SQL that differ from Postgres</h3>
@@ -1176,7 +1249,7 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
 <p style="margin:0">A Genie Agent on top of metric views, not raw tables, so every answer uses the governed definitions. Add instructions, example SQL for common questions, and synonyms. Give it its own SQL warehouse. Test with a set of benchmark questions whose answers you know, and review the questions users actually ask to add missing synonyms. Unity Catalog permissions still apply, so users only see what they could query themselves.</p>
 </div>
 
-<div class="cx reveal"><span>warehouse <b>per audience</b></span><span>Photon <b>by default</b></span><span>individual <b>RLS per viewer</b></span><span class="w">Genie <b>= its sources</b></span></div>
+<div class="cx reveal"><span>warehouse <b>per audience</b></span><span>Photon <b>by default</b></span><span>individual <b>RLS per viewer</b></span><span class="w">Genie <b>= its sources</b></span><span>Databricks One <b>for business users</b></span></div>
 
 <!-- ============================================================ 14 -->
 <p class="promptline">~/databricks <b>❯</b> streaming · when seconds are too slow</p>
@@ -1442,7 +1515,7 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
 
 <!-- ============================================================ 17 -->
 <p class="promptline">~/databricks <b>❯</b> shipping · from a laptop to production</p>
-<h2 id="s17" class="reveal"><span class="hico"><svg class="ico"><use href="#i-play"/></svg></span><span class="n">17.</span><span>Dev workflow: bundles, Databricks Connect and tests</span></h2>
+<h2 id="s17" class="reveal"><span class="hico"><svg class="ico"><use href="#i-play"/></svg></span><span class="n">17.</span><span>Dev workflow: notebooks, Genie Code, bundles and tests</span></h2>
 <p class="sectionsub reveal">Code in Git, deployed per environment by a bundle, tested before it runs on real data</p>
 
 <div class="prose reveal">
@@ -1512,12 +1585,57 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
 <p>The platform side, who may deploy where, CI identities and infrastructure as code, is in <a href="/databricks-data-engineering/#s20">CI/CD for infrastructure and bundles</a>, and general CI patterns are in <a href="/cicd-essentials/">CI/CD Essentials</a>.</p>
 </div>
 
+<h3 class="reveal">Notebooks: %run, dbutils.notebook.run and the rest of dbutils</h3>
+<div class="prose reveal">
+<p>Two ways to use one notebook from another, and the difference is a favorite question. <code>%run ./utils</code> inlines the other notebook into the current session, as if its cells were pasted in: its functions and variables become available. It must be alone in its cell, takes a fixed path, and returns nothing. <code>dbutils.notebook.run(path, timeout_seconds, arguments)</code> starts the other notebook as a separate ephemeral run with its own scope. Arguments arrive there as widgets, always strings; a value comes back through <code>dbutils.notebook.exit(...)</code>, also a string, so JSON for anything structured; and because it is an ordinary call it can sit in a loop or a try/except.</p>
+</div>
+
+<div class="tablewrap reveal">
+<table>
+<thead><tr><th>&nbsp;</th><th><code>%run</code></th><th><code>dbutils.notebook.run</code></th></tr></thead>
+<tbody>
+<tr><td>Runs as</td><td>part of the current notebook</td><td>a separate ephemeral run</td></tr>
+<tr><td>Scope</td><td>shared: functions and variables come back</td><td>isolated: nothing leaks back</td></tr>
+<tr><td>Parameters</td><td>widget values, fixed in the command</td><td>a dict, received with <code>dbutils.widgets.get</code></td></tr>
+<tr><td>Return value</td><td>none</td><td>a string from <code>dbutils.notebook.exit</code></td></tr>
+<tr><td>Errors</td><td>fail the cell</td><td>raise in the caller, so try/except and retries work</td></tr>
+<tr><td>Use it for</td><td>shared helpers in notebook-only code</td><td>a dynamic loop that a job cannot express</td></tr>
+</tbody>
+</table>
+</div>
+
+<p class="file reveal">example · Python notebook · per the docs, not run here</p>
+<pre class="reveal"><code><span class="ln"> 1</span>  %run ./utils   <span class="c"># cell 1, alone in its cell: utils' functions now exist here</span>
+<span class="ln"> 2</span>  
+<span class="ln"> 3</span>  <span class="c"># cell 2: a separate ephemeral run with its own scope; arguments arrive as widgets</span>
+<span class="ln"> 4</span>  <span class="k">import</span> json
+<span class="ln"> 5</span>  out = dbutils.notebook.run(<span class="g">"./load_table"</span>, 600, {<span class="g">"table_id"</span>: <span class="g">"crm.customers"</span>})
+<span class="ln"> 6</span>  <span class="k">print</span>(json.loads(out)[<span class="g">"rows"</span>])
+<span class="ln"> 7</span>  
+<span class="ln"> 8</span>  <span class="c"># the last cell of load_table: return a string, JSON for anything structured</span>
+<span class="ln"> 9</span>  table_id = dbutils.widgets.get(<span class="g">"table_id"</span>)
+<span class="ln">10</span>  dbutils.notebook.exit(json.dumps({<span class="g">"status"</span>: <span class="g">"ok"</span>, <span class="g">"rows"</span>: 1204}))</code></pre>
+
+<div class="prose reveal">
+<p>In production prefer neither for structure. Shared code belongs in Python modules imported normally (workspace files or a wheel in the bundle), and sequencing, retries and fan-out belong to Lakeflow Jobs tasks, which show each step and retry or repair it on its own (§09-§10). The rest of notebook work is a handful of tools. Magic commands set a cell's language or behavior: <code>%python</code>, <code>%sql</code>, <code>%scala</code>, <code>%r</code>, <code>%md</code> for documentation, <code>%sh</code> for shell commands (on the driver only), <code>%fs</code> as shorthand for <code>dbutils.fs</code>, and <code>%pip</code> for notebook-scoped libraries, placed at the top because installing restarts Python and clears its state. <code>dbutils.fs</code> handles files: <code>ls</code>, <code>cp</code> (with <code>recurse=True</code> for folders), <code>mv</code>, <code>rm</code>, <code>mkdirs</code>, <code>head</code> and <code>put</code>, on volume paths such as <code>/Volumes/main/raw/landing/</code>. <code>dbutils.secrets.get(scope, key)</code> reads a secret and redacts it in output, <code>dbutils.widgets</code> declares and reads parameters, and <code>dbutils.jobs.taskValues</code> passes small values between tasks (§09). For a cell that misbehaves, the Python debugger sets breakpoints, steps over, into and out of functions, and shows variables as they change, so no print statements are needed.</p>
+</div>
+
+<h3 class="reveal">Genie Code: chat, agent mode, instructions and skills</h3>
+<div class="prose reveal">
+<p><b>Genie Code</b> is the AI assistant in notebooks, the SQL editor and pipeline code. In <b>chat</b> mode it answers questions and drafts code for you to paste. In <b>agent</b> mode it plans multi-step work, writes and edits cells, runs them, reads the errors and fixes them. Inside a cell, slash commands such as <code>/fix</code>, <code>/explain</code> and <code>/doc</code> act on that cell. Results depend on context, as with any assistant: name the exact tables (an <code>@</code> mention attaches a table or file), say what output you want, and ask for small cells you can review. Two kinds of standing context save repeating yourself. <b>Instructions</b> apply to every request: your own in a <code>.assistant_instructions.md</code> file in your home folder, plus workspace instructions set by admins, for naming conventions and coding standards. <b>Skills</b> are folders with a <code>SKILL.md</code> under <code>.assistant/skills/</code>, loaded only in agent mode and only when relevant, for team recipes such as "how we build a bronze ingestion". Treat what it writes like a colleague's pull request: read it, test it, and keep it in Git.</p>
+</div>
+
+<div class="def reveal">
+<p class="t">They will ask: "How do you call one notebook from another and pass parameters?"</p>
+<p style="margin:0">Two ways, for two purposes. <code>%run</code> to pull shared functions into the current notebook: same session, no parameters at run time, no return value. <code>dbutils.notebook.run(path, timeout, {"key": "value"})</code> to run another notebook as a separate run: the callee reads the arguments with <code>dbutils.widgets.get</code> and returns a string, usually JSON, with <code>dbutils.notebook.exit</code>; the caller can wrap it in try/except. In production I'd rather import a Python module and let job tasks do the sequencing, so each step is visible, retried and repairable.</p>
+</div>
+
 <div class="def reveal">
 <p class="t">They will ask: "How do your pipelines get from a pull request to production?"</p>
 <p style="margin:0">The code and the bundle live in one repository. A pull request runs unit tests on the transformation functions and <code>bundle validate</code>; merging deploys to a staging target where integration tests run the pipeline on test data. A tagged release deploys to the prod target, which runs as a service principal and writes to the prod catalog through a bundle variable. Nobody edits production jobs in the UI; the next deploy would overwrite it anyway.</p>
 </div>
 
-<div class="cx reveal"><span>one bundle <b>many targets</b></span><span>run_as <b>service principal</b></span><span class="w">production <b>no UI edits</b></span></div>
+<div class="cx reveal"><span>one bundle <b>many targets</b></span><span>run_as <b>service principal</b></span><span class="w">production <b>no UI edits</b></span><span>%run <b>inline</b></span><span>notebook.run <b>separate run</b></span></div>
 
 <!-- ============================================================ 18 -->
 <p class="promptline">~/databricks <b>❯</b> the design round · one pipeline from end to end</p>
@@ -1577,10 +1695,12 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
 <thead><tr><th>Concept</th><th>Remember</th></tr></thead>
 <tbody>
 <tr><td>Ingestion</td><td>CTAS re-reads all; COPY INTO skips loaded files; Auto Loader is the incremental default; Lakeflow Connect for SaaS and databases (gateway for DBs)</td></tr>
+<tr><td>Metadata framework</td><td>control table (one row per table) + watermark table + run log; one loader in a for each task; summary alert from the log</td></tr>
 <tr><td>Auto Loader</td><td>schema location + checkpoint; <code>addNewColumns</code> fails once then evolves; <code>rescue</code> keeps schema fixed; <code>_rescued_data</code>, <code>_metadata</code></td></tr>
 <tr><td>JSON</td><td>STRING (colon paths, slow), STRUCT (typed, fixed), VARIANT (flexible, fast; bronze)</td></tr>
 <tr><td>Pipelines</td><td>streaming table = each new row once; materialized view = always correct result; view = not stored; full refresh replays the source</td></tr>
 <tr><td>Expectations</td><td>warn (default), drop, fail the flow; quarantine table when someone must fix rows</td></tr>
+<tr><td>DQX and monitors</td><td>DQX: error rules to quarantine, warn rules flag; profiler drafts rules. Anomaly detection: freshness and completeness per schema, no rules</td></tr>
 <tr><td>AUTO CDC</td><td>KEYS, APPLY AS DELETE WHEN, SEQUENCE BY, COLUMNS, STORED AS SCD TYPE 1 or 2; <code>__START_AT</code>/<code>__END_AT</code>; TRACK HISTORY ON</td></tr>
 <tr><td>Flows and sinks</td><td>append flow = extra writer; multiplex = read once, fan out; sinks to Kafka or external Delta (UniForm)</td></tr>
 <tr><td>Jobs</td><td>triggers: schedule, file arrival, table update, continuous; job params override task params; task values; <code>{{ }}</code> references</td></tr>
@@ -1593,6 +1713,7 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
 <tr><td>ML data</td><td>feature table = Delta + PK; point-in-time lookups; score by alias with <code>spark_udf</code>; <code>ai_query</code>; Data Profiling drift tables</td></tr>
 <tr><td>RAG data</td><td>ai_parse_document, ai_extract/ai_classify, ai_prep_search; chunk table with CDF; Delta Sync index; hybrid search; Lakebase Search for app data</td></tr>
 <tr><td>Shipping</td><td>bundle: variables, targets, run_as; Databricks Connect; unit tests on functions, integration tests on a test target</td></tr>
+<tr><td>Notebooks</td><td><code>%run</code> inlines (shared scope, no return); <code>dbutils.notebook.run</code> is a separate run (widgets in, <code>notebook.exit</code> string out)</td></tr>
 </tbody>
 </table>
 </div>

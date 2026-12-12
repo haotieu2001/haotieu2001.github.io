@@ -1527,6 +1527,7 @@ dim_customer as of 2026-12-03 | C42, ana@new.com, VN; C7, NULL, DE</pre></div>
 <div class="prose reveal">
 <p>The old debate: <b>Inmon</b> builds a normalized enterprise warehouse first (top-down, one integrated model of the business) and derives departmental marts from it; <b>Kimball</b> builds dimensional stars per business process, tied together by conformed dimensions (bottom-up, delivering value per process); <b>Data Vault</b> adds an integration layer designed for change and audit. Each criticized the others: Inmon's approach is slow to deliver, Kimball's can drift into inconsistent marts without discipline, the vault is complex.</p>
 <p>The medallion architecture dissolves most of the argument by giving each a layer. <b>Bronze</b> keeps data as delivered: source shape, append-only, replayable. <b>Silver</b> integrates and cleans; Databricks' own guidance describes it as "more 3rd-Normal Form like", with Data Vault-like, write-performant models, and its glossary places hubs, links and satellites in silver. <b>Gold</b> serves readers: in the same guidance, "Kimball-style star schemas and Inmon-style data marts", plus wide tables and metric views. Joe Reis makes the broader case in <em>Mixed Model Arts</em> (2026): pick the modeling approach per use, not per company.</p>
+<p>Some teams name more layers. A <b>platinum</b> layer, where it exists, sits above gold for one audience: aggregated or cross-domain views such as an executive KPI set, or data published to partners. It is a naming choice, not a standard, so in an interview say what the layer guarantees rather than what it is called; a semantic layer over gold often does the same job without another copy of the data.</p>
 <p>Two newer shapes sit beside these. The <b>activity schema</b> (from Narrator) models everything as one narrow table of customer activities (<code>customer, activity, ts, features</code>) and answers questions by relating activities in time ("first purchase after a support ticket"); it suits customer-journey analytics and is rarely the whole warehouse. And the <b>semantic layer</b> has become the layer that AI agents read: in 2026 every major platform pushes metric definitions (dbt's MetricFlow, Databricks metric views, Snowflake semantic views, Cube) as the context an agent uses instead of guessing joins over raw tables. A clean star with conformed dimensions is what makes a semantic layer easy to write.</p>
 </div>
 
@@ -1542,6 +1543,7 @@ dim_customer as of 2026-12-03 | C42, ana@new.com, VN; C7, NULL, DE</pre></div>
 <tr><td>Fixed, heavy dashboards; ML features</td><td>OBT or wide view rebuilt from the star</td><td>gold</td></tr>
 <tr><td>User and product growth</td><td>cumulative tables, sessions facts</td><td>gold</td></tr>
 <tr><td>Customer-journey questions</td><td>activity schema</td><td>gold</td></tr>
+<tr><td>Executive KPIs, partner-facing or cross-domain views</td><td>aggregates, sometimes called platinum</td><td>above gold</td></tr>
 <tr><td>One definition for BI, notebooks and AI agents</td><td>semantic layer, metric views</td><td>on top of gold</td></tr>
 </tbody>
 </table>

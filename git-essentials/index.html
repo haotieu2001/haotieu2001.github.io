@@ -1000,7 +1000,7 @@ SELECT revenue, country
 </div>
 
 <h3 class="reveal">CI/CD for data pipelines</h3>
-<p class="reveal">The same PR-and-CI gate from <a href="#pr">§09</a>, applied to data. On a pull request, automation typically: lints SQL, compiles/parses the pipeline, runs unit tests and a sample data-quality run, and (for dbt) builds models in a throwaway schema. On merge to <code>main</code>, a CD step deploys - via the <strong>Databricks CLI / Asset Bundles</strong>, GitHub Actions calling the Databricks REST API, or your orchestrator picking up the new code. The branch you merge into decides which environment gets the deploy.</p>
+<p class="reveal">The same PR-and-CI gate from <a href="#pr">§09</a>, applied to data. On a pull request, automation typically: lints SQL, compiles/parses the pipeline, runs unit tests and a sample data-quality run, and (for dbt) builds models in a throwaway schema. On merge to <code>main</code>, a CD step deploys - via the <strong>Databricks CLI / Declarative Automation Bundles</strong> (formerly Asset Bundles), GitHub Actions calling the Databricks REST API, or your orchestrator picking up the new code. The branch you merge into decides which environment gets the deploy.</p>
 
 <h3 class="reveal">The big one: Git versions <em>code</em>, not <em>data</em></h3>
 <p class="reveal">New data engineers often ask "can I just put my datasets in Git?" - and the answer is a firm <strong>no</strong>. Git was designed for small text files. It chokes on large binary data: a multi-gigabyte Parquet file bloats the repo, every clone becomes enormous, and Git can't meaningfully diff or merge it. Data needs <em>its own</em> versioning tools built for scale:</p>

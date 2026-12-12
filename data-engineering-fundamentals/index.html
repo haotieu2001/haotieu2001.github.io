@@ -179,7 +179,7 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
   <h1>Data Engineering Fundamentals for Interviews</h1>
   <p class="dek">The concepts behind every data engineering design and modeling round in 2026: the lifecycle, lakehouse tables and catalogs, ingestion and CDC, idempotency and late data, contracts, grain, semantic layers, quality, privacy, cost, and data for AI. Each concept is shown the way an interviewer probes it, and wherever a number can be measured, a small real run measures it.</p>
   <div class="herobar"></div>
-  <p class="byline">~48 min read · Dec 2026 · a drill book: run every snippet yourself · 22 sections, 14 diagrams, 12 code blocks</p>
+  <p class="byline">~50 min read · Dec 2026 · a drill book: run every snippet yourself · 22 sections, 14 diagrams, 12 code blocks</p>
 </header>
 
 <div class="wrap">
@@ -1261,12 +1261,16 @@ monitor 2026-12-13  rows  3,977  trailing-7 median 10,002  ALERT</pre></div>
 <p><b>Governance</b> is what keeps a growing estate usable: a <b>catalog</b> so people can find data and its meaning; <b>owners</b> for every important dataset; <b>lineage</b> (column-level where possible, through OpenLineage or the platform) so a change's blast radius is visible; <b>classification</b> of sensitive data; and <b>retention</b> rules. <b>Master data management</b> is the related discipline of keeping one golden record per real-world entity (one customer, not three spellings of them) across systems. In interviews, governance is usually probed through a scenario: "nobody trusts the dashboard" or "we need to know who uses this column before we drop it".</p>
 </div>
 
+<div class="prose reveal">
+<p>Where checks run is the other half of the answer. <b>In motion</b>: rules inside the pipeline as data moves between layers, which can block or quarantine bad rows before any reader sees them (dbt tests, pipeline expectations, DQX, Great Expectations, Soda). <b>At rest</b>: scheduled checks and monitors over tables already published, which catch what no row rule can, such as a late load or a drifting distribution, and report rather than block. Most platforms need both: rules in motion on the critical paths, monitors at rest on everything. The tool matters less than the decision per rule, which is one of block, quarantine or alert. The Databricks versions, expectations, DQX and anomaly detection, are in <a href="/building-on-databricks/#s06">Building on Databricks §06</a>.</p>
+</div>
+
 <div class="def reveal">
 <p class="t">They will ask: "The pipeline is green every day. How do you know the data is right?"</p>
 <p style="margin:0">Green means the code ran. I check the data itself: freshness against its SLO, row counts per window against recent history, tests on keys and allowed values, and reconciliation of a few totals against the source. Alerts go to the owner with context. For critical tables, write-audit-publish so a failed check holds the data back instead of publishing it.</p>
 </div>
 
-<div class="cx reveal"><span>tests: <b>rows you have</b></span><span>monitors: <b>rows you lost</b></span><span>write-audit-<b>publish</b></span></div>
+<div class="cx reveal"><span>tests: <b>rows you have</b></span><span>monitors: <b>rows you lost</b></span><span>write-audit-<b>publish</b></span><span>in motion: <b>block</b>, at rest: <b>report</b></span></div>
 
 <!-- ============================================================ 16 -->
 <p class="promptline">~/data-eng <b>❯</b> running it · who may see what, and erasing it</p>
@@ -1365,12 +1369,35 @@ orphans removed: 1 · files: 3</pre></div>
 <p>After the delete, the current table no longer has customer 42, but time travel to the old snapshot still does, and the file that held them is still on disk. Expiring the old snapshot makes it unreachable through the table, yet the bytes remain: the orphan file still holds customer 42 until orphan-file removal deletes it. In this PyIceberg version expiry removes snapshots from the metadata without deleting files, which makes the third step visible; Spark's Iceberg procedures delete unreferenced files during expiry, and Delta needs <code>VACUUM</code> past its retention period. In every case, an erasure is complete only when the last physical copy is gone, in every layer including raw and backups. So schedule expiry and cleanup inside the legal window, and keep raw data that holds PII on the same clock.</p>
 </div>
 
+<div class="prose reveal">
+<p>The interview version of "how do you handle PII?" is a ladder. Start at the top and go down only when the step above cannot serve the use:</p>
+</div>
+
+<div class="tablewrap reveal">
+<table>
+<thead><tr><th>Step</th><th>What it does</th><th>Enough when</th></tr></thead>
+<tbody>
+<tr><td>1 · Minimize</td><td>do not ingest the column at all: leave it out of the connector or the query</td><td>nobody downstream needs it, which is more often than teams assume</td></tr>
+<tr><td>2 · Generalize</td><td>keep a coarser value: age band instead of birth date, city instead of address</td><td>analytics needs groups, not people</td></tr>
+<tr><td>3 · Hash</td><td>replace the identifier with a keyed hash (HMAC with a secret key); a plain hash of an email or phone number can be reversed by hashing every candidate</td><td>you must count, join or deduplicate people without knowing who they are</td></tr>
+<tr><td>4 · Tokenize</td><td>replace the value with a random token; the token-to-value mapping lives in one restricted table</td><td>a few systems must get back to the real value, and erasure should be one delete</td></tr>
+<tr><td>5 · Encrypt</td><td>store ciphertext; reading it needs a key you control and can revoke</td><td>the real value must be stored, readable only by key holders</td></tr>
+<tr><td>6 · Restrict access</td><td>keep the value and decide at read time: roles, column masks, row filters, tag-based policies</td><td>many roles query the table and each must see a different view</td></tr>
+</tbody>
+</table>
+</div>
+
 <div class="def reveal">
 <p class="t">They will ask: "A customer invokes the right to be forgotten. How does the platform comply?"</p>
 <p style="margin:0">A request table drives it: for each request, delete by customer key in every table that holds their data, found through classification and lineage, including raw. Then expire snapshots and remove unreferenced files so old versions cannot resurrect it, within the response deadline. Prevention helps more: tokenize identifiers at ingestion so most tables hold a token, and erasure becomes deleting the mapping plus the few tables with real PII.</p>
 </div>
 
-<div class="cx reveal"><span>roles, <b>not keys</b></span><span>mask PII <b>early</b></span><span>delete, expire, <b>remove files</b></span></div>
+<div class="def reveal">
+<p class="t">They will ask: "How do you handle PII in your platform?"</p>
+<p style="margin:0">First, do we need it at all? Unused PII columns are not ingested. If analytics only needs groups, I generalize, such as age bands from birth dates. To count or join people without knowing who they are, a keyed hash. Where some systems need the real value, tokenize, with the mapping in one restricted table, which also makes erasure a single delete. What must stay readable is encrypted or masked per role, with column masks and row filters in the catalog, and every read is audited. Usually it is a mix of these, decided per column during classification at ingestion.</p>
+</div>
+
+<div class="cx reveal"><span>roles, <b>not keys</b></span><span>mask PII <b>early</b></span><span>delete, expire, <b>remove files</b></span><span>minimize first, <b>mask last</b></span></div>
 
 <!-- ============================================================ 17 -->
 <p class="promptline">~/data-eng <b>❯</b> running it · every design choice has a price</p>
@@ -1722,8 +1749,9 @@ prompt changed to v2: model calls 6, valid 5, dead-lettered [4]</pre></div>
 <tr><td>Contracts</td><td>schema, semantics, SLAs, owner; additive passes, breaking is quarantined</td></tr>
 <tr><td>Schema compatibility</td><td>BACKWARD (default): new reader, old data, upgrade consumers first; FORWARD: old reader, new data, producers first; FULL: both; transitive = against every version; renames break all</td></tr>
 <tr><td>Semantic layer</td><td>each metric defined once, for dashboards, notebooks and agents</td></tr>
-<tr><td>Quality</td><td>dimensions: accuracy, completeness, consistency, timeliness, validity, uniqueness</td></tr>
+<tr><td>Quality</td><td>dimensions: accuracy, completeness, consistency, timeliness, validity, uniqueness; checks in motion (block, quarantine) and at rest (monitor, report)</td></tr>
 <tr><td>Privacy</td><td>least privilege, mask early; erasure = delete + expire + remove files, raw included</td></tr>
+<tr><td>PII ladder</td><td>minimize, generalize, keyed hash, tokenize, encrypt, restrict access: take the cheapest step that still serves the use</td></tr>
 <tr><td>Cost</td><td>read less, run less, keep less, move less; tag, show, budget</td></tr>
 <tr><td>Data for AI</td><td>model as a dependency: cache by model+prompt+input, validate, dead-letter, rate limit, budget; chunks with stable ids</td></tr>
 </tbody>

@@ -1211,7 +1211,7 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
 
 <div class="prose reveal">
 <p>Data crosses boundaries in four ways, and the platform decides which one applies.</p>
-<p><b>Open Sharing</b> (formerly Delta Sharing, an open protocol contributed to the Linux Foundation) shares live tables with another party without copying them. Between Databricks accounts it is Databricks-to-Databricks sharing, governed by Unity Catalog on both ends. To any other platform, a recipient gets a credential file and reads with Python, Spark, Power BI or any client of the protocol; sharing outside the organization must first be enabled on the metastore. A <b>share</b> lists the tables, views or schemas; a <b>recipient</b> is who gets it; grants on the share decide which recipient sees which share. Everything is audited. Use it for partners, subsidiaries on other Databricks accounts, and another region's metastore in your own account.</p>
+<p><b>OpenSharing</b> (formerly Delta Sharing, an open protocol contributed to the Linux Foundation) shares live tables with another party without copying them. Between Databricks accounts it is Databricks-to-Databricks sharing, governed by Unity Catalog on both ends. To any other platform, a recipient gets a credential file and reads with Python, Spark, Power BI or any client of the protocol; sharing outside the organization must first be enabled on the metastore. A <b>share</b> lists the tables, views or schemas; a <b>recipient</b> is who gets it; grants on the share decide which recipient sees which share. Everything is audited. Use it for partners, subsidiaries on other Databricks accounts, and another region's metastore in your own account.</p>
 <p><b>Lakehouse Federation</b> goes the other way: it registers an external database (PostgreSQL, MySQL, SQL Server, Snowflake, Redshift and others) as a <b>foreign catalog</b> in Unity Catalog, so it can be queried and governed like a local catalog, with the query pushed down to the source. It is the right answer for occasional queries and for exploring before you build ingestion. For heavy or repeated reads, replicate instead (§17): federated queries load the source database and depend on its availability.</p>
 <p><b>Clones</b> copy inside the lakehouse. A shallow clone copies only metadata and points at the source's files, which is useful for testing; a deep clone copies the data, which is useful for backups and migrations (§22). <b>Clean Rooms</b> let two parties run approved code on their combined data without either seeing the other's raw rows, for example a retailer and an advertiser measuring a campaign.</p>
 </div>
@@ -1220,7 +1220,7 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
 <table>
 <thead><tr><th>Need</th><th>Use</th><th>Watch</th></tr></thead>
 <tbody>
-<tr><td>give a partner live tables</td><td>Open Sharing</td><td>share views, not raw tables, for PII</td></tr>
+<tr><td>give a partner live tables</td><td>OpenSharing</td><td>share views, not raw tables, for PII</td></tr>
 <tr><td>query Postgres occasionally</td><td>Lakehouse Federation</td><td>load on the source, its uptime</td></tr>
 <tr><td>query Postgres all day</td><td>replicate with Lakeflow Connect</td><td>freshness, CDC setup</td></tr>
 <tr><td>test against prod-shaped data</td><td>shallow clone</td><td>breaks if source files are vacuumed</td></tr>
@@ -1373,7 +1373,7 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
 <tr><td>RDS, on-prem databases</td><td>Lakeflow Connect, gateway</td><td>classic compute with a route to the DB, CDC on the source</td></tr>
 <tr><td>Salesforce, Workday</td><td>Lakeflow Connect, serverless</td><td>egress allow list, UC connection with credentials</td></tr>
 <tr><td>MSK, Kinesis</td><td>Structured Streaming</td><td>network path to brokers, service credential</td></tr>
-<tr><td>another Databricks account</td><td>Open Sharing</td><td>recipient and share (§14)</td></tr>
+<tr><td>another Databricks account</td><td>OpenSharing</td><td>recipient and share (§14)</td></tr>
 </tbody>
 </table>
 </div>
