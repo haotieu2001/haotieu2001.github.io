@@ -4,10 +4,10 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>Linux for Data Engineers</title>
-<meta name="description" content="A practical Linux guide for data engineers: the kernel/shell/process model, navigating the filesystem, permissions and chmod, streams and pipes, parsing with grep/awk/sed, writing safe shell scripts, scheduling with cron, downloading with wget, querying APIs with curl and jq — plus a production-grade nightly ingestion script and a troubleshooting playbook."/>
+<meta name="description" content="A practical Linux guide for data engineers: the kernel/shell/process model, navigating the filesystem, permissions and chmod, streams and pipes, parsing with grep/awk/sed, writing safe shell scripts, scheduling with cron, downloading with wget, querying APIs with curl and jq - plus a production-grade nightly ingestion script and a troubleshooting playbook."/>
 <meta property="og:type" content="article"/>
 <meta property="og:title" content="Linux for Data Engineers"/>
-<meta property="og:description" content="The Linux that actually shows up in the job: filesystem, chmod, pipes, grep/awk, shell scripts, cron, wget, curl and jq — with the traps that break pipelines at 3am."/>
+<meta property="og:description" content="The Linux that actually shows up in the job: filesystem, chmod, pipes, grep/awk, shell scripts, cron, wget, curl and jq - with the traps that break pipelines at 3am."/>
 <meta property="og:url" content="https://haotieu2001.github.io/linux-essentials/"/>
 <meta property="og:image" content="https://haotieu2001.github.io/og-cover.png"/>
 <meta property="og:image:width" content="1200"/>
@@ -15,7 +15,7 @@
 <meta property="og:image:alt" content="Linux for Data Engineers"/>
 <meta name="twitter:card" content="summary_large_image"/>
 <meta name="twitter:title" content="Linux for Data Engineers"/>
-<meta name="twitter:description" content="Filesystem, chmod, pipes, grep/awk, scripts, cron, wget, curl, jq — the Linux a data engineer actually uses."/>
+<meta name="twitter:description" content="Filesystem, chmod, pipes, grep/awk, scripts, cron, wget, curl, jq - the Linux a data engineer actually uses."/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
@@ -32,7 +32,7 @@
   #bar{position:fixed;top:0;left:0;height:3px;width:0;z-index:50;background:var(--grad);box-shadow:0 0 12px #9AA0B499;transition:width .1s linear}
   .page{max-width:880px;margin:0 auto;padding:0 24px}
   header{padding:30px 0 6px}
-  .kicker{font-size:13px;color:var(--dim)}
+  .kicker{font-size:13px;color:var(--dim);margin-bottom:6px}
   .back{color:var(--cyan2);text-decoration:none;font-size:13px;border-bottom:1px dotted #9AA0B466}
   h1{font-size:clamp(28px,4.6vw,46px);line-height:1.12;margin:12px 0 12px;font-weight:800;
      color:#5AC8FF}
@@ -117,6 +117,22 @@
   :focus-visible{outline:2px solid #5AC8FF;outline-offset:3px;border-radius:6px}
   @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none !important;transition:none !important}.js .reveal{opacity:1 !important;transform:none !important}}
   figure[class]{box-shadow:0 0 30px -14px #28B9FF55}
+
+  /* shared with the Essentials pages */
+  .promptline{color:var(--dim);font-size:13px;margin:54px 0 -6px}
+  .promptline b{color:var(--cyan2)}
+  .sectionsub{color:var(--muted);margin-top:0}
+  .cx{display:flex;flex-wrap:wrap;gap:8px;margin:22px auto 8px;max-width:820px;justify-content:center}
+  .cx span{font-size:12px;border:1px solid var(--line);background:#1D1D26;border-radius:999px;padding:4px 13px;color:#cdd0dd}
+  .cx span b{color:#5AC8FF;font-weight:700}
+  .cx span.w b{color:#FFC978}
+  .godeeper{font-size:13.5px;color:var(--muted);border-left:2px solid var(--blue);padding:2px 0 2px 14px;margin:18px 0 8px}
+  .godeeper b{color:var(--cyan2);margin-right:10px}
+  .godeeper a{color:var(--cyan2)}
+  .godeeper .sep{color:var(--dim);margin:0 8px}
+  .kicker b{color:var(--cyan2)}
+  @media (max-width:720px){table{display:block;overflow-x:auto;max-width:100%}}
+  @media (max-width:720px){:not(pre)>code{overflow-wrap:anywhere}p,li,td{overflow-wrap:break-word}}
 </style>
 
 <script>document.documentElement.classList.add('js');</script>
@@ -159,15 +175,15 @@
 </defs></svg>
 <div class="page">
 <header>
-  <div class="kicker"><a class="back" href="../adjacent-skills.html">❮ Adjacent Skills</a></div>
+  <div class="kicker">~/adjacent <b>❯</b> linux for data engineers</div>
   <h1>Linux for Data Engineers</h1>
-  <p class="dek">Your pipeline does not run on your laptop. It runs on a <strong>Linux box you will only ever meet through a terminal</strong> — and when it fails at 3am, that terminal is the whole conversation. This is the Linux that actually shows up in the job: finding things, reading text at scale, permissions, pipes, <strong>grep</strong> and <strong>awk</strong>, writing a script that is safe to run unattended, <strong>cron</strong>, and pulling data in with <strong>wget</strong>, <strong>curl</strong> and <strong>jq</strong> — ending in a nightly ingestion script you could ship tonight.</p>
+  <p class="dek">Your pipeline does not run on your laptop. It runs on a <strong>Linux box you will only ever meet through a terminal</strong> - and when it fails at 3am, that terminal is the whole conversation. This is the Linux that actually shows up in the job: finding things, reading text at scale, permissions, pipes, <strong>grep</strong> and <strong>awk</strong>, writing a script that is safe to run unattended, <strong>cron</strong>, and pulling data in with <strong>wget</strong>, <strong>curl</strong> and <strong>jq</strong> - ending in a nightly ingestion script you could ship tonight.</p>
   <div class="stack">
     <span class="chip"><svg class="ico"><use href="#i-terminal"/></svg> Linux</span>
     <span class="chip"><svg class="ico"><use href="#i-code"/></svg> bash &#183; awk &#183; cron</span>
     <span class="chip" style="color:#5AC8FF;border-color:#2b4a80;background:#0e2740"><svg class="ico"><use href="#i-database"/></svg> Data engineering</span>
   </div>
-  <div class="byline">~24 min read · Reference · Fundamentals</div>
+  <div class="byline">~42 min read · Dec 2026 · reference, scoped to the data engineer role · 22 sections, 12 diagrams</div>
 </header>
 
 <div class="toc reveal">
@@ -194,29 +210,35 @@
   <a href="#example"><svg class="ico"><use href="#i-workflow"/></svg>20 · Worked example: a nightly ingestion job</a>
   <a href="#trouble"><svg class="ico"><use href="#i-alert"/></svg>21 · The troubleshooting playbook</a>
   <a href="#cheatsheet"><svg class="ico"><use href="#i-list"/></svg>22 · Cheat sheet</a>
-  <a href="#glossary"><svg class="ico"><use href="#i-book"/></svg>＊ · Glossary</a>
+  <a href="#glossary"><svg class="ico"><use href="#i-book"/></svg>Glossary</a>
 </div>
 
-<h2 id="why" class="reveal"><span class="hico"><svg class="ico"><use href="#i-rocket"/></svg></span><span class="n">01.</span> Why Linux is the ground every pipeline stands on</h2>
-<p class="reveal lead">You may develop on a Mac or a Windows laptop. Your job does not run there. It runs on Linux — and when it breaks at 3am, Linux is the only thing you get to talk to.</p>
+<p class="promptline">~/linux <b>❯</b> the ground · where pipelines really run</p>
+<h2 id="why" class="reveal"><span class="hico"><svg class="ico"><use href="#i-rocket"/></svg></span><span class="n">01.</span><span>Why Linux is the ground every pipeline stands on</span></h2>
+<p class="sectionsub reveal">Schedulers, executors and containers are all Linux processes, and Linux is what you debug at 3am</p>
+<p class="reveal lead">You may develop on a Mac or a Windows laptop. Your job does not run there. It runs on Linux - and when it breaks at 3am, Linux is the only thing you get to talk to.</p>
 
-<p class="reveal">Every layer of a modern data platform bottoms out in Linux. The Airflow scheduler is a Linux process. Each Spark executor is a Linux process in a container, which is itself just a Linux process with a restricted view (that is the whole trick — <a href="../docker-essentials/#vm">Docker Essentials §03</a>). Your dbt run, your Kafka broker, your Postgres instance, the CI runner that tested your pull request — all Linux. When a managed service hides this from you, it hides it right up until the moment something goes wrong, and then it hands you a log file and wishes you luck.</p>
+<p class="reveal">Every layer of a modern data platform bottoms out in Linux. The Airflow scheduler is a Linux process. Each Spark executor is a Linux process in a container, which is itself just a Linux process with a restricted view (that is the whole trick - <a href="../docker-essentials/#vm">Docker Essentials §03</a>). Your dbt run, your Kafka broker, your Postgres instance, the CI runner that tested your pull request - all Linux. When a managed service hides this from you, it hides it right up until the moment something goes wrong, and then it hands you a log file and wishes you luck.</p>
 
-<p class="reveal">So the question is not whether you need Linux. It is <em>how much</em>. And the honest answer is: far less than a sysadmin, but far more fluently. A data engineer needs five things — to <strong>find</strong> things on a machine, to <strong>read text at scale</strong>, to <strong>run something on a schedule</strong>, to <strong>get data in and out</strong> over the network, and to <strong>work out why a job failed</strong> using nothing but a terminal. That is what this page covers, in that order, with the traps that actually catch people.</p>
+<p class="reveal">So the question is not whether you need Linux. It is <em>how much</em>. And the honest answer is: far less than a sysadmin, but far more fluently. A data engineer needs five things - to <strong>find</strong> things on a machine, to <strong>read text at scale</strong>, to <strong>run something on a schedule</strong>, to <strong>get data in and out</strong> over the network, and to <strong>work out why a job failed</strong> using nothing but a terminal. That is what this page covers, in that order, with the traps that actually catch people.</p>
 
 <div class="callout cy reveal">
   <p style="margin:.2em 0"><span class="t"><svg class="ico"><use href="#i-key"/></svg> The mindset shift that makes Linux click</span></p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">Linux is not an application you learn the menus of. It is a box of <em>small, sharp tools that all speak the same language</em> — lines of text — and a way of bolting them into a chain. There is no "log analysis program." There is <code>grep</code>, which throws away lines you don't want; <code>awk</code>, which pulls out columns; <code>sort</code> and <code>uniq</code>, which count things. Bolt those four together with pipes and you've written a log analyser in one line, on a server with no software installed, over SSH, at 3am. That composability <em>is</em> the design.</p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">Linux is not an application you learn the menus of. It is a box of <em>small, sharp tools that all speak the same language</em> - lines of text - and a way of bolting them into a chain. There is no "log analysis program." There is <code>grep</code>, which throws away lines you don't want; <code>awk</code>, which pulls out columns; <code>sort</code> and <code>uniq</code>, which count things. Bolt those four together with pipes and you've written a log analyser in one line, on a server with no software installed, over SSH, at 3am. That composability <em>is</em> the design.</p>
 </div>
+<div class="cx reveal"><span>every job <b>is a Linux process</b></span><span>find, read, schedule, <b>move data</b></span></div>
 
-<h2 id="model" class="reveal"><span class="hico"><svg class="ico"><use href="#i-layers"/></svg></span><span class="n">02.</span> The mental model: kernel, shell, process, file</h2>
+
+<p class="promptline">~/linux <b>❯</b> mental model · four words</p>
+<h2 id="model" class="reveal"><span class="hico"><svg class="ico"><use href="#i-layers"/></svg></span><span class="n">02.</span><span>The mental model: kernel, shell, process, file</span></h2>
+<p class="sectionsub reveal">Kernel, shell, process and file explain almost every "weird" behaviour</p>
 <p class="reveal lead">Four words explain almost everything. Learn what each one actually is and most "weird Linux behaviour" stops being weird.</p>
 
-<p class="reveal">The <strong>kernel</strong> is the program that owns the hardware. It, and only it, can touch the disk, the network card, and memory. It decides which process runs on which CPU and when. You never speak to the kernel directly — you ask it for things through <strong>system calls</strong>: <code>open()</code>, <code>read()</code>, <code>write()</code>, <code>fork()</code>, <code>execve()</code>. There are a few hundred of them, and every single thing your program does that touches the outside world is one of them underneath.</p>
+<p class="reveal">The <strong>kernel</strong> is the program that owns the hardware. It, and only it, can touch the disk, the network card, and memory. It decides which process runs on which CPU and when. You never speak to the kernel directly - you ask it for things through <strong>system calls</strong>: <code>open()</code>, <code>read()</code>, <code>write()</code>, <code>fork()</code>, <code>execve()</code>. There are a few hundred of them, and every single thing your program does that touches the outside world is one of them underneath.</p>
 
-<p class="reveal">The <strong>shell</strong> — usually <code>bash</code> — is not the operating system. It is an ordinary program whose whole job is to read a line you type, work out what you meant, and start other programs on your behalf. When you type <code>ls -l *.csv</code>, the shell expands <code>*.csv</code> into a list of filenames <em>itself</em> (<code>ls</code> never sees the star), finds the <code>ls</code> binary by searching the directories in <code>$PATH</code>, calls <code>fork()</code> to clone itself, then <code>execve()</code> to replace the clone with <code>ls</code>. Understanding that the shell expands things <em>before</em> the command runs explains half of all shell bugs.</p>
+<p class="reveal">The <strong>shell</strong> - usually <code>bash</code> - is not the operating system. It is an ordinary program whose whole job is to read a line you type, work out what you meant, and start other programs on your behalf. When you type <code>ls -l *.csv</code>, the shell expands <code>*.csv</code> into a list of filenames <em>itself</em> (<code>ls</code> never sees the star), finds the <code>ls</code> binary by searching the directories in <code>$PATH</code>, calls <code>fork()</code> to clone itself, then <code>execve()</code> to replace the clone with <code>ls</code>. Understanding that the shell expands things <em>before</em> the command runs explains half of all shell bugs.</p>
 
-<p class="reveal">A <strong>process</strong> is a running program: a copy of the code, its own memory, a numeric ID (PID), an owner, a current directory, and a table of open <strong>file descriptors</strong>. And a <strong>file</strong> — this is the famous part — is almost everything. Your keyboard is a file. A network socket is a file. A running process's own state is a set of files under <code>/proc</code>. Because they are all "files", they can all be read and written with the same handful of syscalls, which is why a pipe can shove the output of any program into the input of any other without either program knowing.</p>
+<p class="reveal">A <strong>process</strong> is a running program: a copy of the code, its own memory, a numeric ID (PID), an owner, a current directory, and a table of open <strong>file descriptors</strong>. And a <strong>file</strong> - this is the famous part - is almost everything. Your keyboard is a file. A network socket is a file. A running process's own state is a set of files under <code>/proc</code>. Because they are all "files", they can all be read and written with the same handful of syscalls, which is why a pipe can shove the output of any program into the input of any other without either program knowing.</p>
 
 <figure class="fig reveal">
 <svg viewBox="0 0 760 356" width="100%" aria-label="The Linux stack from your keystroke down to the hardware: you, the shell, the syscall interface, the kernel, and the hardware">
@@ -268,14 +290,18 @@
 </figure>
 
 <div class="callout reveal">
-  <p style="margin:.2em 0"><span class="t"><svg class="ico"><use href="#i-bulb"/></svg> "Everything is a file" is not a slogan — it is why pipes work</span></p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">A process gets its input from file descriptor <strong>0</strong> and writes to <strong>1</strong>. It does not know or care what is on the other end. Redirect 0 to a file and it reads the file. Point 1 at another process's 0 — that is all a pipe is — and you have a chain. This is why <code>grep</code> can filter a log file, the output of <code>curl</code>, or a stream from a database dump, without a single line of special-case code in <code>grep</code>.</p>
+  <p style="margin:.2em 0"><span class="t"><svg class="ico"><use href="#i-bulb"/></svg> "Everything is a file" is not a slogan - it is why pipes work</span></p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">A process gets its input from file descriptor <strong>0</strong> and writes to <strong>1</strong>. It does not know or care what is on the other end. Redirect 0 to a file and it reads the file. Point 1 at another process's 0 - that is all a pipe is - and you have a chain. This is why <code>grep</code> can filter a log file, the output of <code>curl</code>, or a stream from a database dump, without a single line of special-case code in <code>grep</code>.</p>
 </div>
+<div class="cx reveal"><span>kernel <b>owns the hardware</b></span><span>shell <b>is just a program</b></span><span>everything <b>is a file descriptor</b></span></div>
 
-<h2 id="fs" class="reveal"><span class="hico"><svg class="ico"><use href="#i-disk"/></svg></span><span class="n">03.</span> The filesystem: one tree, and what lives where</h2>
+
+<p class="promptline">~/linux <b>❯</b> the filesystem · one tree</p>
+<h2 id="fs" class="reveal"><span class="hico"><svg class="ico"><use href="#i-disk"/></svg></span><span class="n">03.</span><span>The filesystem: one tree, and what lives where</span></h2>
+<p class="sectionsub reveal">No drive letters: disks are mounted into one tree, and names point at inodes</p>
 <p class="reveal lead">There are no drive letters. There is one tree, rooted at <code>/</code>, and every disk, USB stick, and network share is grafted into it at some directory.</p>
 
-<p class="reveal">This is the single biggest difference from Windows, and it is a good design: a program never has to care <em>which device</em> a path lives on. When you attach a new disk, you <strong>mount</strong> it somewhere — say <code>/mnt/data</code> — and from then on <code>/mnt/data/events.parquet</code> is just a path. The kernel's virtual filesystem layer figures out which physical device to talk to. This is exactly how a Docker volume, an EBS disk, and an NFS share all end up looking identical to your Python script.</p>
+<p class="reveal">This is the single biggest difference from Windows, and it is a good design: a program never has to care <em>which device</em> a path lives on. When you attach a new disk, you <strong>mount</strong> it somewhere - say <code>/mnt/data</code> - and from then on <code>/mnt/data/events.parquet</code> is just a path. The kernel's virtual filesystem layer figures out which physical device to talk to. This is exactly how a Docker volume, an EBS disk, and an NFS share all end up looking identical to your Python script.</p>
 
 <figure class="fig reveal">
 <svg viewBox="0 0 760 336" width="100%" aria-label="The Linux filesystem hierarchy: the directories under root and what a data engineer uses each one for">
@@ -332,17 +358,21 @@
 <figcaption>You do not need to memorise the hierarchy. You need four reflexes: logs are in <code>/var/log</code>, config is in <code>/etc</code>, scratch is <code>/tmp</code> (and it fills up), and data volumes get mounted under <code>/mnt</code>.</figcaption>
 </figure>
 
-<p class="reveal">One layer down, a filename is not the file. The file is an <strong>inode</strong> — a numbered record holding the permissions, the owner, the size, and the pointers to the actual blocks on disk. A directory is just a list of <em>names mapped to inode numbers</em>. That one fact explains a surprising amount:</p>
+<p class="reveal">One layer down, a filename is not the file. The file is an <strong>inode</strong> - a numbered record holding the permissions, the owner, the size, and the pointers to the actual blocks on disk. A directory is just a list of <em>names mapped to inode numbers</em>. That one fact explains a surprising amount:</p>
 
 <div class="step reveal"><div class="num-bubble">1</div><div class="body"><strong>A hard link is a second name for the same inode.</strong> <code>ln a.csv b.csv</code> does not copy anything. Both names point at one file; delete either and the data survives until the last name is gone.</div></div>
-<div class="step reveal"><div class="num-bubble">2</div><div class="body"><strong>A symlink is a signpost.</strong> <code>ln -s /mnt/data/current latest</code> stores a <em>path</em>, not an inode. If the target disappears you get a dangling link — which is why symlink-swapping is the classic atomic "publish" trick for a new dataset version.</div></div>
-<div class="step reveal"><div class="num-bubble">3</div><div class="body"><strong><code>mv</code> within one filesystem is instant</strong>, because it only rewrites a directory entry — no bytes move. <code>mv</code> across filesystems (say <code>/tmp</code> to <code>/mnt/data</code>) is secretly a copy-then-delete, and can take an hour on a big file. This is why the "write to a temp file, then <code>mv</code> it into place" trick is only atomic when both are on the <em>same</em> filesystem.</div></div>
-<div class="step reveal"><div class="num-bubble">4</div><div class="body"><strong>Deleting a file that a process still has open frees nothing.</strong> The name is gone from the directory but the inode lives until the last file descriptor closes. This is the notorious "<code>df</code> says the disk is full, <code>du</code> says it is empty" — usually a rotated log that some process is still writing to. Find it with <code>lsof +L1</code>.</div></div>
+<div class="step reveal"><div class="num-bubble">2</div><div class="body"><strong>A symlink is a signpost.</strong> <code>ln -s /mnt/data/current latest</code> stores a <em>path</em>, not an inode. If the target disappears you get a dangling link - which is why symlink-swapping is the classic atomic "publish" trick for a new dataset version.</div></div>
+<div class="step reveal"><div class="num-bubble">3</div><div class="body"><strong><code>mv</code> within one filesystem is instant</strong>, because it only rewrites a directory entry - no bytes move. <code>mv</code> across filesystems (say <code>/tmp</code> to <code>/mnt/data</code>) is secretly a copy-then-delete, and can take an hour on a big file. This is why the "write to a temp file, then <code>mv</code> it into place" trick is only atomic when both are on the <em>same</em> filesystem.</div></div>
+<div class="step reveal"><div class="num-bubble">4</div><div class="body"><strong>Deleting a file that a process still has open frees nothing.</strong> The name is gone from the directory but the inode lives until the last file descriptor closes. This is the notorious "<code>df</code> says the disk is full, <code>du</code> says it is empty" - usually a rotated log that some process is still writing to. Find it with <code>lsof +L1</code>.</div></div>
+<div class="cx reveal"><span>mount <b>into the tree</b></span><span>symlink <b>= a signpost</b></span><span>mv <b>in one filesystem is instant</b></span></div>
 
-<h2 id="nav" class="reveal"><span class="hico"><svg class="ico"><use href="#i-compass"/></svg></span><span class="n">04.</span> Navigating the filesystem</h2>
+
+<p class="promptline">~/linux <b>❯</b> getting around · where am I</p>
+<h2 id="nav" class="reveal"><span class="hico"><svg class="ico"><use href="#i-compass"/></svg></span><span class="n">04.</span><span>Navigating the filesystem</span></h2>
+<p class="sectionsub reveal">Relative and absolute paths, and finding the file you actually want</p>
 <p class="reveal lead">Where am I, what is here, how do I get there, and where on this machine is the file I actually want?</p>
 
-<p class="reveal">Every process has a <strong>current working directory</strong>, and every path you type is interpreted relative to it — unless it starts with <code>/</code>, in which case it starts from the root and your location is irrelevant. That distinction is the whole of "absolute vs relative", and it is the reason a script that works when you run it by hand fails under cron: cron starts you somewhere else.</p>
+<p class="reveal">Every process has a <strong>current working directory</strong>, and every path you type is interpreted relative to it - unless it starts with <code>/</code>, in which case it starts from the root and your location is irrelevant. That distinction is the whole of "absolute vs relative", and it is the reason a script that works when you run it by hand fails under cron: cron starts you somewhere else.</p>
 
 <figure class="fig reveal">
 <svg viewBox="0 0 760 250" width="100%" aria-label="Absolute paths start from root and ignore where you are; relative paths are resolved from your current directory">
@@ -382,12 +412,12 @@
 
   <text x="380" y="240" font-size="10" fill="#E7E7EE" text-anchor="middle">In anything scheduled, use absolute paths. Cron will not be standing where you were.</text>
 </svg>
-<figcaption>The rule for scripts: relative paths for convenience while you type, absolute paths for anything a machine will run. A cron job starts in <code>$HOME</code> with almost no environment — see §13.</figcaption>
+<figcaption>The rule for scripts: relative paths for convenience while you type, absolute paths for anything a machine will run. A cron job starts in <code>$HOME</code> with almost no environment - see §13.</figcaption>
 </figure>
 
 <div class="cb"><span class="lang">bash &#183; getting around</span><pre><span class="k">pwd</span>                      <span class="c"># where am I?</span>
 <span class="k">ls</span> -lah                  <span class="c"># long, all (incl. dotfiles), human-readable sizes</span>
-<span class="k">ls</span> -lt | <span class="k">head</span>           <span class="c"># newest files first — "what just changed?"</span>
+<span class="k">ls</span> -lt | <span class="k">head</span>           <span class="c"># newest files first - "what just changed?"</span>
 <span class="k">cd</span> /var/log              <span class="c"># absolute</span>
 <span class="k">cd</span> ../data               <span class="c"># relative: .. is up one</span>
 <span class="k">cd</span> ~                     <span class="c"># home. ~ is your $HOME</span>
@@ -404,7 +434,7 @@
 <div class="cb"><span class="lang">bash &#183; find, the useful flags</span><pre><span class="c"># parquet files under /mnt/data modified in the last 24h, bigger than 10 MB</span>
 <span class="k">find</span> /mnt/data -name <span class="g">'*.parquet'</span> -mtime -1 -size +10M
 
-<span class="c"># directories only, exactly one level down — a quick partition listing</span>
+<span class="c"># directories only, exactly one level down - a quick partition listing</span>
 <span class="k">find</span> /mnt/data -mindepth 1 -maxdepth 1 -type d
 
 <span class="c"># delete extracts older than 30 days (print first. ALWAYS print first.)</span>
@@ -417,13 +447,17 @@
 
 <div class="callout gr reveal">
   <p style="margin:.2em 0"><span class="t"><svg class="ico"><use href="#i-warn"/></svg> Quote the pattern, or the shell eats it</span></p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd"><code>find . -name *.csv</code> often fails with a confusing error. Why? The <em>shell</em> expands <code>*.csv</code> before <code>find</code> ever starts — so if there happen to be two CSVs in your current directory, <code>find</code> receives <code>-name a.csv b.csv</code> and complains. Quoting it (<code>-name '*.csv'</code>) passes the star through to <code>find</code>, which does its own matching at every level of the tree. This is the shell-expands-first rule from §02, biting.</p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd"><code>find . -name *.csv</code> often fails with a confusing error. Why? The <em>shell</em> expands <code>*.csv</code> before <code>find</code> ever starts - so if there happen to be two CSVs in your current directory, <code>find</code> receives <code>-name a.csv b.csv</code> and complains. Quoting it (<code>-name '*.csv'</code>) passes the star through to <code>find</code>, which does its own matching at every level of the tree. This is the shell-expands-first rule from §02, biting.</p>
 </div>
+<div class="cx reveal"><span>/ <b>starts from root</b></span><span>find <b>by name, age, size</b></span></div>
 
-<h2 id="perms" class="reveal"><span class="hico"><svg class="ico"><use href="#i-lock"/></svg></span><span class="n">05.</span> Permissions: users, groups, and chmod</h2>
+
+<p class="promptline">~/linux <b>❯</b> permissions · nine boxes</p>
+<h2 id="perms" class="reveal"><span class="hico"><svg class="ico"><use href="#i-lock"/></svg></span><span class="n">05.</span><span>Permissions: users, groups, and chmod</span></h2>
+<p class="sectionsub reveal">Owner, group, everyone else, times read, write and execute</p>
 <p class="reveal lead">Three actors (owner, group, everyone else) and three verbs (read, write, execute). That is the entire model, and "Permission denied" is always one of the nine boxes it makes.</p>
 
-<p class="reveal">Every file has an <strong>owner</strong> and a <strong>group</strong>. When you try to touch it, the kernel asks one question in order: are you the owner? If yes, the owner's three bits apply and nothing else is consulted. Otherwise — are you in the group? If yes, the group bits apply. Otherwise the "others" bits apply. It never falls through to a more permissive set, which trips people up: if the owner bits say <code>r--</code> and the others bits say <code>rw-</code>, then the <em>owner</em> cannot write the file, even though a stranger could.</p>
+<p class="reveal">Every file has an <strong>owner</strong> and a <strong>group</strong>. When you try to touch it, the kernel asks one question in order: are you the owner? If yes, the owner's three bits apply and nothing else is consulted. Otherwise - are you in the group? If yes, the group bits apply. Otherwise the "others" bits apply. It never falls through to a more permissive set, which trips people up: if the owner bits say <code>r--</code> and the others bits say <code>rw-</code>, then the <em>owner</em> cannot write the file, even though a stranger could.</p>
 
 <figure class="fig reveal">
 <svg viewBox="0 0 760 322" width="100%" aria-label="Decoding the permission string rwxr-xr-- into the octal number 754, showing owner, group and others triads">
@@ -482,7 +516,7 @@
 
   <text x="380" y="304" font-size="10" fill="#E7E7EE" text-anchor="middle">chmod 754 ingest.sh &#8212; owner runs it, the team reads it, nobody else touches it.</text>
 </svg>
-<figcaption>Nine bits, three groups of three. Read the octal by adding 4/2/1 in each triad. The directory rules on the bottom row are the ones that cause mysterious denials — you need <code>x</code> on <em>every</em> directory in the path, not just the last one.</figcaption>
+<figcaption>Nine bits, three groups of three. Read the octal by adding 4/2/1 in each triad. The directory rules on the bottom row are the ones that cause mysterious denials - you need <code>x</code> on <em>every</em> directory in the path, not just the last one.</figcaption>
 </figure>
 
 <div class="cb"><span class="lang">bash &#183; the four you will actually type</span><pre><span class="k">chmod</span> +x ingest.sh          <span class="c"># make a script runnable (the #1 use)</span>
@@ -497,7 +531,7 @@
 <span class="k">chmod</span> u+x,go-w deploy.sh
 </pre></div>
 
-<p class="reveal">When something is denied and you cannot see why, do not guess — walk the whole path. Access to <code>/mnt/data/raw/2026/events.csv</code> requires <code>x</code> on <code>/</code>, <code>/mnt</code>, <code>/mnt/data</code>, <code>/mnt/data/raw</code>, <code>/mnt/data/raw/2026</code>, <em>and then</em> <code>r</code> on the file. One missing <code>x</code> three levels up produces exactly the same error message as a wrong bit on the file itself.</p>
+<p class="reveal">When something is denied and you cannot see why, do not guess - walk the whole path. Access to <code>/mnt/data/raw/2026/events.csv</code> requires <code>x</code> on <code>/</code>, <code>/mnt</code>, <code>/mnt/data</code>, <code>/mnt/data/raw</code>, <code>/mnt/data/raw/2026</code>, <em>and then</em> <code>r</code> on the file. One missing <code>x</code> three levels up produces exactly the same error message as a wrong bit on the file itself.</p>
 
 <div class="cb"><span class="lang">bash &#183; debugging "Permission denied"</span><pre><span class="k">namei</span> -l /mnt/data/raw/2026/events.csv   <span class="c"># shows the bits at EVERY level. start here.</span>
 <span class="k">id</span>                                       <span class="c"># who am I, and which groups am I in?</span>
@@ -507,10 +541,14 @@
 
 <div class="callout reveal">
   <p style="margin:.2em 0"><span class="t"><svg class="ico"><use href="#i-shield"/></svg> The one that catches everyone: <code>umask</code></span></p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">New files do not get the permissions you might expect — they get the default (<code>666</code> for files, <code>777</code> for directories) with the <code>umask</code> bits <em>subtracted</em>. A typical <code>umask 022</code> means every file your pipeline writes lands as <code>644</code> and every directory as <code>755</code>. So when your job writes an extract that a teammate's job then cannot overwrite, the culprit is usually the umask of the user that ran the first job — not a bug in either script.</p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">New files do not get the permissions you might expect - they get the default (<code>666</code> for files, <code>777</code> for directories) with the <code>umask</code> bits <em>subtracted</em>. A typical <code>umask 022</code> means every file your pipeline writes lands as <code>644</code> and every directory as <code>755</code>. So when your job writes an extract that a teammate's job then cannot overwrite, the culprit is usually the umask of the user that ran the first job - not a bug in either script.</p>
 </div>
+<div class="cx reveal"><span>owner → group → <b>other</b></span><span class="w">x on <b>every parent dir</b></span><span>namei -l <b>shows the path</b></span></div>
 
-<h2 id="streams" class="reveal"><span class="hico"><svg class="ico"><use href="#i-workflow"/></svg></span><span class="n">06.</span> Streams, redirection, and pipes</h2>
+
+<p class="promptline">~/linux <b>❯</b> plumbing · stdin, stdout, stderr</p>
+<h2 id="streams" class="reveal"><span class="hico"><svg class="ico"><use href="#i-workflow"/></svg></span><span class="n">06.</span><span>Streams, redirection, and pipes</span></h2>
+<p class="sectionsub reveal">Three numbered channels you can redirect into files or pipe into the next process</p>
 <p class="reveal lead">Three numbered channels. Redirect them into files, or plug one process's output into the next one's input. This is the mechanism the whole toolbox is built on.</p>
 
 <p class="reveal">Every process starts with three file descriptors already open: <strong>0 = stdin</strong> (where it reads input), <strong>1 = stdout</strong> (where it writes results), and <strong>2 = stderr</strong> (where it writes complaints). The split between 1 and 2 is deliberate and load-bearing: it lets you pipe the <em>results</em> of a command into another program while the <em>errors</em> still land on your screen instead of silently corrupting the data.</p>
@@ -559,7 +597,7 @@
   <text x="380" y="256" font-size="10" fill="#E7E7EE" text-anchor="middle">cmd &gt; out.txt  redirects only channel 1. Errors still reach you &#8212; that is the design, not a bug.</text>
   <text x="380" y="276" font-size="10" fill="#E7E7EE" text-anchor="middle">cmd &gt; out.txt 2&gt;&amp;1  sends 2 to wherever 1 is now pointing. Order matters.</text>
 </svg>
-<figcaption>A pipe simply connects channel 1 of one process to channel 0 of the next. Neither program is aware — which is why any tool composes with any other tool.</figcaption>
+<figcaption>A pipe simply connects channel 1 of one process to channel 0 of the next. Neither program is aware - which is why any tool composes with any other tool.</figcaption>
 </figure>
 
 <div class="cb"><span class="lang">bash &#183; redirection</span><pre>cmd &gt; out.txt            <span class="c"># stdout to a file (overwrites!)</span>
@@ -570,24 +608,28 @@ cmd &amp;&gt; all.log           <span class="c"># bash shorthand for both</span>
 cmd &lt; input.csv          <span class="c"># feed a file in as stdin</span>
 cmd &gt; /dev/null 2&gt;&amp;1     <span class="c"># throw everything away (the bit bucket)</span>
 
-cmd | <span class="k">tee</span> run.log         <span class="c"># see it AND save it — the cron-logging trick</span>
+cmd | <span class="k">tee</span> run.log         <span class="c"># see it AND save it - the cron-logging trick</span>
 cmd1 | cmd2 | cmd3       <span class="c"># a pipeline: 1's stdout becomes 2's stdin</span>
 </pre></div>
 
 <div class="callout gr reveal">
   <p style="margin:.2em 0"><span class="t"><svg class="ico"><use href="#i-warn"/></svg> <code>2&gt;&amp;1</code> before the redirect does nothing useful</span></p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd"><code>cmd &gt; log 2&gt;&amp;1</code> works: first stdout is pointed at the file, <em>then</em> stderr is pointed "wherever stdout is" — the file. But <code>cmd 2&gt;&amp;1 &gt; log</code> points stderr at the <em>terminal</em> (where stdout still is at that moment), and only afterwards moves stdout to the file. Result: your errors go to the screen and vanish, and your log looks clean while the job silently failed. Read redirections strictly left to right.</p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd"><code>cmd &gt; log 2&gt;&amp;1</code> works: first stdout is pointed at the file, <em>then</em> stderr is pointed "wherever stdout is" - the file. But <code>cmd 2&gt;&amp;1 &gt; log</code> points stderr at the <em>terminal</em> (where stdout still is at that moment), and only afterwards moves stdout to the file. Result: your errors go to the screen and vanish, and your log looks clean while the job silently failed. Read redirections strictly left to right.</p>
 </div>
+<div class="cx reveal"><span>0 in, 1 out, <b>2 errors</b></span><span>2&gt;&amp;1 <b>after</b> the redirect</span><span>pipes <b>stream</b></span></div>
 
-<h2 id="text" class="reveal"><span class="hico"><svg class="ico"><use href="#i-search"/></svg></span><span class="n">07.</span> Reading and searching text: cat, less, grep</h2>
+
+<p class="promptline">~/linux <b>❯</b> reading text · cat, less, grep</p>
+<h2 id="text" class="reveal"><span class="hico"><svg class="ico"><use href="#i-search"/></svg></span><span class="n">07.</span><span>Reading and searching text: cat, less, grep</span></h2>
+<p class="sectionsub reveal">Is my thing in this file, and how many times?</p>
 <p class="reveal lead">The first tools you reach for, and the ones you will use ten times a day. Mostly you are answering: is my thing in this file, and how many times?</p>
 
-<p class="reveal"><code>cat</code> dumps a whole file to stdout. It is perfect for small files and for feeding one into a pipeline, and it is the wrong tool for a 4 GB log — that will flood your terminal and, worse, load nothing useful into your brain. Reach for <code>less</code> (scrollable, searchable with <code>/</code>, quits with <code>q</code>) or take a slice with <code>head</code> and <code>tail</code>.</p>
+<p class="reveal"><code>cat</code> dumps a whole file to stdout. It is perfect for small files and for feeding one into a pipeline, and it is the wrong tool for a 4 GB log - that will flood your terminal and, worse, load nothing useful into your brain. Reach for <code>less</code> (scrollable, searchable with <code>/</code>, quits with <code>q</code>) or take a slice with <code>head</code> and <code>tail</code>.</p>
 
 <div class="cb"><span class="lang">bash &#183; look at a file without regretting it</span><pre><span class="k">cat</span> small.csv                <span class="c"># fine for small things</span>
 <span class="k">less</span> huge.log                <span class="c"># scroll, / to search, q to quit. never floods you.</span>
-<span class="k">head</span> -5 events.csv           <span class="c"># first 5 lines — usually the header</span>
-<span class="k">tail</span> -100 app.log            <span class="c"># last 100 lines — usually the crash</span>
+<span class="k">head</span> -5 events.csv           <span class="c"># first 5 lines - usually the header</span>
+<span class="k">tail</span> -100 app.log            <span class="c"># last 100 lines - usually the crash</span>
 <span class="k">tail</span> -f app.log              <span class="c"># FOLLOW it live. watch a job as it runs.</span>
 <span class="k">zcat</span> events.csv.gz | <span class="k">head</span>   <span class="c"># peek inside a gzip without unpacking it</span>
 <span class="k">wc</span> -l events.csv             <span class="c"># how many rows? (lines, really)</span>
@@ -613,13 +655,17 @@ cmd1 | cmd2 | cmd3       <span class="c"># a pipeline: 1's stdout becomes 2's st
 
 <div class="callout cy reveal">
   <p style="margin:.2em 0"><span class="t"><svg class="ico"><use href="#i-zap"/></svg> <code>grep -F</code> is dramatically faster on big files</span></p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">By default grep compiles your pattern as a regular expression. If you are searching for a plain string — an order ID, a hostname — <code>grep -F</code> ("fixed string") skips the regex engine entirely and can be several times faster over a multi-gigabyte log. And if you have a whole list of IDs to look for, <code>grep -F -f ids.txt events.log</code> matches all of them in a single pass, which beats a shell loop calling grep 5,000 times by roughly the margin you would expect.</p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">By default grep compiles your pattern as a regular expression. If you are searching for a plain string - an order ID, a hostname - <code>grep -F</code> ("fixed string") skips the regex engine entirely and can be several times faster over a multi-gigabyte log. And if you have a whole list of IDs to look for, <code>grep -F -f ids.txt events.log</code> matches all of them in a single pass, which beats a shell loop calling grep 5,000 times by roughly the margin you would expect.</p>
 </div>
+<div class="cx reveal"><span>less <b>for big files</b></span><span>grep -F <b>for literals</b></span></div>
 
-<h2 id="awk" class="reveal"><span class="hico"><svg class="ico"><use href="#i-code"/></svg></span><span class="n">08.</span> Parsing with awk (and a little sed)</h2>
-<p class="reveal lead">grep chooses rows. awk chooses <em>columns</em> — and can do arithmetic on them while it streams. For anyone who works with CSVs and logs, this is the highest-leverage tool on the page.</p>
 
-<p class="reveal">awk has a model so simple it can be stated in one sentence: <strong>for every line, split it into fields, and run your program on it.</strong> The line is <code>$0</code>. The fields are <code>$1</code>, <code>$2</code>, <code>$3</code>… <code>NF</code> is the number of fields on this line and <code>NR</code> is the number of the record (line) we're on. A <code>BEGIN</code> block runs once before the first line, an <code>END</code> block runs once after the last — which is where totals get printed.</p>
+<p class="promptline">~/linux <b>❯</b> parsing · awk and sed</p>
+<h2 id="awk" class="reveal"><span class="hico"><svg class="ico"><use href="#i-code"/></svg></span><span class="n">08.</span><span>Parsing with awk (and a little sed)</span></h2>
+<p class="sectionsub reveal">grep picks rows; awk picks columns and does arithmetic while it streams</p>
+<p class="reveal lead">grep chooses rows. awk chooses <em>columns</em> - and can do arithmetic on them while it streams. For anyone who works with CSVs and logs, this is the highest-leverage tool on the page.</p>
+
+<p class="reveal">awk has a model so simple it can be stated in one sentence: <strong>for every line, split it into fields, and run your program on it.</strong> The line is <code>$0</code>. The fields are <code>$1</code>, <code>$2</code>, <code>$3</code>… <code>NF</code> is the number of fields on this line and <code>NR</code> is the number of the record (line) we're on. A <code>BEGIN</code> block runs once before the first line, an <code>END</code> block runs once after the last - which is where totals get printed.</p>
 
 <figure class="fig reveal">
 <svg viewBox="0 0 760 330" width="100%" aria-label="The awk execution model: BEGIN runs once, the main block runs per line with fields, END runs once at the end">
@@ -670,7 +716,7 @@ cmd1 | cmd2 | cmd3       <span class="c"># a pipeline: 1's stdout becomes 2's st
   <text x="380" y="298" font-size="10" fill="#E7E7EE" text-anchor="middle">awk -F, '{ sum[$2] += $3 } END { for (k in sum) print k, sum[k] }' sales.csv</text>
   <text x="380" y="318" font-size="9" fill="#E7E7EE" text-anchor="middle">split on commas &#183; accumulate the third column keyed by the second &#183; print the map at the end</text>
 </svg>
-<figcaption>awk gives you an associative array and a loop over lines, for free. That combination is a streaming GROUP BY — on a file far too big to open in pandas, over SSH, with nothing installed.</figcaption>
+<figcaption>awk gives you an associative array and a loop over lines, for free. That combination is a streaming GROUP BY - on a file far too big to open in pandas, over SSH, with nothing installed.</figcaption>
 </figure>
 
 <div class="cb"><span class="lang">bash &#183; awk for data work</span><pre><span class="c"># print columns 1 and 3 of a CSV</span>
@@ -682,13 +728,13 @@ cmd1 | cmd2 | cmd3       <span class="c"># a pipeline: 1's stdout becomes 2's st
 <span class="c"># sum a column</span>
 <span class="k">awk</span> -F, <span class="g">'{ s += $3 } END { print "total:", s }'</span> sales.csv
 
-<span class="c"># GROUP BY: total per region — an associative array does the work</span>
+<span class="c"># GROUP BY: total per region - an associative array does the work</span>
 <span class="k">awk</span> -F, <span class="g">'{ sum[$2] += $3 } END { for (k in sum) print k, sum[k] }'</span> sales.csv
 
 <span class="c"># skip the header row (NR is the record number)</span>
 <span class="k">awk</span> -F, <span class="g">'NR &gt; 1 { s += $3 } END { print s }'</span> sales.csv
 
-<span class="c"># find malformed rows: not exactly 5 fields — a 10-second data quality check</span>
+<span class="c"># find malformed rows: not exactly 5 fields - a 10-second data quality check</span>
 <span class="k">awk</span> -F, <span class="g">'NF != 5 { print NR": "$0 }'</span> events.csv
 
 <span class="c"># change the delimiter: CSV in, TSV out</span>
@@ -697,7 +743,7 @@ cmd1 | cmd2 | cmd3       <span class="c"># a pipeline: 1's stdout becomes 2's st
 
 <p class="reveal"><code>sed</code> is awk's blunter sibling: it edits a stream, line by line, and its one killer feature is substitution. You will use it to fix delimiters, strip characters, and patch config files in place.</p>
 
-<div class="cb"><span class="lang">bash &#183; sed, realistically</span><pre><span class="k">sed</span> <span class="g">'s/,/\t/g'</span> in.csv &gt; out.tsv     <span class="c"># s/find/replace/g — g = every occurrence, not just the first</span>
+<div class="cb"><span class="lang">bash &#183; sed, realistically</span><pre><span class="k">sed</span> <span class="g">'s/,/\t/g'</span> in.csv &gt; out.tsv     <span class="c"># s/find/replace/g - g = every occurrence, not just the first</span>
 <span class="k">sed</span> <span class="g">'1d'</span> events.csv                 <span class="c"># delete line 1 (drop the header)</span>
 <span class="k">sed</span> -n <span class="g">'10,20p'</span> huge.log            <span class="c"># print ONLY lines 10–20 (-n = don't auto-print)</span>
 <span class="k">sed</span> -E <span class="g">'s/[0-9]{4}-[0-9]{2}-[0-9]{2}/DATE/g'</span> app.log  <span class="c"># -E = modern regex</span>
@@ -706,10 +752,14 @@ cmd1 | cmd2 | cmd3       <span class="c"># a pipeline: 1's stdout becomes 2's st
 
 <div class="callout gr reveal">
   <p style="margin:.2em 0"><span class="t"><svg class="ico"><use href="#i-alert"/></svg> awk and sed do not understand CSV</span></p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">They split on a character. They have no idea that <code>"Smith, John",42</code> is <em>two</em> fields, not three — a quoted comma will silently shift every column after it. For quick investigation of well-behaved data this is fine and fast. For anything you will load into a warehouse, use a real CSV parser (Python's <code>csv</code>, <code>duckdb</code>, or <code>xsv</code>/<code>csvkit</code>). Knowing which tool is "good enough for a look" versus "safe for production" is exactly the judgment being tested when someone hands you a broken file.</p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">They split on a character. They have no idea that <code>"Smith, John",42</code> is <em>two</em> fields, not three - a quoted comma will silently shift every column after it. For quick investigation of well-behaved data this is fine and fast. For anything you will load into a warehouse, use a real CSV parser (Python's <code>csv</code>, <code>duckdb</code>, or <code>xsv</code>/<code>csvkit</code>). Knowing which tool is "good enough for a look" versus "safe for production" is exactly the judgment being tested when someone hands you a broken file.</p>
 </div>
+<div class="cx reveal"><span>$1, $2 <b>= fields</b></span><span>NR <b>= line number</b></span><span>sums <b>in one pass</b></span></div>
 
-<h2 id="toolkit" class="reveal"><span class="hico"><svg class="ico"><use href="#i-list"/></svg></span><span class="n">09.</span> The pipeline toolkit: sort, uniq, cut, tr, wc</h2>
+
+<p class="promptline">~/linux <b>❯</b> the toolkit · sort, uniq, cut, tr, wc</p>
+<h2 id="toolkit" class="reveal"><span class="hico"><svg class="ico"><use href="#i-list"/></svg></span><span class="n">09.</span><span>The pipeline toolkit: sort, uniq, cut, tr, wc</span></h2>
+<p class="sectionsub reveal">Chain small tools into one-liners that work the same on 2 GB or 200 GB</p>
 <p class="reveal lead">Five more small tools. Chained onto grep and awk, they answer most "what is going on in this file" questions in a single line.</p>
 
 <figure class="fig reveal">
@@ -760,21 +810,21 @@ cmd1 | cmd2 | cmd3       <span class="c"># a pipeline: 1's stdout becomes 2's st
   <text x="440" y="206" font-size="9.5" fill="#E7E7EE" text-anchor="middle">uniq only collapses ADJACENT duplicates &#8212; which is why sort always comes first. Forgetting this is the</text>
   <text x="440" y="222" font-size="9.5" fill="#E7E7EE" text-anchor="middle">single most common shell mistake, and it fails quietly: you get counts of 1, and believe them.</text>
 </svg>
-<figcaption>The canonical "what is breaking most?" one-liner. Each stage is a separate process, all five run <em>at once</em>, and data flows through in a trickle — so this works identically on a 2 GB log and a 200 GB one.</figcaption>
+<figcaption>The canonical "what is breaking most?" one-liner. Each stage is a separate process, all five run <em>at once</em>, and data flows through in a trickle - so this works identically on a 2 GB log and a 200 GB one.</figcaption>
 </figure>
 
 <div class="cb"><span class="lang">bash &#183; the rest of the toolkit</span><pre><span class="k">sort</span> file            <span class="c"># lexical sort</span>
-<span class="k">sort</span> -n              <span class="c"># NUMERIC ("10" &lt; "9" lexically — this bites constantly)</span>
+<span class="k">sort</span> -n              <span class="c"># NUMERIC ("10" &lt; "9" lexically - this bites constantly)</span>
 <span class="k">sort</span> -rn             <span class="c"># numeric, biggest first</span>
 <span class="k">sort</span> -u              <span class="c"># sort and drop duplicates</span>
 <span class="k">sort</span> -t, -k3 -n      <span class="c"># split on comma, sort by 3rd field, numerically</span>
 <span class="k">uniq</span> -c             <span class="c"># count adjacent duplicates. MUST be sorted first.</span>
 <span class="k">uniq</span> -d             <span class="c"># show only the duplicated values (dupe check!)</span>
 <span class="k">cut</span> -d, -f1,3       <span class="c"># fields 1 and 3, comma-delimited (awk-lite)</span>
-<span class="k">tr</span> -d <span class="g">'\r'</span>          <span class="c"># delete carriage returns — fixes Windows CSVs</span>
+<span class="k">tr</span> -d <span class="g">'\r'</span>          <span class="c"># delete carriage returns - fixes Windows CSVs</span>
 <span class="k">tr</span> <span class="g">'[:upper:]' '[:lower:]'</span>   <span class="c"># lowercase a stream</span>
 <span class="k">wc</span> -l               <span class="c"># count lines</span>
-<span class="k">shuf</span> -n 100         <span class="c"># random sample of 100 rows — a great sanity check</span>
+<span class="k">shuf</span> -n 100         <span class="c"># random sample of 100 rows - a great sanity check</span>
 <span class="k">split</span> -l 1000000 big.csv part_   <span class="c"># chop into 1M-line chunks</span>
 </pre></div>
 
@@ -790,9 +840,13 @@ cmd1 | cmd2 | cmd3       <span class="c"># a pipeline: 1's stdout becomes 2's st
 <span class="c"># does the row count match what the source promised?</span>
 <span class="k">zcat</span> extract.csv.gz | <span class="k">wc</span> -l
 </pre></div>
+<div class="cx reveal"><span>sort <b>before</b> uniq</span><span>all stages <b>run at once</b></span></div>
 
-<h2 id="proc" class="reveal"><span class="hico"><svg class="ico"><use href="#i-repeat"/></svg></span><span class="n">10.</span> Processes, jobs, and signals</h2>
-<p class="reveal lead">How to start something long, walk away from it, find it again, and stop it politely — plus what actually happens when you press Ctrl-C.</p>
+
+<p class="promptline">~/linux <b>❯</b> processes · jobs and signals</p>
+<h2 id="proc" class="reveal"><span class="hico"><svg class="ico"><use href="#i-repeat"/></svg></span><span class="n">10.</span><span>Processes, jobs, and signals</span></h2>
+<p class="sectionsub reveal">Start something long, leave it, find it again, and stop it politely</p>
+<p class="reveal lead">How to start something long, walk away from it, find it again, and stop it politely - plus what actually happens when you press Ctrl-C.</p>
 
 <figure class="fig reveal">
 <svg viewBox="0 0 760 268" width="100%" aria-label="Foreground, background and nohup jobs; and the three signals used to stop a process">
@@ -834,7 +888,7 @@ cmd1 | cmd2 | cmd3       <span class="c"># a pipeline: 1's stdout becomes 2's st
   <text x="620" y="220" font-size="9" fill="#E7E7EE" text-anchor="middle">the kernel executes it</text>
   <text x="620" y="235" font-size="8.5" fill="#E7E7EE" text-anchor="middle">CANNOT be caught. half-written files.</text>
 </svg>
-<figcaption><code>kill -9</code> is not "kill harder", it is "kill without letting it clean up". Try <code>kill</code> first and give it a few seconds — a job killed with 9 mid-write leaves a corrupt partial file that your next run will happily treat as real data.</figcaption>
+<figcaption><code>kill -9</code> is not "kill harder", it is "kill without letting it clean up". Try <code>kill</code> first and give it a few seconds - a job killed with 9 mid-write leaves a corrupt partial file that your next run will happily treat as real data.</figcaption>
 </figure>
 
 <div class="cb"><span class="lang">bash &#183; finding and controlling processes</span><pre><span class="k">ps</span> aux | <span class="k">grep</span> python        <span class="c"># what python is running? (classic, if crude)</span>
@@ -842,8 +896,8 @@ cmd1 | cmd2 | cmd3       <span class="c"># a pipeline: 1's stdout becomes 2's st
 <span class="k">top</span>                          <span class="c"># live view. press 1 for per-CPU, q to quit</span>
 <span class="k">htop</span>                         <span class="c"># the same, but civilised (if installed)</span>
 
-<span class="k">kill</span> 4821                    <span class="c"># SIGTERM — ask nicely</span>
-<span class="k">kill</span> -9 4821                 <span class="c"># SIGKILL — last resort</span>
+<span class="k">kill</span> 4821                    <span class="c"># SIGTERM - ask nicely</span>
+<span class="k">kill</span> -9 4821                 <span class="c"># SIGKILL - last resort</span>
 <span class="k">pkill</span> -f <span class="g">'ingest.py'</span>        <span class="c"># kill by command line pattern (careful!)</span>
 
 <span class="k">jobs</span>                         <span class="c"># background jobs of THIS shell</span>
@@ -858,24 +912,28 @@ Ctrl-Z                       <span class="c"># suspend the foreground job</span>
 
 <div class="callout cy reveal">
   <p style="margin:.2em 0"><span class="t"><svg class="ico"><use href="#i-terminal"/></svg> The real answer for long jobs is <code>tmux</code>, not <code>nohup</code></span></p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">SSH into a box, start a six-hour backfill, and the moment your VPN blips the connection dies — and takes the job with it. <code>nohup</code> saves the job but you lose the ability to <em>watch</em> it. <code>tmux</code> gives you both: <code>tmux new -s backfill</code>, start the job, press <code>Ctrl-b d</code> to detach, close your laptop, and tomorrow <code>tmux attach -t backfill</code> puts you back in the same terminal with the job still printing. Every experienced engineer learned this the hard way exactly once. See §19.</p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">SSH into a box, start a six-hour backfill, and the moment your VPN blips the connection dies - and takes the job with it. <code>nohup</code> saves the job but you lose the ability to <em>watch</em> it. <code>tmux</code> gives you both: <code>tmux new -s backfill</code>, start the job, press <code>Ctrl-b d</code> to detach, close your laptop, and tomorrow <code>tmux attach -t backfill</code> puts you back in the same terminal with the job still printing. Every experienced engineer learned this the hard way exactly once. See §19.</p>
 </div>
+<div class="cx reveal"><span>TERM <b>first</b></span><span class="w">kill -9 <b>skips cleanup</b></span><span>nohup / tmux <b>to walk away</b></span></div>
 
-<h2 id="scripts" class="reveal"><span class="hico"><svg class="ico"><use href="#i-terminal"/></svg></span><span class="n">11.</span> Writing shell scripts</h2>
+
+<p class="promptline">~/linux <b>❯</b> scripts · the rules bash applies</p>
+<h2 id="scripts" class="reveal"><span class="hico"><svg class="ico"><use href="#i-terminal"/></svg></span><span class="n">11.</span><span>Writing shell scripts</span></h2>
+<p class="sectionsub reveal">Shebang, variables, quoting and arguments</p>
 <p class="reveal lead">A shell script is just the commands you would have typed, in a file, with a line at the top saying which interpreter should read them. Everything else is learning the handful of rules bash applies before your command ever runs.</p>
 
-<p class="reveal">The first line — the <strong>shebang</strong> — tells the kernel what to run the file with. Write <code>#!/usr/bin/env bash</code> rather than <code>#!/bin/bash</code>: it finds bash via <code>$PATH</code>, which is more portable across distributions and containers. Then make the file executable (<code>chmod +x</code>, §05) and you have a new command on the machine.</p>
+<p class="reveal">The first line - the <strong>shebang</strong> - tells the kernel what to run the file with. Write <code>#!/usr/bin/env bash</code> rather than <code>#!/bin/bash</code>: it finds bash via <code>$PATH</code>, which is more portable across distributions and containers. Then make the file executable (<code>chmod +x</code>, §05) and you have a new command on the machine.</p>
 
 <div class="cb"><span class="lang">bash &#183; the three lines every script starts with</span><pre><span class="c">#!/usr/bin/env bash</span>          <span class="c"># 1. which interpreter runs this file</span>
-<span class="c"># ingest.sh — pull yesterday's extract and stage it</span>
+<span class="c"># ingest.sh - pull yesterday's extract and stage it</span>
 <span class="k">set</span> -euo pipefail            <span class="c"># 2. fail fast and loudly (§12 explains each flag)</span>
 </pre></div>
 
 <h3 class="reveal" style="margin-top:30px">Variables, and the one rule that causes every bash bug</h3>
 
-<p class="reveal">Assignment has <strong>no spaces around the <code>=</code></strong> — <code>NAME="hao"</code>, never <code>NAME = "hao"</code> (that would try to run a command called <code>NAME</code>). Reading a variable uses <code>$</code>. So far, so ordinary. The part that bites is <em>what bash does to the value after it substitutes it in</em>.</p>
+<p class="reveal">Assignment has <strong>no spaces around the <code>=</code></strong> - <code>NAME="hao"</code>, never <code>NAME = "hao"</code> (that would try to run a command called <code>NAME</code>). Reading a variable uses <code>$</code>. So far, so ordinary. The part that bites is <em>what bash does to the value after it substitutes it in</em>.</p>
 
-<p class="reveal">Before any command runs, bash rewrites the line: it substitutes variables, then <strong>splits the result on whitespace into separate words</strong>, then expands any globs it finds. The command is only handed the final list of words. So an unquoted <code>$FILE</code> is not "the value of FILE" — it is the value, <em>chopped up</em>. Double quotes are what switch the chopping off.</p>
+<p class="reveal">Before any command runs, bash rewrites the line: it substitutes variables, then <strong>splits the result on whitespace into separate words</strong>, then expands any globs it finds. The command is only handed the final list of words. So an unquoted <code>$FILE</code> is not "the value of FILE" - it is the value, <em>chopped up</em>. Double quotes are what switch the chopping off.</p>
 
 <figure class="fig reveal">
 <svg viewBox="0 0 760 296" width="100%" aria-label="What the shell does to a line before the command runs: unquoted variables get split into separate words, quoted ones do not">
@@ -946,7 +1004,7 @@ Ctrl-Z                       <span class="c"># suspend the foreground job</span>
 <span class="k">echo</span> <span class="g">"$NAME"</span>                     <span class="c"># ALWAYS quote. always.</span>
 <span class="k">echo</span> <span class="g">"${NAME}_suffix"</span>            <span class="c"># braces when the name touches other characters</span>
 
-<span class="c"># defaults and guards — enormously useful in scripts</span>
+<span class="c"># defaults and guards - enormously useful in scripts</span>
 <span class="p">DIR</span>=<span class="g">"${1:-/mnt/data}"</span>            <span class="c"># use $1, or /mnt/data if it wasn't given</span>
 <span class="p">TOKEN</span>=<span class="g">"${API_TOKEN:?API_TOKEN is not set}"</span>   <span class="c"># abort with a message if missing</span>
 
@@ -955,7 +1013,7 @@ Ctrl-Z                       <span class="c"># suspend the foreground job</span>
 <span class="k">echo</span> <span class="g">"${F%.gz}"</span>                  <span class="c"># events_2026-07-12.csv   (strip shortest from END)</span>
 <span class="k">echo</span> <span class="g">"${F%%.*}"</span>                  <span class="c"># events_2026-07-12       (strip longest from END)</span>
 <span class="k">echo</span> <span class="g">"${F#events_}"</span>              <span class="c"># 2026-07-12.csv.gz       (strip from the FRONT)</span>
-<span class="k">echo</span> <span class="g">"${#F}"</span>                     <span class="c"># 24 — the length</span>
+<span class="k">echo</span> <span class="g">"${#F}"</span>                     <span class="c"># 24 - the length</span>
 </pre></div>
 
 <h3 class="reveal" style="margin-top:30px">Arguments, conditionals, loops, functions</h3>
@@ -963,7 +1021,7 @@ Ctrl-Z                       <span class="c"># suspend the foreground job</span>
 <div class="cb"><span class="lang">bash &#183; arguments</span><pre><span class="c"># $1 $2 ...  the positional arguments</span>
 <span class="c"># $#         how many were given</span>
 <span class="c"># "$@"       ALL of them, each one still a separate word (quote it!)</span>
-<span class="c"># $0         the script's own path — dirname "$0" gives its directory</span>
+<span class="c"># $0         the script's own path - dirname "$0" gives its directory</span>
 
 <span class="k">if</span> [[ $# -lt 2 ]]; <span class="k">then</span>
   <span class="k">echo</span> <span class="g">"usage: $0 &lt;source&gt; &lt;date&gt;"</span> &gt;&amp;2    <span class="c"># usage goes to STDERR</span>
@@ -983,7 +1041,7 @@ Ctrl-Z                       <span class="c"># suspend the foreground job</span>
 <span class="k">shift</span> $(( OPTIND - 1 ))                  <span class="c"># drop the flags; "$@" is now the real arguments</span>
 </pre></div>
 
-<div class="cb"><span class="lang">bash &#183; conditionals — the test operators worth knowing</span><pre><span class="c"># files and directories</span>
+<div class="cb"><span class="lang">bash &#183; conditionals - the test operators worth knowing</span><pre><span class="c"># files and directories</span>
 [[ -f <span class="g">"$F"</span> ]]      <span class="c"># exists and is a regular file</span>
 [[ -d <span class="g">"$D"</span> ]]      <span class="c"># exists and is a directory</span>
 [[ -s <span class="g">"$F"</span> ]]      <span class="c"># exists and is NOT EMPTY  ← the one that catches bad downloads</span>
@@ -996,7 +1054,7 @@ Ctrl-Z                       <span class="c"># suspend the foreground job</span>
 [[ <span class="g">"$A"</span> == <span class="g">"$B"</span> ]]           <span class="c"># equal</span>
 [[ <span class="g">"$F"</span> == *.csv ]]         <span class="c"># pattern match (do NOT quote the pattern)</span>
 
-<span class="c"># numbers — these are DIFFERENT from the string operators. mixing them is a classic bug.</span>
+<span class="c"># numbers - these are DIFFERENT from the string operators. mixing them is a classic bug.</span>
 [[ <span class="g">"$N"</span> -eq 0 ]]   <span class="c"># equal        -ne  not equal</span>
 [[ <span class="g">"$N"</span> -gt 100 ]] <span class="c"># greater than -lt  less than   -ge  -le</span>
 
@@ -1014,13 +1072,13 @@ Ctrl-Z                       <span class="c"># suspend the foreground job</span>
   <span class="k">echo</span> <span class="g">"pulling $table"</span>
 <span class="k">done</span>
 
-<span class="c"># over files — glob directly, never "for f in $(ls)" (it breaks on spaces)</span>
+<span class="c"># over files - glob directly, never "for f in $(ls)" (it breaks on spaces)</span>
 <span class="k">for</span> f <span class="k">in</span> /mnt/data/raw/*.csv; <span class="k">do</span>
   [[ -e <span class="g">"$f"</span> ]] || <span class="k">continue</span>            <span class="c"># a glob that matches nothing stays literal!</span>
   <span class="k">gzip</span> <span class="g">"$f"</span>
 <span class="k">done</span>
 
-<span class="c"># over the lines of a file — this exact incantation, for a reason:</span>
+<span class="c"># over the lines of a file - this exact incantation, for a reason:</span>
 <span class="c">#   IFS= keeps leading/trailing spaces, -r stops backslash mangling,</span>
 <span class="c">#   [[ -n "$line" ]] catches a last line with no trailing newline</span>
 <span class="k">while</span> IFS= <span class="k">read</span> -r line || [[ -n <span class="g">"$line"</span> ]]; <span class="k">do</span>
@@ -1030,7 +1088,7 @@ Ctrl-Z                       <span class="c"># suspend the foreground job</span>
 <span class="c"># arrays</span>
 <span class="p">TABLES</span>=(users orders events)
 <span class="k">echo</span> <span class="g">"${TABLES[0]}"</span>                  <span class="c"># users</span>
-<span class="k">echo</span> <span class="g">"${#TABLES[@]}"</span>                 <span class="c"># 3 — how many</span>
+<span class="k">echo</span> <span class="g">"${#TABLES[@]}"</span>                 <span class="c"># 3 - how many</span>
 <span class="k">for</span> t <span class="k">in</span> <span class="g">"${TABLES[@]}"</span>; <span class="k">do</span> <span class="k">echo</span> <span class="g">"$t"</span>; <span class="k">done</span>   <span class="c"># quote it, or spaces split again</span>
 </pre></div>
 
@@ -1050,24 +1108,24 @@ row_count() {
 is_gzip() { <span class="k">file</span> <span class="g">"$1"</span> | <span class="k">grep</span> -q gzip; }      <span class="c"># grep's own exit code is the answer</span>
 <span class="k">if</span> is_gzip extract.bin; <span class="k">then</span> <span class="k">echo</span> <span class="g">"it's gzipped"</span>; <span class="k">fi</span>
 
-<span class="c"># EXIT CODES — the only thing cron, Airflow and CI actually look at</span>
+<span class="c"># EXIT CODES - the only thing cron, Airflow and CI actually look at</span>
 <span class="k">exit</span> 0    <span class="c"># success</span>
 <span class="k">exit</span> 1    <span class="c"># generic failure</span>
-<span class="k">exit</span> 2    <span class="c"># called wrong (bad arguments) — a useful convention</span>
+<span class="k">exit</span> 2    <span class="c"># called wrong (bad arguments) - a useful convention</span>
 <span class="k">echo</span> $?   <span class="c"># the exit code of the last command</span>
 </pre></div>
 
 <div class="callout gr reveal">
   <p style="margin:.2em 0"><span class="t"><svg class="ico"><use href="#i-alert"/></svg> Quote your variables. Every time. This is the #1 bash bug.</span></p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">The diagram above is the whole reason. <code>rm $FILE</code> where <code>FILE="my report.csv"</code> deletes <em>two</em> files. <code>rm -rf $DIR/</code> where <code>DIR</code> is unset becomes <code>rm -rf /</code> — a legendary, career-defining outage. And <code>for f in $(ls)</code> silently breaks on every filename containing a space. The habit is simple: <strong>if it has a <code>$</code>, it goes in double quotes</strong> — including <code>"$@"</code> and <code>"${ARRAY[@]}"</code>. Then run <code>shellcheck yourscript.sh</code> and let it find the ones you missed; it is free, it takes two seconds, and it catches real bugs before production does.</p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">The diagram above is the whole reason. <code>rm $FILE</code> where <code>FILE="my report.csv"</code> deletes <em>two</em> files. <code>rm -rf $DIR/</code> where <code>DIR</code> is unset becomes <code>rm -rf /</code> - a legendary, career-defining outage. And <code>for f in $(ls)</code> silently breaks on every filename containing a space. The habit is simple: <strong>if it has a <code>$</code>, it goes in double quotes</strong> - including <code>"$@"</code> and <code>"${ARRAY[@]}"</code>. Then run <code>shellcheck yourscript.sh</code> and let it find the ones you missed; it is free, it takes two seconds, and it catches real bugs before production does.</p>
 </div>
 
 <h3 class="reveal" style="margin-top:30px">Example 1 &#183; a CSV file you can trust</h3>
-<p class="reveal">A vendor drops a file every morning. Before anything downstream touches it, you want to know: is it there, is it non-empty, does it have the columns we agreed, and does every row have the right number of fields? This script answers that and nothing else — and its exit code is the answer, so cron or Airflow can act on it.</p>
+<p class="reveal">A vendor drops a file every morning. Before anything downstream touches it, you want to know: is it there, is it non-empty, does it have the columns we agreed, and does every row have the right number of fields? This script answers that and nothing else - and its exit code is the answer, so cron or Airflow can act on it.</p>
 
 <div class="cb"><span class="lang">check_csv.sh &#183; validate a delivered file, or fail loudly</span><pre><span class="c">#!/usr/bin/env bash</span>
 <span class="c">#</span>
-<span class="c"># check_csv.sh — validate a delivered CSV before anything downstream reads it.</span>
+<span class="c"># check_csv.sh - validate a delivered CSV before anything downstream reads it.</span>
 <span class="c">#</span>
 <span class="c">#   usage:  ./check_csv.sh [-d ,] [-m 100] &lt;file&gt; &lt;col1,col2,...&gt;</span>
 <span class="c">#   exit :  0 = good   1 = the data is bad   2 = you called it wrong</span>
@@ -1097,15 +1155,15 @@ usage() { <span class="k">echo</span> <span class="g">"usage: $0 [-d DELIM] [-m 
 
 <span class="c"># ── 1. does it exist, and is there anything in it? ────────────────────────</span>
 [[ -f <span class="g">"$FILE"</span> ]] || die <span class="g">"$FILE does not exist"</span>
-[[ -r <span class="g">"$FILE"</span> ]] || die <span class="g">"$FILE is not readable — check permissions (§05)"</span>
-[[ -s <span class="g">"$FILE"</span> ]] || die <span class="g">"$FILE is empty — the vendor sent us nothing"</span>
+[[ -r <span class="g">"$FILE"</span> ]] || die <span class="g">"$FILE is not readable - check permissions (§05)"</span>
+[[ -s <span class="g">"$FILE"</span> ]] || die <span class="g">"$FILE is empty - the vendor sent us nothing"</span>
 
 <span class="c"># ── 2. is the header the one we agreed? ──────────────────────────────────</span>
 <span class="p">HEADER</span>=$(<span class="k">head</span> -1 <span class="g">"$FILE"</span> | <span class="k">tr</span> -d <span class="g">'\r'</span>)      <span class="c"># strip Windows line endings</span>
 <span class="k">if</span> [[ <span class="g">"$HEADER"</span> != <span class="g">"$EXPECTED"</span> ]]; <span class="k">then</span>
   <span class="k">echo</span> <span class="g">"  expected: $EXPECTED"</span> &gt;&amp;2
   <span class="k">echo</span> <span class="g">"  got     : $HEADER"</span>   &gt;&amp;2
-  die <span class="g">"header mismatch — the schema changed upstream"</span>
+  die <span class="g">"header mismatch - the schema changed upstream"</span>
 <span class="k">fi</span>
 
 <span class="c"># ── 3. enough rows to be plausible? ──────────────────────────────────────</span>
@@ -1115,7 +1173,7 @@ usage() { <span class="k">echo</span> <span class="g">"usage: $0 [-d DELIM] [-m 
 
 <span class="c"># ── 4. does every row have the right number of fields? ───────────────────</span>
 <span class="p">NCOL</span>=$(<span class="k">awk</span> -F<span class="g">"$DELIM"</span> <span class="g">'NR == 1 { print NF }'</span> <span class="g">"$FILE"</span>)
-<span class="c"># awk stops itself after 5 — piping to `head` here would SIGPIPE awk and, under</span>
+<span class="c"># awk stops itself after 5 - piping to `head` here would SIGPIPE awk and, under</span>
 <span class="c"># `set -o pipefail`, abort the whole script exactly when there ARE bad rows.</span>
 <span class="p">BAD</span>=$(<span class="k">awk</span> -F<span class="g">"$DELIM"</span> -v n=<span class="g">"$NCOL"</span> <span class="g">'NR &gt; 1 &amp;&amp; NF != n { print NR; if (++c == 5) exit }'</span> <span class="g">"$FILE"</span>)
 <span class="k">if</span> [[ -n <span class="g">"$BAD"</span> ]]; <span class="k">then</span>
@@ -1123,12 +1181,12 @@ usage() { <span class="k">echo</span> <span class="g">"usage: $0 [-d DELIM] [-m 
   die <span class="g">"some rows do not have $NCOL fields"</span>
 <span class="k">fi</span>
 
-log <span class="g">"OK — $FILE: $ROWS rows, $NCOL columns, header matches"</span>
+log <span class="g">"OK - $FILE: $ROWS rows, $NCOL columns, header matches"</span>
 <span class="k">exit</span> 0
 </pre></div>
 
 <div class="cb"><span class="lang">bash &#183; using it</span><pre>$ ./check_csv.sh -m 1000 /mnt/data/raw/events.csv <span class="g">'event_id,user_id,occurred_at,amount'</span>
-[2026-07-13T02:31:07Z] OK — /mnt/data/raw/events.csv: 48,201 rows, 4 columns, header matches
+[2026-07-13T02:31:07Z] OK - /mnt/data/raw/events.csv: 48,201 rows, 4 columns, header matches
 $ <span class="k">echo</span> $?
 0
 
@@ -1136,17 +1194,17 @@ $ <span class="k">echo</span> $?
 $ ./check_csv.sh /mnt/data/raw/events.csv <span class="g">'event_id,user_id,occurred_at,amount'</span>
   expected: event_id,user_id,occurred_at,amount
   got     : event_id,user_id,occurred_at,amount,currency
-FATAL: header mismatch — the schema changed upstream
+FATAL: header mismatch - the schema changed upstream
 $ <span class="k">echo</span> $?
 1        <span class="c"># ← cron/Airflow sees this, and the run goes red instead of loading garbage</span>
 </pre></div>
 
 <h3 class="reveal" style="margin-top:30px">Example 2 &#183; archive yesterday, prune last month</h3>
-<p class="reveal">The other script every data platform ends up needing: compress what has landed, delete what is past its retention window, and never do either without being sure it worked. Note the <code>--dry-run</code> flag — anything that deletes files should be able to <em>show you</em> what it would delete before it does it.</p>
+<p class="reveal">The other script every data platform ends up needing: compress what has landed, delete what is past its retention window, and never do either without being sure it worked. Note the <code>--dry-run</code> flag - anything that deletes files should be able to <em>show you</em> what it would delete before it does it.</p>
 
 <div class="cb"><span class="lang">rotate_extracts.sh &#183; compress and prune, safely</span><pre><span class="c">#!/usr/bin/env bash</span>
 <span class="c">#</span>
-<span class="c"># rotate_extracts.sh — gzip extracts older than a day, delete those past retention.</span>
+<span class="c"># rotate_extracts.sh - gzip extracts older than a day, delete those past retention.</span>
 <span class="c">#</span>
 <span class="c">#   usage:  ./rotate_extracts.sh [-n] [-k 30] &lt;directory&gt;</span>
 <span class="c">#           -n  dry run: print what WOULD happen, change nothing</span>
@@ -1174,7 +1232,7 @@ die() { <span class="k">echo</span> <span class="g">"FATAL: $*"</span> &gt;&amp;
 <span class="p">DIR</span>=<span class="g">"$1"</span>
 [[ -d <span class="g">"$DIR"</span> ]] || die <span class="g">"$DIR is not a directory"</span>     <span class="c"># NEVER rm -rf an unchecked path</span>
 
-[[ <span class="g">"$DRY_RUN"</span> -eq 1 ]] &amp;&amp; log <span class="g">"DRY RUN — nothing will be changed"</span>
+[[ <span class="g">"$DRY_RUN"</span> -eq 1 ]] &amp;&amp; log <span class="g">"DRY RUN - nothing will be changed"</span>
 
 <span class="c"># ── 1. compress plain CSVs that are no longer being written to ───────────</span>
 <span class="p">COMPRESSED</span>=0
@@ -1201,16 +1259,20 @@ die() { <span class="k">echo</span> <span class="g">"FATAL: $*"</span> &gt;&amp;
   <span class="k">fi</span>
 <span class="k">fi</span>
 
-log <span class="g">"done — compressed $COMPRESSED, pruned $PRUNED, $(df -h "$DIR" | awk 'NR==2 {print $4}') free"</span>
+log <span class="g">"done - compressed $COMPRESSED, pruned $PRUNED, $(df -h "$DIR" | awk 'NR==2 {print $4}') free"</span>
 <span class="k">exit</span> 0
 </pre></div>
 
 <div class="callout cy reveal">
   <p style="margin:.2em 0"><span class="t"><svg class="ico"><use href="#i-check"/></svg> What to notice in both scripts</span></p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">They are the same shape, and it is a shape worth copying. <strong>A usage line and an exit code convention</strong> (0 fine, 1 the data is bad, 2 you called it wrong) so a scheduler can act on the result. <strong>Every variable quoted</strong>, and every path checked before it is used — <code>[[ -d "$DIR" ]]</code> is the line standing between you and <code>rm -rf</code> on the wrong directory. <strong>Failures go to stderr and exit non-zero</strong>, successes are one timestamped line on stdout. <strong>Anything destructive has a dry run.</strong> And they do <em>one thing</em>: validating is not loading, rotating is not archiving. Small scripts that compose (§06) beat one big script with a <code>--mode</code> flag, every time.</p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">They are the same shape, and it is a shape worth copying. <strong>A usage line and an exit code convention</strong> (0 fine, 1 the data is bad, 2 you called it wrong) so a scheduler can act on the result. <strong>Every variable quoted</strong>, and every path checked before it is used - <code>[[ -d "$DIR" ]]</code> is the line standing between you and <code>rm -rf</code> on the wrong directory. <strong>Failures go to stderr and exit non-zero</strong>, successes are one timestamped line on stdout. <strong>Anything destructive has a dry run.</strong> And they do <em>one thing</em>: validating is not loading, rotating is not archiving. Small scripts that compose (§06) beat one big script with a <code>--mode</code> flag, every time.</p>
 </div>
+<div class="cx reveal"><span>#!/usr/bin/env bash</span><span><b>quote</b> every variable</span><span>no spaces <b>around =</b></span></div>
 
-<h2 id="robust" class="reveal"><span class="hico"><svg class="ico"><use href="#i-shield"/></svg></span><span class="n">12.</span> Making a script safe to run unattended</h2>
+
+<p class="promptline">~/linux <b>❯</b> scripts · safe to run unattended</p>
+<h2 id="robust" class="reveal"><span class="hico"><svg class="ico"><use href="#i-shield"/></svg></span><span class="n">12.</span><span>Making a script safe to run unattended</span></h2>
+<p class="sectionsub reveal">Fail fast, lock, clean up and make failure loud</p>
 <p class="reveal lead">A script you run by hand and watch is a different animal from one that fires at 02:30 with nobody looking. The difference is entirely in how it fails.</p>
 
 <p class="reveal">By default, bash is dangerously forgiving. If a command fails, it shrugs and runs the next one. If you reference a variable you never set, it substitutes an empty string and carries on. If the third command in a five-stage pipeline dies, the pipeline still reports success. Each of these defaults will, eventually, load an empty file into production and report a green run. Three flags turn all of it off.</p>
@@ -1229,9 +1291,9 @@ log <span class="g">"done — compressed $COMPRESSED, pruned $PRUNED, $(df -h "$
 <p class="reveal">Then there are four habits that separate a script that runs for a year from one that pages someone in month two.</p>
 
 <div class="step reveal"><div class="num-bubble">1</div><div class="body"><strong>Clean up on the way out, however you leave.</strong> <code>trap 'rm -f "$TMP"' EXIT</code> runs your cleanup whether the script finished, crashed, or was killed with Ctrl-C. Pair it with <code>TMP=$(mktemp)</code> so you never invent temp filenames that collide between two runs.</div></div>
-<div class="step reveal"><div class="num-bubble">2</div><div class="body"><strong>Write somewhere else, then move into place.</strong> Never write directly to the file that downstream jobs read. Write to <code>events.csv.tmp</code>, and only when it is complete and verified, <code>mv</code> it to <code>events.csv</code>. On the same filesystem a <code>mv</code> is atomic (§03) — so a reader either sees the whole old file or the whole new one, never a half-written one.</div></div>
+<div class="step reveal"><div class="num-bubble">2</div><div class="body"><strong>Write somewhere else, then move into place.</strong> Never write directly to the file that downstream jobs read. Write to <code>events.csv.tmp</code>, and only when it is complete and verified, <code>mv</code> it to <code>events.csv</code>. On the same filesystem a <code>mv</code> is atomic (§03) - so a reader either sees the whole old file or the whole new one, never a half-written one.</div></div>
 <div class="step reveal"><div class="num-bubble">3</div><div class="body"><strong>Only one of you at a time.</strong> If a run takes 40 minutes and cron fires every 30, you will eventually have two copies fighting over the same output. <code>flock</code> fixes this in one line and is the single most under-used command in scheduling.</div></div>
-<div class="step reveal"><div class="num-bubble">4</div><div class="body"><strong>Make failure loud.</strong> An unattended script must exit non-zero when it fails and say why on stderr. A job that fails <em>quietly</em> is far worse than one that crashes — it produces a green dashboard on top of stale data, and nobody looks for weeks.</div></div>
+<div class="step reveal"><div class="num-bubble">4</div><div class="body"><strong>Make failure loud.</strong> An unattended script must exit non-zero when it fails and say why on stderr. A job that fails <em>quietly</em> is far worse than one that crashes - it produces a green dashboard on top of stale data, and nobody looks for weeks.</div></div>
 
 <div class="cb"><span class="lang">bash &#183; the patterns, in code</span><pre><span class="c">#!/usr/bin/env bash</span>
 <span class="k">set</span> -euo pipefail
@@ -1240,12 +1302,12 @@ log <span class="g">"done — compressed $COMPRESSED, pruned $PRUNED, $(df -h "$
 <span class="p">TMP</span>=<span class="g">"$(mktemp)"</span>
 <span class="k">trap</span> <span class="g">'rm -f "$TMP"'</span> EXIT
 
-<span class="c"># 2. atomic publish — readers never see a partial file</span>
+<span class="c"># 2. atomic publish - readers never see a partial file</span>
 <span class="k">curl</span> -fsS <span class="g">"$API"</span> &gt; <span class="g">"$TMP"</span>
 [[ -s <span class="g">"$TMP"</span> ]] || { <span class="k">echo</span> <span class="g">"empty response"</span> &gt;&amp;2; <span class="k">exit</span> 1; }   <span class="c"># -s = non-empty</span>
 <span class="k">mv</span> <span class="g">"$TMP"</span> /mnt/data/raw/events.json
 
-<span class="c"># 3. single instance — the second run exits instead of colliding</span>
+<span class="c"># 3. single instance - the second run exits instead of colliding</span>
 <span class="c">#    put this in the CRON LINE, not the script:</span>
 <span class="c">#    flock -n /tmp/ingest.lock /opt/etl/ingest.sh   ( -n = fail rather than wait )</span>
 
@@ -1259,8 +1321,13 @@ log <span class="g">"done — compressed $COMPRESSED, pruned $PRUNED, $(df -h "$
   [[ $attempt -eq 3 ]] &amp;&amp; <span class="k">exit</span> 1
 <span class="k">done</span>
 </pre></div>
+<div class="cx reveal"><span>set -euo <b>pipefail</b></span><span>flock <b>= one at a time</b></span><span>trap <b>cleans up</b></span></div>
+<p class="godeeper reveal"><b>Go deeper</b><a href="../data-engineering-fundamentals/#s10">Fundamentals §10: idempotency, backfills, late data</a></p>
 
-<h2 id="cron" class="reveal"><span class="hico"><svg class="ico"><use href="#i-repeat"/></svg></span><span class="n">13.</span> Scheduling with cron</h2>
+
+<p class="promptline">~/linux <b>❯</b> scheduling · cron</p>
+<h2 id="cron" class="reveal"><span class="hico"><svg class="ico"><use href="#i-repeat"/></svg></span><span class="n">13.</span><span>Scheduling with cron</span></h2>
+<p class="sectionsub reveal">Five fields for when, and an environment that is not yours</p>
 <p class="reveal lead">Cron is a daemon that wakes every minute, reads a table, and runs whatever is due. Five numbers describe when. Almost every cron bug is an <em>environment</em> bug, not a schedule bug.</p>
 
 <figure class="fig reveal">
@@ -1310,13 +1377,13 @@ log <span class="g">"done — compressed $COMPRESSED, pruned $PRUNED, $(df -h "$
 <span class="k">crontab</span> -l          <span class="c"># list it</span>
 <span class="k">crontab</span> -r          <span class="c"># DELETE IT ALL. no confirmation. never type this by accident.</span>
 
-<span class="c"># system-wide jobs (needs root) — these take an extra USER column:</span>
+<span class="c"># system-wide jobs (needs root) - these take an extra USER column:</span>
 <span class="c">#   /etc/cron.d/etl      30 2 * * 1-5  airflow  /opt/etl/ingest.sh</span>
 </pre></div>
 
 <div class="callout gr reveal">
   <p style="margin:.2em 0"><span class="t"><svg class="ico"><use href="#i-alert"/></svg> "It works when I run it, it fails in cron." Always the same four causes.</span></p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">Cron does <strong>not</strong> give you a login shell. It does not source <code>~/.bashrc</code> or <code>~/.profile</code>. So: <strong>(1)</strong> your <code>$PATH</code> is a stub — typically just <code>/usr/bin:/bin</code> — so <code>python</code>, <code>aws</code>, <code>dbt</code> and anything in a virtualenv are simply "command not found". <strong>(2)</strong> Your working directory is <code>$HOME</code>, not the script's directory, so every relative path breaks (§04). <strong>(3)</strong> Environment variables you exported in your shell — <code>API_TOKEN</code>, <code>PYTHONPATH</code> — do not exist. <strong>(4)</strong> Output goes nowhere useful; if you do not redirect it, cron tries to <em>email</em> it, and on a server with no mailer it evaporates. The fix for all four is below.</p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">Cron does <strong>not</strong> give you a login shell. It does not source <code>~/.bashrc</code> or <code>~/.profile</code>. So: <strong>(1)</strong> your <code>$PATH</code> is a stub - typically just <code>/usr/bin:/bin</code> - so <code>python</code>, <code>aws</code>, <code>dbt</code> and anything in a virtualenv are simply "command not found". <strong>(2)</strong> Your working directory is <code>$HOME</code>, not the script's directory, so every relative path breaks (§04). <strong>(3)</strong> Environment variables you exported in your shell - <code>API_TOKEN</code>, <code>PYTHONPATH</code> - do not exist. <strong>(4)</strong> Output goes nowhere useful; if you do not redirect it, cron tries to <em>email</em> it, and on a server with no mailer it evaporates. The fix for all four is below.</p>
 </div>
 
 <div class="cb"><span class="lang">crontab &#183; how to write a cron line that actually works</span><pre><span class="c"># set the environment explicitly at the top of the crontab</span>
@@ -1337,7 +1404,7 @@ log <span class="g">"done — compressed $COMPRESSED, pruned $PRUNED, $(df -h "$
 <div class="cb"><span class="lang">bash &#183; debugging a cron job in 60 seconds</span><pre><span class="c"># 1. did cron even try? (Debian/Ubuntu)</span>
 <span class="k">grep</span> CRON /var/log/syslog | <span class="k">tail</span> -20
 
-<span class="c"># 2. reproduce cron's environment exactly — this catches ~80% of cases</span>
+<span class="c"># 2. reproduce cron's environment exactly - this catches ~80% of cases</span>
 <span class="k">env</span> -i /bin/bash --noprofile --norc -c <span class="g">'/opt/etl/ingest.sh'</span>
 
 <span class="c"># 3. make the script self-sufficient: cd to its own directory, load its own env</span>
@@ -1346,42 +1413,47 @@ log <span class="g">"done — compressed $COMPRESSED, pruned $PRUNED, $(df -h "$
 </pre></div>
 
 <div class="callout reveal">
-  <p style="margin:.2em 0"><span class="t"><svg class="ico"><use href="#i-bulb"/></svg> Cron's real limits — and when to stop using it</span></p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">Cron has no memory. It cannot express "run B after A succeeds," will not retry a failure, has no backfill, and if the box was down at 02:30 the run is lost forever. It also runs in the <em>system</em> timezone, which is why servers are set to UTC and why a job scheduled in local time fires twice — or not at all — on daylight-saving night. Cron is perfect for one independent, idempotent job on one machine. The moment you need dependencies, retries or backfills, that is what Airflow exists for (or a systemd timer, for something simple with proper logging). Reaching for Airflow first is over-engineering; still being on cron with twelve interdependent jobs is the other mistake.</p>
+  <p style="margin:.2em 0"><span class="t"><svg class="ico"><use href="#i-bulb"/></svg> Cron's real limits - and when to stop using it</span></p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">Cron has no memory. It cannot express "run B after A succeeds," will not retry a failure, has no backfill, and if the box was down at 02:30 the run is lost forever. It also runs in the <em>system</em> timezone, which is why servers are set to UTC and why a job scheduled in local time fires twice - or not at all - on daylight-saving night. Cron is perfect for one independent, idempotent job on one machine. The moment you need dependencies, retries or backfills, that is what Airflow exists for (or a systemd timer, for something simple with proper logging). Reaching for Airflow first is over-engineering; still being on cron with twelve interdependent jobs is the other mistake.</p>
 </div>
 
-<h3 class="reveal">systemd timers — what you'll meet on a modern box</h3>
+<h3 class="reveal">systemd timers - what you'll meet on a modern box</h3>
 
-<p class="reveal">Most current server distros ship <strong>systemd</strong>, and its <strong>timers</strong> are steadily replacing cron for anything the OS itself schedules. You will not always write them, but you need to read them: a job you expected in <code>crontab -l</code> may instead be a <code>.timer</code> unit. A timer is two files — a <code>.service</code> that says <em>what</em> to run and a <code>.timer</code> that says <em>when</em> — and the payoff is that every run is captured in <code>journalctl</code> with exit status, duration and output, instead of vanishing into cron's non-existent mail.</p>
+<p class="reveal">Most current server distros ship <strong>systemd</strong>, and its <strong>timers</strong> are steadily replacing cron for anything the OS itself schedules. You will not always write them, but you need to read them: a job you expected in <code>crontab -l</code> may instead be a <code>.timer</code> unit. A timer is two files - a <code>.service</code> that says <em>what</em> to run and a <code>.timer</code> that says <em>when</em> - and the payoff is that every run is captured in <code>journalctl</code> with exit status, duration and output, instead of vanishing into cron's non-existent mail.</p>
 
 <div class="cb"><span class="lang">bash &#183; reading and running systemd timers</span><pre><span class="k">systemctl</span> list-timers --all             <span class="c"># every timer, last run, next run</span>
 <span class="k">systemctl</span> status ingest.timer            <span class="c"># is it enabled? when does it fire next?</span>
-<span class="k">journalctl</span> -u ingest.service --since today  <span class="c"># the run log — the whole point</span>
+<span class="k">journalctl</span> -u ingest.service --since today  <span class="c"># the run log - the whole point</span>
 <span class="k">systemctl</span> start ingest.service           <span class="c"># run it right now, by hand</span>
 
-<span class="c"># /etc/systemd/system/ingest.service   — WHAT to run</span>
+<span class="c"># /etc/systemd/system/ingest.service   - WHAT to run</span>
 <span class="c">#   [Service]</span>
 <span class="c">#   Type=oneshot</span>
 <span class="c">#   ExecStart=/opt/etl/ingest.sh</span>
 <span class="c">#   EnvironmentFile=/opt/etl/.env         # loads env explicitly, like the cron fix above</span>
 
-<span class="c"># /etc/systemd/system/ingest.timer     — WHEN to run</span>
+<span class="c"># /etc/systemd/system/ingest.timer     - WHEN to run</span>
 <span class="c">#   [Timer]</span>
 <span class="c">#   OnCalendar=Mon..Fri 02:30            # same idea as 5 cron fields, but readable</span>
 <span class="c">#   Persistent=true                      # if the box was off at 02:30, run at next boot</span>
 </pre></div>
 
-<p class="reveal"><code>Persistent=true</code> is the line cron cannot match — a missed run is caught up instead of lost. Timers also inherit a clean, predictable environment (no <code>.bashrc</code> surprise) and are trivial to disable without editing a shared crontab. For a single throwaway job cron is still faster to write; for anything that matters on a box you do not own, expect a timer.</p>
+<p class="reveal"><code>Persistent=true</code> is the line cron cannot match - a missed run is caught up instead of lost. Timers also inherit a clean, predictable environment (no <code>.bashrc</code> surprise) and are trivial to disable without editing a shared crontab. For a single throwaway job cron is still faster to write; for anything that matters on a box you do not own, expect a timer.</p>
+<div class="cx reveal"><span>min hour dom mon <b>dow</b></span><span class="w">cron has <b>a tiny PATH</b></span><span>systemd timers <b>log better</b></span></div>
+<p class="godeeper reveal"><b>Go deeper</b><a href="../airflow-dbt-aws/#s16">Airflow, dbt and AWS §16: DAGs, data intervals and backfills</a></p>
 
-<h2 id="wget" class="reveal"><span class="hico"><svg class="ico"><use href="#i-package"/></svg></span><span class="n">14.</span> Downloading files with wget</h2>
-<p class="reveal lead">wget is a file-fetcher. Point it at a URL and it puts the bytes on disk — reliably, resumably, and without you watching.</p>
 
-<p class="reveal">The division of labour is worth stating plainly, because interviewers ask it: <strong>wget downloads, curl converses.</strong> wget's defaults are built around "get this file, keep trying, save it, survive a bad connection" — it writes to disk, retries automatically, and can resume a half-finished 40 GB transfer. curl's defaults are built around "make this HTTP request and show me exactly what came back" — it prints to stdout, follows nothing unless told, and speaks two dozen protocols with total control over headers. Use wget for the nightly dump, curl for the API.</p>
+<p class="promptline">~/linux <b>❯</b> getting data · wget</p>
+<h2 id="wget" class="reveal"><span class="hico"><svg class="ico"><use href="#i-package"/></svg></span><span class="n">14.</span><span>Downloading files with wget</span></h2>
+<p class="sectionsub reveal">A file fetcher that retries, resumes and survives bad connections</p>
+<p class="reveal lead">wget is a file-fetcher. Point it at a URL and it puts the bytes on disk - reliably, resumably, and without you watching.</p>
+
+<p class="reveal">The division of labour is worth stating plainly, because interviewers ask it: <strong>wget downloads, curl converses.</strong> wget's defaults are built around "get this file, keep trying, save it, survive a bad connection" - it writes to disk, retries automatically, and can resume a half-finished 40 GB transfer. curl's defaults are built around "make this HTTP request and show me exactly what came back" - it prints to stdout, follows nothing unless told, and speaks two dozen protocols with total control over headers. Use wget for the nightly dump, curl for the API.</p>
 
 <div class="cb"><span class="lang">bash &#183; wget</span><pre><span class="k">wget</span> https://example.com/data/events.csv.gz          <span class="c"># saves as events.csv.gz</span>
 <span class="k">wget</span> -O daily.csv.gz <span class="g">"$URL"</span>                          <span class="c"># -O choose the output name</span>
 <span class="k">wget</span> -P /mnt/data/raw <span class="g">"$URL"</span>                         <span class="c"># -P choose the directory</span>
-<span class="k">wget</span> -q <span class="g">"$URL"</span>                                       <span class="c"># -q quiet — use this in cron</span>
+<span class="k">wget</span> -q <span class="g">"$URL"</span>                                       <span class="c"># -q quiet - use this in cron</span>
 <span class="k">wget</span> -c <span class="g">"$URL"</span>                                       <span class="c"># -c CONTINUE a partial download. the killer flag.</span>
 <span class="k">wget</span> --tries=5 --timeout=30 <span class="g">"$URL"</span>                   <span class="c"># retry a flaky server</span>
 <span class="k">wget</span> --limit-rate=5m <span class="g">"$URL"</span>                          <span class="c"># don't saturate the pipe on a shared box</span>
@@ -1399,15 +1471,19 @@ log <span class="g">"done — compressed $COMPRESSED, pruned $PRUNED, $(df -h "$
 <span class="c"># -c resume, quiet, retry, and fail loudly if it still doesn't work</span>
 <span class="k">wget</span> -c -q --tries=5 --timeout=30 -O <span class="g">"$DEST.part"</span> <span class="g">"$URL"</span>
 
-<span class="c"># verify BEFORE you trust it — a truncated gzip is a silent data bug</span>
+<span class="c"># verify BEFORE you trust it - a truncated gzip is a silent data bug</span>
 <span class="k">gzip</span> -t <span class="g">"$DEST.part"</span>                       <span class="c"># -t = test integrity; fails non-zero if corrupt</span>
 <span class="k">sha256sum</span> -c checksums.txt                <span class="c"># if the vendor publishes checksums, CHECK them</span>
 
 <span class="k">mv</span> <span class="g">"$DEST.part"</span> <span class="g">"$DEST"</span>                   <span class="c"># atomic publish (§12)</span>
 <span class="k">echo</span> <span class="g">"landed: $DEST ($(du -h "$DEST" | cut -f1))"</span>
 </pre></div>
+<div class="cx reveal"><span>wget <b>downloads</b></span><span>-c <b>resumes</b></span></div>
 
-<h2 id="curl" class="reveal"><span class="hico"><svg class="ico"><use href="#i-plug"/></svg></span><span class="n">15.</span> Querying an API with curl</h2>
+
+<p class="promptline">~/linux <b>❯</b> getting data · curl</p>
+<h2 id="curl" class="reveal"><span class="hico"><svg class="ico"><use href="#i-plug"/></svg></span><span class="n">15.</span><span>Querying an API with curl</span></h2>
+<p class="sectionsub reveal">Build an HTTP request, send it, read exactly what came back</p>
 <p class="reveal lead">curl builds an HTTP request, sends it, and hands you back exactly what the server said. Learn the anatomy once and every API on earth is the same shape.</p>
 
 <figure class="fig reveal">
@@ -1456,7 +1532,7 @@ log <span class="g">"done — compressed $COMPRESSED, pruned $PRUNED, $(df -h "$
   <text x="380" y="298" font-size="9.5" fill="#E7E7EE" text-anchor="middle">Your script sees exit code 0, calls it a win, and loads an HTML error page into the warehouse.</text>
   <text x="380" y="313" font-size="9.5" fill="#28B9FF" text-anchor="middle" font-family="monospace">the fix: curl -f   (fail on HTTP &#8805; 400)</text>
 </svg>
-<figcaption>Every HTTP call is: a method and a path, some headers, an optional body — and the same three things coming back. Once you can see that shape, <code>-X</code>, <code>-H</code>, <code>-d</code> and <code>-o</code> are all you need to talk to any REST API.</figcaption>
+<figcaption>Every HTTP call is: a method and a path, some headers, an optional body - and the same three things coming back. Once you can see that shape, <code>-X</code>, <code>-H</code>, <code>-d</code> and <code>-o</code> are all you need to talk to any REST API.</figcaption>
 </figure>
 
 <div class="cb"><span class="lang">bash &#183; curl, the flags that matter</span><pre><span class="k">curl</span> https://api.example.com/health          <span class="c"># GET, prints the body to stdout</span>
@@ -1477,7 +1553,7 @@ log <span class="g">"done — compressed $COMPRESSED, pruned $PRUNED, $(df -h "$
      -H <span class="g">"Content-Type: application/json"</span> \
      -d <span class="g">'{"since":"2026-07-12","limit":1000}'</span>
 
-<span class="c"># timeouts and retries — never hit a third-party API without these</span>
+<span class="c"># timeouts and retries - never hit a third-party API without these</span>
 <span class="k">curl</span> -fsS --max-time 60 --connect-timeout 10 \
      --retry 3 --retry-delay 5 --retry-all-errors <span class="g">"$URL"</span>
 
@@ -1495,7 +1571,7 @@ log <span class="g">"done — compressed $COMPRESSED, pruned $PRUNED, $(df -h "$
             <span class="g">"https://api.example.com/v1/events?page=$PAGE&amp;per_page=1000"</span>)
 
   <span class="p">COUNT</span>=$(<span class="k">echo</span> <span class="g">"$BODY"</span> | <span class="k">jq</span> <span class="g">'.items | length'</span>)
-  [[ <span class="g">"$COUNT"</span> -eq 0 ]] &amp;&amp; <span class="k">break</span>            <span class="c"># no more pages — stop</span>
+  [[ <span class="g">"$COUNT"</span> -eq 0 ]] &amp;&amp; <span class="k">break</span>            <span class="c"># no more pages - stop</span>
 
   <span class="k">echo</span> <span class="g">"$BODY"</span> | <span class="k">jq</span> -c <span class="g">'.items[]'</span> &gt;&gt; events.ndjson   <span class="c"># one JSON object per line</span>
   <span class="k">echo</span> <span class="g">"page $PAGE: $COUNT rows"</span> &gt;&amp;2
@@ -1506,13 +1582,17 @@ log <span class="g">"done — compressed $COMPRESSED, pruned $PRUNED, $(df -h "$
 
 <div class="callout gr reveal">
   <p style="margin:.2em 0"><span class="t"><svg class="ico"><use href="#i-lock"/></svg> Never put a token on the command line</span></p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">Anything you type as an argument is visible to <em>every user on the box</em> via <code>ps aux</code>, and it lands in <code>~/.bash_history</code> forever. Keep secrets in environment variables (<code>-H "Authorization: Bearer $API_TOKEN"</code> — the shell substitutes it, so the token still ends up in the process's argv…) or, better, in a <code>chmod 600</code> file that curl reads itself: <code>curl -H @auth-header.txt</code>, or use <code>--netrc-file</code>. The rule of thumb: if a secret can appear in <code>ps</code>, a screenshot, or a log line, treat it as leaked.</p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">Anything you type as an argument is visible to <em>every user on the box</em> via <code>ps aux</code>, and it lands in <code>~/.bash_history</code> forever. Keep secrets in environment variables (<code>-H "Authorization: Bearer $API_TOKEN"</code> - the shell substitutes it, so the token still ends up in the process's argv…) or, better, in a <code>chmod 600</code> file that curl reads itself: <code>curl -H @auth-header.txt</code>, or use <code>--netrc-file</code>. The rule of thumb: if a secret can appear in <code>ps</code>, a screenshot, or a log line, treat it as leaked.</p>
 </div>
+<div class="cx reveal"><span>curl <b>converses</b></span><span>-L <b>follows redirects</b></span><span>-H, -d <b>for APIs</b></span></div>
 
-<h2 id="jq" class="reveal"><span class="hico"><svg class="ico"><use href="#i-database"/></svg></span><span class="n">16.</span> Shaping JSON with jq</h2>
+
+<p class="promptline">~/linux <b>❯</b> getting data · jq</p>
+<h2 id="jq" class="reveal"><span class="hico"><svg class="ico"><use href="#i-database"/></svg></span><span class="n">16.</span><span>Shaping JSON with jq</span></h2>
+<p class="sectionsub reveal">Turn API JSON into rows without writing Python</p>
 <p class="reveal lead">curl gives you JSON. Your warehouse wants rows. jq is the missing link, and it is the difference between a one-line ingestion and a Python script.</p>
 
-<p class="reveal">jq is a filter language for JSON, exactly as awk is one for lines. It streams, so it handles files far bigger than memory, and its output can be raw text, compact one-object-per-line NDJSON, or straight CSV — which is precisely what a bulk loader wants.</p>
+<p class="reveal">jq is a filter language for JSON, exactly as awk is one for lines. It streams, so it handles files far bigger than memory, and its output can be raw text, compact one-object-per-line NDJSON, or straight CSV - which is precisely what a bulk loader wants.</p>
 
 <div class="cb"><span class="lang">bash &#183; jq</span><pre><span class="k">curl</span> -s <span class="g">"$URL"</span> | <span class="k">jq</span> .                       <span class="c"># pretty-print (the debugging default)</span>
 <span class="k">jq</span> <span class="g">'.items'</span> resp.json                       <span class="c"># one field</span>
@@ -1522,7 +1602,7 @@ log <span class="g">"done — compressed $COMPRESSED, pruned $PRUNED, $(df -h "$
 <span class="k">jq</span> <span class="g">'.items[] | select(.status == "failed")'</span> resp.json   <span class="c"># a WHERE clause</span>
 <span class="k">jq</span> -c <span class="g">'.items[]'</span> resp.json &gt; events.ndjson   <span class="c"># -c compact: one object per line</span>
 
-<span class="c"># JSON straight to CSV — @csv quotes and escapes properly for you</span>
+<span class="c"># JSON straight to CSV - @csv quotes and escapes properly for you</span>
 <span class="k">jq</span> -r <span class="g">'.items[] | [.id, .created_at, .amount] | @csv'</span> resp.json &gt; events.csv
 
 <span class="c"># with a header row</span>
@@ -1532,14 +1612,18 @@ log <span class="g">"done — compressed $COMPRESSED, pruned $PRUNED, $(df -h "$
 <span class="c"># flatten a nested field and give it a default when missing</span>
 <span class="k">jq</span> -r <span class="g">'.items[] | [.id, (.user.country // "unknown")] | @csv'</span> resp.json
 </pre></div>
+<div class="cx reveal"><span>.[] <b>explodes arrays</b></span><span>-r <b>raw output</b></span><span>@csv <b>for loading</b></span></div>
 
-<h2 id="env" class="reveal"><span class="hico"><svg class="ico"><use href="#i-key"/></svg></span><span class="n">17.</span> Environment variables and secrets</h2>
-<p class="reveal lead">Every process inherits a small dictionary of strings from its parent. That is the whole mechanism — and it is how configuration and credentials reach your job.</p>
 
-<p class="reveal">A shell variable (<code>X=1</code>) lives only in that shell. An <strong>exported</strong> variable (<code>export X=1</code>) is copied into every child process the shell starts afterwards. Inheritance is one-way and only forwards: a child can never change its parent's environment, which is why <code>./setenv.sh</code> cannot set variables in your shell — you have to <code>source setenv.sh</code> so the commands run <em>in</em> the current shell instead of a child.</p>
+<p class="promptline">~/linux <b>❯</b> configuration · environment variables</p>
+<h2 id="env" class="reveal"><span class="hico"><svg class="ico"><use href="#i-key"/></svg></span><span class="n">17.</span><span>Environment variables and secrets</span></h2>
+<p class="sectionsub reveal">How settings and credentials reach your job, and how they leak</p>
+<p class="reveal lead">Every process inherits a small dictionary of strings from its parent. That is the whole mechanism - and it is how configuration and credentials reach your job.</p>
 
-<div class="cb"><span class="lang">bash &#183; environment</span><pre><span class="p">TABLE</span>=users                     <span class="c"># shell variable — this shell only</span>
-<span class="k">export</span> <span class="p">DBT_PROFILES_DIR</span>=/opt/etl  <span class="c"># exported — children see it too</span>
+<p class="reveal">A shell variable (<code>X=1</code>) lives only in that shell. An <strong>exported</strong> variable (<code>export X=1</code>) is copied into every child process the shell starts afterwards. Inheritance is one-way and only forwards: a child can never change its parent's environment, which is why <code>./setenv.sh</code> cannot set variables in your shell - you have to <code>source setenv.sh</code> so the commands run <em>in</em> the current shell instead of a child.</p>
+
+<div class="cb"><span class="lang">bash &#183; environment</span><pre><span class="p">TABLE</span>=users                     <span class="c"># shell variable - this shell only</span>
+<span class="k">export</span> <span class="p">DBT_PROFILES_DIR</span>=/opt/etl  <span class="c"># exported - children see it too</span>
 <span class="k">env</span> | <span class="k">sort</span>                      <span class="c"># everything in my environment</span>
 <span class="k">echo</span> <span class="g">"$PATH"</span>                     <span class="c"># where the shell looks for commands</span>
 <span class="k">which</span> python3                    <span class="c"># which one will actually run?</span>
@@ -1554,7 +1638,7 @@ log <span class="g">"done — compressed $COMPRESSED, pruned $PRUNED, $(df -h "$
 <span class="c">#   export API_TOKEN=...</span>
 <span class="c">#   export PGPASSWORD=...</span>
 
-<span class="c"># load it explicitly at the top of the script — cron will NOT do this for you</span>
+<span class="c"># load it explicitly at the top of the script - cron will NOT do this for you</span>
 <span class="k">set</span> -a; <span class="k">source</span> /opt/etl/.env; <span class="k">set</span> +a   <span class="c"># -a auto-exports everything defined</span>
 
 <span class="c"># keep it out of git, forever</span>
@@ -1564,11 +1648,15 @@ log <span class="g">"done — compressed $COMPRESSED, pruned $PRUNED, $(df -h "$
 <span class="c">#   (needs HISTCONTROL=ignorespace, which is the default on most distros)</span>
  <span class="k">curl</span> -H <span class="g">"Authorization: Bearer sk-real-token"</span> <span class="g">"$URL"</span>
 </pre></div>
+<div class="cx reveal"><span>export <b>to children</b></span><span>inheritance <b>is one-way</b></span><span class="w">never <b>echo secrets</b></span></div>
 
-<h2 id="resources" class="reveal"><span class="hico"><svg class="ico"><use href="#i-eye"/></svg></span><span class="n">18.</span> Disk, memory, and CPU: is the box the problem?</h2>
+
+<p class="promptline">~/linux <b>❯</b> is it the box · disk, memory, CPU</p>
+<h2 id="resources" class="reveal"><span class="hico"><svg class="ico"><use href="#i-eye"/></svg></span><span class="n">18.</span><span>Disk, memory, and CPU: is the box the problem?</span></h2>
+<p class="sectionsub reveal">Four checks, in the order to run them</p>
 <p class="reveal lead">Data jobs die for four reasons: out of disk, out of memory, out of file descriptors, or out of patience. Each has a command that tells you in one second.</p>
 
-<div class="cb"><span class="lang">bash &#183; the four checks, in the order you should run them</span><pre><span class="c"># 1. DISK — the most common cause of a 3am failure</span>
+<div class="cb"><span class="lang">bash &#183; the four checks, in the order you should run them</span><pre><span class="c"># 1. DISK - the most common cause of a 3am failure</span>
 <span class="k">df</span> -h                          <span class="c"># which filesystem is full?</span>
 <span class="k">df</span> -i                          <span class="c"># INODES. you can have free GBs and still fail:</span>
                                <span class="c"># millions of tiny files exhaust the inode table.</span>
@@ -1576,7 +1664,7 @@ log <span class="g">"done — compressed $COMPRESSED, pruned $PRUNED, $(df -h "$
 <span class="k">lsof</span> +L1                       <span class="c"># deleted-but-still-open files (see §03)</span>
 
 <span class="c"># 2. MEMORY</span>
-<span class="k">free</span> -h                        <span class="c"># look at "available", not "free" — cache is not waste</span>
+<span class="k">free</span> -h                        <span class="c"># look at "available", not "free" - cache is not waste</span>
 <span class="k">dmesg</span> -T | <span class="k">grep</span> -i <span class="g">'killed process'</span>   <span class="c"># was my job OOM-killed? (exit code 137)</span>
 
 <span class="c"># 3. CPU / LOAD</span>
@@ -1591,15 +1679,20 @@ log <span class="g">"done — compressed $COMPRESSED, pruned $PRUNED, $(df -h "$
 
 <div class="callout cy reveal">
   <p style="margin:.2em 0"><span class="t"><svg class="ico"><use href="#i-zap"/></svg> Exit code 137 means the kernel killed you</span></p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">If a job dies with <strong>137</strong> and no stack trace, it was not a bug in your code — 137 = 128 + 9 = killed by SIGKILL, and the killer was almost certainly the kernel's <strong>OOM killer</strong> reclaiming memory, or a container hitting its memory limit (the same mechanism, which is why this shows up constantly in Kubernetes). Confirm with <code>dmesg -T | grep -i kill</code>. The fix is never "retry": process the data in chunks, raise the limit, or stream it instead of loading it. Similarly <strong>143</strong> = 128 + 15 = SIGTERM, something asking it to stop politely — usually a scheduler timeout.</p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">If a job dies with <strong>137</strong> and no stack trace, it was not a bug in your code - 137 = 128 + 9 = killed by SIGKILL, and the killer was almost certainly the kernel's <strong>OOM killer</strong> reclaiming memory, or a container hitting its memory limit (the same mechanism, which is why this shows up constantly in Kubernetes). Confirm with <code>dmesg -T | grep -i kill</code>. The fix is never "retry": process the data in chunks, raise the limit, or stream it instead of loading it. Similarly <strong>143</strong> = 128 + 15 = SIGTERM, something asking it to stop politely - usually a scheduler timeout.</p>
 </div>
+<div class="cx reveal"><span>df -h <b>first</b></span><span>137 <b>= OOM killer</b></span><span>ulimit <b>for open files</b></span></div>
+<p class="godeeper reveal"><b>Go deeper</b><a href="../spark-kafka-streaming/#s07">Spark §07: memory, spill and caching</a></p>
 
-<h2 id="remote" class="reveal"><span class="hico"><svg class="ico"><use href="#i-network"/></svg></span><span class="n">19.</span> Working on a remote box: ssh, rsync, tmux</h2>
+
+<p class="promptline">~/linux <b>❯</b> remote boxes · ssh, rsync, tmux</p>
+<h2 id="remote" class="reveal"><span class="hico"><svg class="ico"><use href="#i-network"/></svg></span><span class="n">19.</span><span>Working on a remote box: ssh, rsync, tmux</span></h2>
+<p class="sectionsub reveal">Everything you do to a server, you do through a pipe</p>
 <p class="reveal lead">The machine your pipeline runs on has no screen. Everything you do to it, you do through a pipe.</p>
 
 <div class="cb"><span class="lang">bash &#183; ssh and moving files</span><pre><span class="k">ssh</span> hao@10.0.4.12                       <span class="c"># log in</span>
 <span class="k">ssh-keygen</span> -t ed25519                    <span class="c"># make a key pair (do this once)</span>
-<span class="k">ssh-copy-id</span> hao@10.0.4.12                <span class="c"># install your public key — no more passwords</span>
+<span class="k">ssh-copy-id</span> hao@10.0.4.12                <span class="c"># install your public key - no more passwords</span>
 <span class="k">ssh</span> etl-prod <span class="g">'df -h /mnt/data'</span>          <span class="c"># run ONE command and come straight back</span>
 
 <span class="c"># ~/.ssh/config turns the above into: ssh etl-prod</span>
@@ -1618,15 +1711,19 @@ log <span class="g">"done — compressed $COMPRESSED, pruned $PRUNED, $(df -h "$
 <span class="k">ssh</span> -L 4040:localhost:4040 etl-prod      <span class="c"># then open http://localhost:4040</span>
 </pre></div>
 
-<div class="cb"><span class="lang">bash &#183; tmux — so your six-hour backfill survives your wifi</span><pre><span class="k">tmux</span> new -s backfill        <span class="c"># start a named session</span>
+<div class="cb"><span class="lang">bash &#183; tmux - so your six-hour backfill survives your wifi</span><pre><span class="k">tmux</span> new -s backfill        <span class="c"># start a named session</span>
 ./backfill.sh 2020-01 2026-07  <span class="c"># start the long job inside it</span>
 <span class="c"># press Ctrl-b then d  → detach. the job keeps running. close your laptop.</span>
 
 <span class="k">tmux</span> ls                     <span class="c"># what sessions exist?</span>
 <span class="k">tmux</span> attach -t backfill     <span class="c"># tomorrow: walk right back in, output still scrolling</span>
 </pre></div>
+<div class="cx reveal"><span>keys, <b>not passwords</b></span><span>rsync <b>resumes</b></span><span>tmux <b>survives disconnects</b></span></div>
 
-<h2 id="example" class="reveal"><span class="hico"><svg class="ico"><use href="#i-workflow"/></svg></span><span class="n">20.</span> Worked example: a nightly ingestion job</h2>
+
+<p class="promptline">~/linux <b>❯</b> worked example · a nightly ingestion job</p>
+<h2 id="example" class="reveal"><span class="hico"><svg class="ico"><use href="#i-workflow"/></svg></span><span class="n">20.</span><span>Worked example: a nightly ingestion job</span></h2>
+<p class="sectionsub reveal">Fail fast, lock, retry, verify, publish atomically, log everything</p>
 <p class="reveal lead">Everything on this page, in one file that you could genuinely put into production tonight.</p>
 
 <figure class="fig reveal">
@@ -1687,19 +1784,19 @@ log <span class="g">"done — compressed $COMPRESSED, pruned $PRUNED, $(df -h "$
   <text x="440" y="280" font-size="10.5" fill="#E7E7EE" text-anchor="middle">pipeline safe to re-run &#8212; and re-running is how you fix everything else.</text>
   <text x="440" y="306" font-size="9.5" fill="#E7E7EE" text-anchor="middle">A job that can be safely re-run is called idempotent. It is the single most valuable property a data job can have.</text>
 </svg>
-<figcaption>Nothing here is clever. It is the same six habits — fail fast, lock, retry, verify, publish atomically, log everything — wired together. That is what "production-grade" means in practice.</figcaption>
+<figcaption>Nothing here is clever. It is the same six habits - fail fast, lock, retry, verify, publish atomically, log everything - wired together. That is what "production-grade" means in practice.</figcaption>
 </figure>
 
 <div class="cb"><span class="lang">/opt/etl/ingest.sh</span><pre><span class="c">#!/usr/bin/env bash</span>
 <span class="c">#</span>
-<span class="c"># ingest.sh — pull yesterday's events from the API, land them as CSV.</span>
+<span class="c"># ingest.sh - pull yesterday's events from the API, land them as CSV.</span>
 <span class="c"># cron: 30 2 * * 1-5  flock -n /tmp/ingest.lock /opt/etl/ingest.sh &gt;&gt; /var/log/etl/ingest.log 2&gt;&amp;1</span>
 
-<span class="k">set</span> -euo pipefail                              <span class="c"># §12 — fail fast, fail loudly</span>
+<span class="k">set</span> -euo pipefail                              <span class="c"># §12 - fail fast, fail loudly</span>
 
 <span class="c"># ── config ────────────────────────────────────────────────────────────────</span>
-<span class="k">cd</span> <span class="g">"$(dirname "$0")"</span>                            <span class="c"># §13 — never trust cron's cwd</span>
-<span class="k">set</span> -a; <span class="k">source</span> /opt/etl/.env; <span class="k">set</span> +a             <span class="c"># §17 — $API_TOKEN (file is chmod 600)</span>
+<span class="k">cd</span> <span class="g">"$(dirname "$0")"</span>                            <span class="c"># §13 - never trust cron's cwd</span>
+<span class="k">set</span> -a; <span class="k">source</span> /opt/etl/.env; <span class="k">set</span> +a             <span class="c"># §17 - $API_TOKEN (file is chmod 600)</span>
 
 <span class="p">DAY</span>=<span class="g">"$(date -u -d yesterday +%F)"</span>              <span class="c"># always UTC on a server</span>
 <span class="p">OUT_DIR</span>=<span class="g">"/mnt/data/raw/events"</span>
@@ -1708,14 +1805,14 @@ log <span class="g">"done — compressed $COMPRESSED, pruned $PRUNED, $(df -h "$
 
 <span class="c"># ── setup ─────────────────────────────────────────────────────────────────</span>
 <span class="p">TMP</span>=<span class="g">"$(mktemp)"</span>
-<span class="k">trap</span> <span class="g">'rm -f "$TMP"'</span> EXIT                        <span class="c"># §12 — cleanup no matter how we leave</span>
+<span class="k">trap</span> <span class="g">'rm -f "$TMP"'</span> EXIT                        <span class="c"># §12 - cleanup no matter how we leave</span>
 <span class="k">mkdir</span> -p <span class="g">"$OUT_DIR"</span>
 
 log() { <span class="k">echo</span> <span class="g">"[$(date -u +%FT%TZ)] $*"</span>; }         <span class="c"># timestamped, so tomorrow's you can read it</span>
 
 <span class="c"># ── 0. skip if we already have it (idempotent re-runs) ───────────────────</span>
 <span class="k">if</span> [[ -f <span class="g">"$FINAL"</span> ]]; <span class="k">then</span>
-  log <span class="g">"$FINAL already exists — nothing to do"</span>
+  log <span class="g">"$FINAL already exists - nothing to do"</span>
   <span class="k">exit</span> 0
 <span class="k">fi</span>
 
@@ -1734,43 +1831,51 @@ log <span class="g">"pulling $DAY"</span>
   <span class="k">jq</span> -r <span class="g">'.items[] | [.id, .user_id, .occurred_at, .amount] | @csv'</span> <span class="g">"$TMP.json"</span>
 } &gt; <span class="g">"$TMP"</span>
 
-<span class="c"># ── 3. verify BEFORE publishing — this is the step people skip ───────────</span>
+<span class="c"># ── 3. verify BEFORE publishing - this is the step people skip ───────────</span>
 <span class="p">ROWS</span>=$(( $(<span class="k">wc</span> -l &lt; <span class="g">"$TMP"</span>) - 1 ))          <span class="c"># minus the header</span>
 <span class="k">if</span> [[ <span class="g">"$ROWS"</span> -lt 1 ]]; <span class="k">then</span>
-  log <span class="g">"FATAL: 0 rows for $DAY — refusing to publish an empty file"</span> &gt;&amp;2
+  log <span class="g">"FATAL: 0 rows for $DAY - refusing to publish an empty file"</span> &gt;&amp;2
   <span class="k">exit</span> 1                                       <span class="c"># non-zero → the alert fires</span>
 <span class="k">fi</span>
 <span class="k">awk</span> -F, <span class="g">'NR &gt; 1 &amp;&amp; NF != 4 { print "bad row at line " NR &gt; "/dev/stderr"; bad++ }
-         END { exit (bad &gt; 0) }'</span> <span class="g">"$TMP"</span>      <span class="c"># §08 — cheap schema check</span>
+         END { exit (bad &gt; 0) }'</span> <span class="g">"$TMP"</span>      <span class="c"># §08 - cheap schema check</span>
 
-<span class="c"># ── 4. publish atomically — readers never see a half-written file ────────</span>
-<span class="k">mv</span> <span class="g">"$TMP"</span> <span class="g">"$FINAL"</span>                             <span class="c"># §03 — same filesystem = atomic</span>
-<span class="k">chmod</span> 644 <span class="g">"$FINAL"</span>                             <span class="c"># §05 — the loader user must read it</span>
+<span class="c"># ── 4. publish atomically - readers never see a half-written file ────────</span>
+<span class="k">mv</span> <span class="g">"$TMP"</span> <span class="g">"$FINAL"</span>                             <span class="c"># §03 - same filesystem = atomic</span>
+<span class="k">chmod</span> 644 <span class="g">"$FINAL"</span>                             <span class="c"># §05 - the loader user must read it</span>
 
-log <span class="g">"OK — $ROWS rows → $FINAL"</span>
+log <span class="g">"OK - $ROWS rows → $FINAL"</span>
 <span class="k">exit</span> 0
 </pre></div>
 
 <div class="callout cy reveal">
   <p style="margin:.2em 0"><span class="t"><svg class="ico"><use href="#i-check"/></svg> Why this script is interview-grade</span></p>
-  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">It is <strong>idempotent</strong> (re-running it is safe and cheap — step 0). It <strong>cannot run twice at once</strong> (flock, in the cron line). It <strong>cannot half-publish</strong> (temp file plus atomic <code>mv</code>). It <strong>cannot publish garbage</strong> (row count and field count checked first). It <strong>cannot fail silently</strong> (<code>set -e</code>, non-zero exit, timestamped log with stderr folded in). And it <strong>cannot leak</strong> (token in a 600 file, never in argv). Every one of those is a question someone will ask you about a pipeline — and each answer here is one line of shell.</p>
+  <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">It is <strong>idempotent</strong> (re-running it is safe and cheap - step 0). It <strong>cannot run twice at once</strong> (flock, in the cron line). It <strong>cannot half-publish</strong> (temp file plus atomic <code>mv</code>). It <strong>cannot publish garbage</strong> (row count and field count checked first). It <strong>cannot fail silently</strong> (<code>set -e</code>, non-zero exit, timestamped log with stderr folded in). And it <strong>cannot leak</strong> (token in a 600 file, never in argv). Every one of those is a question someone will ask you about a pipeline - and each answer here is one line of shell.</p>
 </div>
+<div class="cx reveal"><span><b>idempotent</b></span><span>publish <b>with mv</b></span><span>cannot <b>run twice</b></span></div>
 
-<h2 id="trouble" class="reveal"><span class="hico"><svg class="ico"><use href="#i-alert"/></svg></span><span class="n">21.</span> The troubleshooting playbook</h2>
+
+<p class="promptline">~/linux <b>❯</b> when it breaks · the playbook</p>
+<h2 id="trouble" class="reveal"><span class="hico"><svg class="ico"><use href="#i-alert"/></svg></span><span class="n">21.</span><span>The troubleshooting playbook</span></h2>
+<p class="sectionsub reveal">Ten symptoms, their real causes, and the command that proves each one</p>
 <p class="reveal lead">Symptom on the left, actual cause in the middle, the command that proves it on the right. These ten cover most of what will happen to you.</p>
 
-<div class="step reveal"><div class="num-bubble">1</div><div class="body"><strong>"Permission denied" — but the file looks fine.</strong> You are missing <code>x</code> on a <em>parent directory</em>, not on the file. → <code>namei -l /full/path/to/file</code></div></div>
-<div class="step reveal"><div class="num-bubble">2</div><div class="body"><strong>"command not found" — but only under cron.</strong> Cron's <code>$PATH</code> is a stub and it never sources your <code>.bashrc</code> (§13). → Use absolute paths, or set <code>PATH=</code> at the top of the crontab.</div></div>
-<div class="step reveal"><div class="num-bubble">3</div><div class="body"><strong>"No space left on device" — but <code>du</code> shows plenty free.</strong> Either a deleted-but-open file is still holding blocks, or you have run out of <em>inodes</em>. → <code>lsof +L1</code> and <code>df -i</code></div></div>
+<div class="step reveal"><div class="num-bubble">1</div><div class="body"><strong>"Permission denied" - but the file looks fine.</strong> You are missing <code>x</code> on a <em>parent directory</em>, not on the file. → <code>namei -l /full/path/to/file</code></div></div>
+<div class="step reveal"><div class="num-bubble">2</div><div class="body"><strong>"command not found" - but only under cron.</strong> Cron's <code>$PATH</code> is a stub and it never sources your <code>.bashrc</code> (§13). → Use absolute paths, or set <code>PATH=</code> at the top of the crontab.</div></div>
+<div class="step reveal"><div class="num-bubble">3</div><div class="body"><strong>"No space left on device" - but <code>du</code> shows plenty free.</strong> Either a deleted-but-open file is still holding blocks, or you have run out of <em>inodes</em>. → <code>lsof +L1</code> and <code>df -i</code></div></div>
 <div class="step reveal"><div class="num-bubble">4</div><div class="body"><strong>The job "succeeded" but the output is empty.</strong> A pipeline stage failed and the last stage still exited 0. → Add <code>set -o pipefail</code> (§12), and check the row count before publishing.</div></div>
 <div class="step reveal"><div class="num-bubble">5</div><div class="body"><strong>The API call "worked" but the file contains HTML.</strong> You got a 404 or 500 and curl exited 0 anyway. → Always <code>curl -f</code> (§15).</div></div>
 <div class="step reveal"><div class="num-bubble">6</div><div class="body"><strong>Killed at 3am with no error, exit code 137.</strong> The OOM killer took it. → <code>dmesg -T | grep -i 'killed process'</code>, then chunk or stream the data (§18).</div></div>
 <div class="step reveal"><div class="num-bubble">7</div><div class="body"><strong><code>bad interpreter: /bin/bash^M</code></strong> The script was saved with Windows line endings. → <code>dos2unix ingest.sh</code>, or <code>sed -i 's/\r$//' ingest.sh</code>.</div></div>
 <div class="step reveal"><div class="num-bubble">8</div><div class="body"><strong>"Argument list too long"</strong> Your glob matched 200,000 files and the shell cannot pass them all. → Pipe through <code>xargs</code>: <code>find . -name '*.csv' -print0 | xargs -0 rm</code></div></div>
 <div class="step reveal"><div class="num-bubble">9</div><div class="body"><strong>Two copies of the job are fighting over the output.</strong> The run now takes longer than the schedule interval. → <code>flock -n</code> in the cron line (§12).</div></div>
-<div class="step reveal"><div class="num-bubble">10</div><div class="body"><strong>Counts are all 1 when you know there are duplicates.</strong> You ran <code>uniq -c</code> without sorting first — it only collapses <em>adjacent</em> lines (§09). → <code>sort | uniq -c</code></div></div>
+<div class="step reveal"><div class="num-bubble">10</div><div class="body"><strong>Counts are all 1 when you know there are duplicates.</strong> You ran <code>uniq -c</code> without sorting first - it only collapses <em>adjacent</em> lines (§09). → <code>sort | uniq -c</code></div></div>
+<div class="cx reveal"><span class="w">works by hand, <b>fails in cron</b></span><span class="w">^M <b>= Windows line endings</b></span></div>
 
-<h2 id="cheatsheet" class="reveal"><span class="hico"><svg class="ico"><use href="#i-list"/></svg></span><span class="n">22.</span> Cheat sheet</h2>
+
+<p class="promptline">~/linux <b>❯</b> reference · the whole page on one screen</p>
+<h2 id="cheatsheet" class="reveal"><span class="hico"><svg class="ico"><use href="#i-list"/></svg></span><span class="n">22.</span><span>Cheat sheet</span></h2>
+<p class="sectionsub reveal">The commands worth having in muscle memory, plus the glossary</p>
 <p class="reveal lead">The commands worth having in muscle memory, grouped by the question you are trying to answer.</p>
 
 <div class="cb"><span class="lang">the whole page, on one screen</span><pre><span class="c"># ── WHERE AM I, WHAT IS HERE ───────────────────────────────────────────</span>
@@ -1862,7 +1967,7 @@ dmesg -T | grep -i <span class="g">'killed process'</span>    <span class="c"># 
     <dt>Shell</dt><dd>An ordinary program (usually <code>bash</code>) that reads your command line, expands globs and variables, finds the binary on <code>$PATH</code>, and starts it. Not the operating system.</dd>
     <dt>Process</dt><dd>A running program: its own memory, a numeric PID, an owner, a working directory, and a table of open file descriptors.</dd>
     <dt>File descriptor</dt><dd>A small integer a process uses to refer to something it has open. 0 = stdin, 1 = stdout, 2 = stderr; everything else is a file, socket, or pipe.</dd>
-    <dt>Inode</dt><dd>The actual file record on disk — permissions, owner, size, block pointers. A filename is only a directory entry pointing at an inode, which is why hard links and "deleted but still open" files behave as they do.</dd>
+    <dt>Inode</dt><dd>The actual file record on disk - permissions, owner, size, block pointers. A filename is only a directory entry pointing at an inode, which is why hard links and "deleted but still open" files behave as they do.</dd>
     <dt>Symlink</dt><dd>A file whose contents are a <em>path</em> to another file. Breaks if the target moves. The basis of the atomic "swap the <code>current</code> pointer" publish trick.</dd>
     <dt>Mount</dt><dd>Attaching a device (a disk, a volume, a network share) at a directory in the single tree. There are no drive letters; there is only <code>/</code>.</dd>
     <dt>Permission bits</dt><dd>Nine bits: read/write/execute for owner, group, and others. Read as octal by adding r=4, w=2, x=1 per triad. On a directory, <code>x</code> means "may pass through".</dd>
@@ -1872,11 +1977,11 @@ dmesg -T | grep -i <span class="g">'killed process'</span>    <span class="c"># 
     <dt>Shebang</dt><dd>The <code>#!/usr/bin/env bash</code> first line that tells the kernel which interpreter should execute this file.</dd>
     <dt>Exit code</dt><dd>The number a process returns. 0 means success and everything else means failure. 137 = OOM-killed, 143 = terminated. Check it with <code>$?</code>.</dd>
     <dt>Signal</dt><dd>A message sent to a process. SIGINT (2, Ctrl-C) and SIGTERM (15, <code>kill</code>) can be caught and cleaned up after; SIGKILL (9) cannot, which is why <code>kill -9</code> leaves half-written files.</dd>
-    <dt>Environment variable</dt><dd>A string in the dictionary every process inherits from its parent. <code>export</code> puts it there. Cron gives you almost none of them — the cause of most "works for me" bugs.</dd>
+    <dt>Environment variable</dt><dd>A string in the dictionary every process inherits from its parent. <code>export</code> puts it there. Cron gives you almost none of them - the cause of most "works for me" bugs.</dd>
     <dt>Cron</dt><dd>A daemon that runs commands on a schedule described by five fields (minute, hour, day-of-month, month, day-of-week). No dependencies, no retries, no backfill, no memory of missed runs.</dd>
     <dt>flock</dt><dd>A lock on a file used to guarantee only one copy of a job runs at a time. <code>flock -n</code> makes the second copy exit instead of queueing.</dd>
     <dt>Idempotent</dt><dd>Safe to run twice: a second run either does nothing or produces exactly the same result. The single most valuable property a scheduled data job can have.</dd>
-    <dt>Atomic publish</dt><dd>Writing to a temporary file and only <code>mv</code>-ing it into place when it is complete and verified — so a reader can never see a half-written file. Only atomic within one filesystem.</dd>
+    <dt>Atomic publish</dt><dd>Writing to a temporary file and only <code>mv</code>-ing it into place when it is complete and verified - so a reader can never see a half-written file. Only atomic within one filesystem.</dd>
     <dt>Load average</dt><dd>The average number of processes wanting to run, over 1/5/15 minutes. Compare it to your core count (<code>nproc</code>): consistently higher means work is queuing.</dd>
     <dt>OOM killer</dt><dd>The kernel's last resort when memory runs out: it picks a process and sends SIGKILL. Your job dies with exit code 137 and no stack trace.</dd>
   </dl>
