@@ -1137,6 +1137,39 @@ table.fit{min-width:0}</style>
 <p><b>Genie</b> answers questions in natural language by writing SQL over the tables and metric views it is given. A curated <b>Genie Agent</b> (a Genie space) is a governed, shareable set of data sources plus instructions, example queries and trusted SQL; ad-hoc Genie from Catalog Explorer is single-table and session-only. The engineer&#x27;s part decides the quality: clean, well-commented gold tables, metric views with synonyms, a small number of curated sources rather than a whole schema, and benchmark questions with known answers to test it against. Genie Code is the separate AI assistant that drafts SQL, pipelines and metric view definitions for you.</p>
 </div>
 
+<h3 class="reveal">Three things in Databricks SQL that differ from Postgres</h3>
+<div class="prose reveal">
+<p><b>Keys are informational.</b> <code>PRIMARY KEY</code> and <code>FOREIGN KEY</code> on Unity Catalog tables are not enforced: inserting a duplicate key succeeds without an error. Checking every write against a billion-row table would be too expensive, so uniqueness is the pipeline&#x27;s job: merge by key, deduplicate before writing. Declaring keys still pays off. With <code>RELY</code> the optimizer trusts them and rewrites queries, for example dropping a <code>DISTINCT</code> on the key or removing a left join that adds nothing to the result. That needs a pro or serverless SQL warehouse or serverless compute, and if you <code>RELY</code> on a key that is not really unique, queries return wrong results. <code>NOT NULL</code> and <code>CHECK</code> constraints <i>are</i> enforced: a write that breaks one fails the whole transaction.</p>
+<p><b><code>QUALIFY</code> filters on a window function</b> the way <code>HAVING</code> filters on an aggregate, so "latest row per key" needs no CTE and outer <code>WHERE</code>, as it does in Postgres. It comes after <code>HAVING</code>, needs a window function in the <code>SELECT</code> list or in the <code>QUALIFY</code> itself, and cannot contain an aggregate.</p>
+<p><b><code>CREATE OR REPLACE TABLE</code> is one transaction.</b> The table keeps its identity, its history (so <code>RESTORE</code> can go back to before the replace), its grants, row filters and column masks, and readers keep reading the old version until the new one commits. <code>DROP TABLE</code> then <code>CREATE TABLE</code> is the anti-pattern: for a moment the table does not exist, history and grants are lost, and the docs warn it can error or drop records. <code>CREATE TABLE IF NOT EXISTS</code> is ignored when the table exists, even if your definition differs, so it is for setup before an append or a merge, never for changing a schema.</p>
+</div>
+
+<p class="file reveal">example · Databricks SQL · per the docs, not run here</p>
+<pre class="reveal"><code><span class="ln"> 1</span>  <span class="c">-- 1. keys are informational: the duplicate goes in</span>
+<span class="ln"> 2</span>  <span class="k">CREATE</span> <span class="k">TABLE</span> gold.dim_customer (
+<span class="ln"> 3</span>    customer_id BIGINT <span class="k">NOT</span> <span class="k">NULL</span>,  <span class="c">-- NOT NULL is enforced</span>
+<span class="ln"> 4</span>    name STRING
+<span class="ln"> 5</span>  );
+<span class="ln"> 6</span>  <span class="k">ALTER</span> <span class="k">TABLE</span> gold.dim_customer <span class="k">ADD</span> <span class="k">PRIMARY</span> <span class="k">KEY</span> (customer_id) <span class="k">RELY</span>;
+<span class="ln"> 7</span>  <span class="k">INSERT</span> <span class="k">INTO</span> gold.dim_customer <span class="k">VALUES</span> (1, <span class="g">&#x27;Ana&#x27;</span>), (1, <span class="g">&#x27;Ana&#x27;</span>);  <span class="c">-- succeeds: no error</span>
+<span class="ln"> 8</span>  
+<span class="ln"> 9</span>  <span class="c">-- 2. QUALIFY: filter on a window function, no CTE needed</span>
+<span class="ln">10</span>  <span class="k">SELECT</span> customer_id, order_id, order_ts
+<span class="ln">11</span>  <span class="k">FROM</span> silver.orders
+<span class="ln">12</span>  <span class="k">QUALIFY</span> row_number() <span class="k">OVER</span> (<span class="k">PARTITION</span> <span class="k">BY</span> customer_id
+<span class="ln">13</span>                             <span class="k">ORDER</span> <span class="k">BY</span> order_ts <span class="k">DESC</span>, order_id <span class="k">DESC</span>) = 1;
+<span class="ln">14</span>  
+<span class="ln">15</span>  <span class="c">-- 3. CREATE OR REPLACE: one transaction, history and grants kept</span>
+<span class="ln">16</span>  <span class="k">CREATE</span> <span class="k">OR</span> <span class="k">REPLACE</span> <span class="k">TABLE</span> gold.customer_ltv <span class="k">AS</span>
+<span class="ln">17</span>  <span class="k">SELECT</span> customer_id, SUM(amount) <span class="k">AS</span> ltv <span class="k">FROM</span> silver.orders <span class="k">GROUP</span> <span class="k">BY</span> <span class="k">ALL</span>;
+<span class="ln">18</span>  <span class="k">DESCRIBE</span> <span class="k">HISTORY</span> gold.customer_ltv;  <span class="c">-- older versions still listed</span>
+<span class="ln">19</span>  <span class="k">RESTORE</span> <span class="k">TABLE</span> gold.customer_ltv <span class="k">TO</span> <span class="k">VERSION</span> <span class="k">AS</span> <span class="k">OF</span> 3;  <span class="c">-- undo a bad rebuild</span></code></pre>
+
+<div class="def reveal">
+<p class="t">They will ask: "Does Databricks stop you inserting a duplicate primary key?"</p>
+<p style="margin:0">No. Primary and foreign keys are informational: they document the model and, with <code>RELY</code>, let the optimizer skip work, but nothing checks them on write. Uniqueness comes from the pipeline: <code>MERGE</code> by key, or deduplicate with <code>QUALIFY row_number() ... = 1</code> before writing. Only <code>NOT NULL</code> and <code>CHECK</code> are enforced.</p>
+</div>
+
 <div class="def reveal">
 <p class="t">They will ask: "Business users want to ask data questions in plain language. What do you set up?"</p>
 <p style="margin:0">A Genie Agent on top of metric views, not raw tables, so every answer uses the governed definitions. Add instructions, example SQL for common questions, and synonyms. Give it its own SQL warehouse. Test with a set of benchmark questions whose answers you know, and review the questions users actually ask to add missing synonyms. Unity Catalog permissions still apply, so users only see what they could query themselves.</p>
@@ -1553,6 +1586,7 @@ table.fit{min-width:0}</style>
 <tr><td>Control flow</td><td>run if (all done for cleanup), if/else, for each with <code>{{input}}</code>; repair run reruns failed tasks only</td></tr>
 <tr><td>Procedural SQL</td><td>BEGIN...END, DECLARE, IF, FOR/WHILE/REPEAT/LOOP, HANDLER + SIGNAL, BEGIN ATOMIC; procedures in UC with IN/OUT/INOUT</td></tr>
 <tr><td>Metric views</td><td>YAML source, joins, dimensions, measures; <code>MEASURE()</code>; compose; window measures; materialization; RLS flows through</td></tr>
+<tr><td>Databricks SQL</td><td>PK/FK informational, <code>RELY</code> lets the optimizer trust them; NOT NULL and CHECK enforced; <code>QUALIFY</code> filters a window; CREATE OR REPLACE keeps history and grants; IF NOT EXISTS is ignored if the table exists</td></tr>
 <tr><td>Analysts</td><td>warehouse per audience; Photon by default; individual data permission for per-viewer RLS; Genie on metric views</td></tr>
 <tr><td>Real-Time Mode</td><td><code>trigger(realTime=...)</code> = checkpoint interval; update mode; classic fixed cluster; message bus in and out</td></tr>
 <tr><td>ML data</td><td>feature table = Delta + PK; point-in-time lookups; score by alias with <code>spark_udf</code>; <code>ai_query</code>; Data Profiling drift tables</td></tr>
@@ -1571,7 +1605,7 @@ table.fit{min-width:0}</style>
 
 <footer class="reveal">
   <p style="margin-bottom:8px"><a href="../essentials.html">← Back to all articles</a></p>
-  <p style="color:#6b6b78;font-size:13px;margin-bottom:8px">11 generated diagrams · 23 code blocks from the docs, not run here</p>
+  <p style="color:#6b6b78;font-size:13px;margin-bottom:8px">11 generated diagrams · 24 code blocks from the docs, not run here</p>
   <p>© 2026 · Hao Tieu Kim · Built with GitHub Pages</p>
 </footer>
 
