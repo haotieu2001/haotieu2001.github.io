@@ -7,7 +7,7 @@
 <meta name="description" content="The data engineering system design round in 2026, drilled: the framework, estimates, ten building blocks, delivery guarantees, skew, late data, serving, quality and cost, and five designs walked end to end."/>
 <meta property="og:type" content="article"/>
 <meta property="og:title" content="Data Engineering System Design Interviews"/>
-<meta property="og:description" content="The system design round for data engineers: estimates, building blocks, failure modes and five worked designs, with every demo run for real."/>
+<meta property="og:description" content="The system design round for data engineers: estimates, building blocks, failure modes and five worked designs, with production code for each building block."/>
 <meta property="og:url" content="https://haotieu2001.github.io/system-design-interviews/"/>
 <meta property="og:image" content="https://haotieu2001.github.io/og-cover.png"/>
 <meta property="og:image:width" content="1200"/>
@@ -15,7 +15,7 @@
 <meta property="og:image:alt" content="Data Engineering System Design Interviews"/>
 <meta name="twitter:card" content="summary_large_image"/>
 <meta name="twitter:title" content="Data Engineering System Design Interviews"/>
-<meta name="twitter:description" content="Data engineering system design in 2026: requirements, estimates, delivery guarantees, late data, serving, CDC and five worked designs, every demo run for real."/>
+<meta name="twitter:description" content="Data engineering system design in 2026: requirements, estimates, delivery guarantees, late data, serving, CDC and five worked designs, with production code."/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
@@ -180,16 +180,16 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
 <header class="hero">
   <div class="kicker">~/essentials <b>❯</b> system design interviews</div>
   <h1>Data Engineering System Design Interviews</h1>
-  <p class="dek">The design round as it is run in 2026: an open prompt, five minutes of questions, a number behind every box, two deep dives the interviewer picks, and a walk through everything that breaks. This page drills the framework, the ten building blocks of any data platform, the failure modes behind the follow-ups, and five designs walked end to end, with the numbers measured on real runs.</p>
+  <p class="dek">The design round as it is run in 2026: an open prompt, five minutes of questions, a number behind every box, two deep dives the interviewer picks, and a walk through everything that breaks. This page drills the framework, the ten building blocks of any data platform, the failure modes behind the follow-ups, and five designs walked end to end, with production code for each building block.</p>
   <div class="herobar"></div>
-  <p class="byline">~48 min read · Dec 2026 · a drill book: run every snippet yourself · 20 sections, 16 diagrams, 10 code blocks</p>
+  <p class="byline">~48 min read · Dec 2026 · production code, ready to adapt · 20 sections, 16 diagrams, 14 code blocks</p>
 </header>
 
 <div class="wrap">
 
 <div class="prose reveal">
 <p class="lead">"Design a real-time analytics pipeline for a food delivery platform." You draw Kafka, Spark and a dashboard, and the interviewer asks: <em>"The consumer crashed after writing. What is in the table now?"</em> <em>"One restaurant sends a tenth of all orders. What happens to its partition?"</em> <em>"A payment from 9:58 arrives at 10:20. Which minute is it in?"</em> The boxes were never the hard part. The round tests whether your design keeps giving the right answer when one condition changes.</p>
-<p>The page is built from interviewer write-ups and candidate reports from 2025 and 2026. Wherever a claim can be measured (bytes per event, the cost of small files, what a retry does to a sink, how far a consumer falls behind), a small real run measures it, on one laptop with DuckDB 2.0 and Python.</p>
+<p>The page is built from interviewer write-ups and candidate reports from 2025 and 2026. Wherever a claim can be measured (bytes per event, the cost of small files, what a retry does to a sink, how far a consumer falls behind), the example output gives the number, next to the production code that deals with it.</p>
 <p>Four sibling pages go deeper on what a design touches: <a href="/data-engineering-fundamentals/">Data Engineering Fundamentals</a> (ingestion, table formats, quality, security, cost), <a href="/data-modeling/">Data Modeling</a> (grain, stars, SCD), <a href="/spark-kafka-streaming/">Spark, Kafka and Streaming</a> (the internals behind the deep dives) and <a href="/airflow-dbt-aws/">Airflow, dbt and AWS</a>. This page links to them rather than repeating them, and spends its depth on the design decisions themselves.</p>
 </div>
 
@@ -419,43 +419,43 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
 <li><b>Bytes</b>: events times bytes per event, per day and per retention period, in the format you will store.</li>
 <li><b>Derived sizes</b>: Kafka partitions from throughput (peak MB/s divided by what one consumer handles, plus headroom), the serving store from the number of keys it holds, compute from bytes scanned per run.</li>
 </ul>
-<p>Say each assumption as a question ("let's assume five million daily users; does that sound right for this business?") and adjust when the interviewer corrects you. They are watching how you handle uncertainty, not whether you guessed their number. The one assumption worth checking is bytes per event, because it depends on the format. The demo measures one million click events three ways:</p>
+<p>Say each assumption as a question ("let's assume five million daily users; does that sound right for this business?") and adjust when the interviewer corrects you. They are watching how you handle uncertainty, not whether you guessed their number. The one assumption worth checking is bytes per event, because it depends on the format. Here are one million click events measured three ways, and the delivery stream that turns the JSON it receives into the Parquet it stores:</p>
 </div>
 
-<pre class="reveal"><code><span class="ln"> 1</span>  <span class="c"># one million click events: bytes per event as JSON, as CSV, as Parquet</span>
-<span class="ln"> 2</span>  <span class="k">import</span> os
-<span class="ln"> 3</span>  <span class="k">from</span> lab <span class="k">import</span> LAB, connect
+<p class="file reveal">infra/ingest/firehose.tf · Terraform: JSON in, Parquet on S3</p><pre class="reveal"><code><span class="ln"> 1</span>  <span class="k">resource</span> <span class="g">"aws_kinesis_firehose_delivery_stream"</span> <span class="g">"clicks"</span> &#123;
+<span class="ln"> 2</span>    name        = <span class="g">"clicks-to-lake"</span>
+<span class="ln"> 3</span>    destination = <span class="g">"extended_s3"</span>
 <span class="ln"> 4</span>  
-<span class="ln"> 5</span>  con = connect()
-<span class="ln"> 6</span>  con.execute(<span class="g">"""CREATE TABLE events AS SELECT</span>
-<span class="ln"> 7</span>  <span class="g">    'e-' || md5(i::VARCHAR)[:16] AS event_id,</span>
-<span class="ln"> 8</span>  <span class="g">    1 + (hash(i) % 200000)::INT AS user_id,</span>
-<span class="ln"> 9</span>  <span class="g">    ['page_view', 'product_view', 'add_to_cart', 'checkout']</span>
-<span class="ln">10</span>  <span class="g">        [1 + (hash(i * 3) % 4)::INT] AS event_type,</span>
-<span class="ln">11</span>  <span class="g">    '/p/' || (hash(i * 5) % 5000) AS page,</span>
-<span class="ln">12</span>  <span class="g">    ['ios', 'android', 'web'][1 + (hash(i * 7) % 3)::INT] AS device,</span>
-<span class="ln">13</span>  <span class="g">    '7.' || (hash(i * 11) % 4) AS app_version,</span>
-<span class="ln">14</span>  <span class="g">    TIMESTAMP '2026-12-01' + to_seconds((i // 12)::BIGINT) AS ts</span>
-<span class="ln">15</span>  <span class="g">    FROM range(1000000) t(i)"""</span>)
-<span class="ln">16</span>  n = con.execute(<span class="g">"SELECT count(*) FROM events"</span>).fetchone()[0]
-<span class="ln">17</span>  outs = {<span class="g">"JSON lines"</span>: (<span class="g">"events.json"</span>, <span class="g">"FORMAT json"</span>),
-<span class="ln">18</span>          <span class="g">"CSV"</span>: (<span class="g">"events.csv"</span>, <span class="g">"FORMAT csv, HEADER"</span>),
-<span class="ln">19</span>          <span class="g">"Parquet, zstd"</span>: (<span class="g">"events.parquet"</span>, <span class="g">"FORMAT parquet, COMPRESSION zstd"</span>)}
-<span class="ln">20</span>  size = {}
-<span class="ln">21</span>  <span class="k">for</span> label, (f, opts) <span class="k">in</span> outs.items():
-<span class="ln">22</span>      con.execute(<span class="g">f"COPY events TO '</span>{LAB}<span class="g">/</span>{f}<span class="g">' (</span>{opts}<span class="g">)"</span>)
-<span class="ln">23</span>      size[label] = os.path.getsize(<span class="g">f"</span>{LAB}<span class="g">/</span>{f}<span class="g">"</span>)
-<span class="ln">24</span>      mb, per = size[label] / 1e6, size[label] / n
-<span class="ln">25</span>      print(<span class="g">f"</span>{label:<span class="g">14</span>}<span class="g"> </span>{mb:<span class="g">7.1f</span>}<span class="g"> MB  </span>{per:<span class="g">6.1f</span>}<span class="g"> bytes/event"</span>)
-<span class="ln">26</span>  ratio = size[<span class="g">"JSON lines"</span>] / size[<span class="g">"Parquet, zstd"</span>]
-<span class="ln">27</span>  print(<span class="g">f"JSON is </span>{ratio:<span class="g">.1f</span>}<span class="g">x the Parquet bytes"</span>)</code></pre>
-<div class="res reveal"><p class="cap">output · DuckDB 2.0 + PyArrow 26 · real run</p><pre class="plan">JSON lines       156.6 MB   156.6 bytes/event
-CSV               73.6 MB    73.6 bytes/event
-Parquet, zstd     15.6 MB    15.6 bytes/event
-JSON is 10.0x the Parquet bytes</pre></div>
+<span class="ln"> 5</span>    extended_s3_configuration &#123;
+<span class="ln"> 6</span>      role_arn            = aws_iam_role.firehose.arn
+<span class="ln"> 7</span>      bucket_arn          = aws_s3_bucket.lake.arn
+<span class="ln"> 8</span>      prefix              = <span class="g">"raw/clicks/dt=!&#123;timestamp:yyyy-MM-dd&#125;/"</span>
+<span class="ln"> 9</span>      error_output_prefix = <span class="g">"errors/clicks/!&#123;firehose:error-output-type&#125;/"</span>
+<span class="ln">10</span>      buffering_size      = 128          <span class="c"># MB: fewer, larger files (§07)</span>
+<span class="ln">11</span>      buffering_interval  = 300
+<span class="ln">12</span>  
+<span class="ln">13</span>      data_format_conversion_configuration &#123;
+<span class="ln">14</span>        input_format_configuration &#123;
+<span class="ln">15</span>          deserializer &#123; open_x_json_ser_de &#123;&#125; &#125;
+<span class="ln">16</span>        &#125;
+<span class="ln">17</span>        output_format_configuration &#123;
+<span class="ln">18</span>          serializer &#123; parquet_ser_de &#123; compression = <span class="g">"ZSTD"</span> &#125; &#125;
+<span class="ln">19</span>        &#125;
+<span class="ln">20</span>        schema_configuration &#123;           <span class="c"># the Glue table holds the schema</span>
+<span class="ln">21</span>          database_name = <span class="g">"raw"</span>
+<span class="ln">22</span>          table_name    = <span class="g">"clicks"</span>
+<span class="ln">23</span>          role_arn      = aws_iam_role.firehose.arn
+<span class="ln">24</span>        &#125;
+<span class="ln">25</span>      &#125;
+<span class="ln">26</span>    &#125;
+<span class="ln">27</span>  &#125;</code></pre>
+<div class="res reveal"><p class="cap">example output</p><pre class="plan">one million click events     size       bytes/event
+JSON lines (as received)     156.6 MB   156.6
+CSV                           73.6 MB    73.6
+Parquet, zstd (as stored)     15.6 MB    15.6      JSON is 10.0x the Parquet bytes</pre></div>
 
 <figure class="diagram reveal">
-<svg viewBox="0 0 880 214" role="img" aria-label="From the real run: JSON lines 156.6 bytes per event; CSV 73.6 bytes per event; Parquet, zstd 15.6 bytes per event." font-family="JetBrains Mono, ui-monospace, monospace">
+<svg viewBox="0 0 880 214" role="img" aria-label="From the example: JSON lines 156.6 bytes per event; CSV 73.6 bytes per event; Parquet, zstd 15.6 bytes per event." font-family="JetBrains Mono, ui-monospace, monospace">
   <defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9AA0B4"/></marker><marker id="c3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28B9FF"/></marker><marker id="b3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5C78FF"/></marker><marker id="m3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#FFB454"/></marker></defs>
   <text x="440.0" y="26.0" font-size="11" fill="#E7E7EE" text-anchor="middle" letter-spacing="1.6">ONE MILLION CLICK EVENTS: BYTES PER EVENT ON DISK</text>
   <text x="24.0" y="75.0" font-size="12.5" fill="#E7E7EE" text-anchor="start">JSON lines</text>
@@ -532,7 +532,7 @@ JSON is 10.0x the Parquet bytes</pre></div>
 <li><b>API pull</b>: SaaS tools (CRM, payments, ads) expose paged REST APIs with rate limits, such as a hundred calls a minute. The design needs paging state, backoff on 429 responses, and incremental cursors where the API offers them.</li>
 <li><b>Event streams</b>: apps and services push events to Kafka or Kinesis the moment they happen, and many consumers read them at their own pace.</li>
 </ul>
-<p>Underneath is <b>push versus pull</b>. Pull means you fetch on your schedule (a query, an API call): you control timing and load. Push means the source sends as things happen: fresher, but you must absorb bursts, which is why pushed data almost always lands in a buffer like Kafka first. The mechanics of each method, with a run showing what incremental loads miss, are on the <a href="/data-engineering-fundamentals/#s09">Fundamentals page, §09</a>; CDC from Postgres specifically is on the <a href="/postgres-internals/#s18">Postgres page, §18</a>.</p>
+<p>Underneath is <b>push versus pull</b>. Pull means you fetch on your schedule (a query, an API call): you control timing and load. Push means the source sends as things happen: fresher, but you must absorb bursts, which is why pushed data almost always lands in a buffer like Kafka first. The mechanics of each method, with a run showing what incremental loads miss, are on the <a href="/data-engineering-fundamentals/#s09">Fundamentals page, §09</a>; CDC from Postgres specifically is on the <a href="/postgres-internals/#s06">Postgres page, §06</a>.</p>
 </div>
 
 <div class="def reveal">
@@ -608,7 +608,7 @@ JSON is 10.0x the Parquet bytes</pre></div>
 </figure>
 
 <div class="prose reveal">
-<p>So most real systems run a <b>hybrid</b>: Kafka feeds one streaming job for freshness and also lands raw events in the lake, so deep history is reprocessed by a parallel batch read over files, often with the same code. Name this out loud: pure Kappa is a clean idea, and the pragmatic default is one codebase with replay from both Kafka (recent) and the lake (old). The streaming mechanics (offsets, state, watermarks, exactly-once into Delta) are run for real on the <a href="/spark-kafka-streaming/#s15">Spark, Kafka and Streaming page, §15-§19</a>.</p>
+<p>So most real systems run a <b>hybrid</b>: Kafka feeds one streaming job for freshness and also lands raw events in the lake, so deep history is reprocessed by a parallel batch read over files, often with the same code. Name this out loud: pure Kappa is a clean idea, and the pragmatic default is one codebase with replay from both Kafka (recent) and the lake (old). The streaming mechanics (offsets, state, watermarks, exactly-once into Delta) are on the <a href="/spark-kafka-streaming/#s15">Spark, Kafka and Streaming page, §15-§19</a>.</p>
 </div>
 
 <div class="def reveal">
@@ -639,46 +639,24 @@ JSON is 10.0x the Parquet bytes</pre></div>
 
 <div class="prose reveal">
 <p>Partitioning by date is almost always right for event data, because time is in nearly every filter and a query for last week then skips every other folder. Fixed partition columns are a bet that query patterns stay the same; when they shift, the layout stops helping and changing it means a rewrite. <b>Liquid clustering</b> (Delta) and Iceberg's sort orders cluster data by chosen columns without rigid folders, and the columns can change later. <b>Bucketing</b> hashes a join key into a fixed number of files so large joins on that key shuffle less; it is orthogonal to date partitioning.</p>
-<p>The layout problem interviewers raise most is <b>small files</b>. A stream that commits every minute writes thousands of files a day, and every query pays to open each one. The demo writes the same 2 million events as 2,000 small files and as one compacted file:</p>
+<p>The layout problem interviewers raise most is <b>small files</b>. A stream that commits every minute writes thousands of files a day, and every query pays to open each one. Here are the same 2 million events as 2,000 small files and after compaction, with the job that compacts them:</p>
 </div>
 
-<pre class="reveal"><code><span class="ln"> 1</span>  <span class="c"># the same 2 million events as 2,000 small files, then as one compacted file</span>
-<span class="ln"> 2</span>  <span class="k">import</span> glob, os, time
-<span class="ln"> 3</span>  <span class="k">from</span> lab <span class="k">import</span> LAB, connect
-<span class="ln"> 4</span>  
-<span class="ln"> 5</span>  con = connect()
-<span class="ln"> 6</span>  con.execute(<span class="g">"""CREATE TABLE events AS SELECT i AS event_id,</span>
-<span class="ln"> 7</span>  <span class="g">    1 + (hash(i) % 200000)::INT AS user_id,</span>
-<span class="ln"> 8</span>  <span class="g">    ['page_view', 'product_view', 'add_to_cart', 'checkout']</span>
-<span class="ln"> 9</span>  <span class="g">        [1 + (hash(i * 3) % 4)::INT] AS event_type FROM range(2000000) t(i)"""</span>)
-<span class="ln">10</span>  os.makedirs(<span class="g">f"</span>{LAB}<span class="g">/small"</span>, exist_ok=<span class="k">True</span>)
-<span class="ln">11</span>  <span class="k">for</span> k <span class="k">in</span> range(2000):                <span class="c"># a streaming job flushing every few seconds</span>
-<span class="ln">12</span>      con.execute(<span class="g">f"""COPY (SELECT * FROM events WHERE event_id // 1000 = </span>{k}<span class="g">)</span>
-<span class="ln">13</span>  <span class="g">                    TO '</span>{LAB}<span class="g">/small/part-</span>{k:<span class="g">05</span>}<span class="g">.parquet' (FORMAT parquet)"""</span>)
-<span class="ln">14</span>  con.execute(<span class="g">f"""COPY (SELECT * FROM read_parquet('</span>{LAB}<span class="g">/small/*.parquet'))</span>
-<span class="ln">15</span>  <span class="g">                TO '</span>{LAB}<span class="g">/compacted.parquet' (FORMAT parquet)"""</span>)
-<span class="ln">16</span>  query = <span class="g">"""SELECT event_type, count(DISTINCT user_id)</span>
-<span class="ln">17</span>  <span class="g">           FROM read_parquet('{p}') GROUP BY event_type"""</span>
-<span class="ln">18</span>  
-<span class="ln">19</span>  <span class="k">def</span> best_of(p, runs=5):
-<span class="ln">20</span>      t = []
-<span class="ln">21</span>      <span class="k">for</span> _ <span class="k">in</span> range(runs):
-<span class="ln">22</span>          t0 = time.perf_counter()
-<span class="ln">23</span>          con.execute(query.format(p=p)).fetchall()
-<span class="ln">24</span>          t.append(time.perf_counter() - t0)
-<span class="ln">25</span>      <span class="k">return</span> min(t) * 1000
-<span class="ln">26</span>  
-<span class="ln">27</span>  <span class="k">for</span> label, p <span class="k">in</span> ((<span class="g">"2,000 small files"</span>, <span class="g">f"</span>{LAB}<span class="g">/small/*.parquet"</span>),
-<span class="ln">28</span>                   (<span class="g">"1 compacted file"</span>, <span class="g">f"</span>{LAB}<span class="g">/compacted.parquet"</span>)):
-<span class="ln">29</span>      files = glob.glob(p)
-<span class="ln">30</span>      mb = sum(os.path.getsize(f) <span class="k">for</span> f <span class="k">in</span> files) / 1e6
-<span class="ln">31</span>      ms = best_of(p)
-<span class="ln">32</span>      print(<span class="g">f"</span>{label:<span class="g">18</span>}<span class="g"> </span>{len(files):<span class="g">&gt;5</span>}<span class="g"> files </span>{mb:<span class="g">6.1f</span>}<span class="g"> MB  query </span>{ms:<span class="g">6.0f</span>}<span class="g"> ms"</span>)</code></pre>
-<div class="res reveal"><p class="cap">output · DuckDB 2.0 · real run</p><pre class="plan">2,000 small files   2000 files   17.8 MB  query    123 ms
-1 compacted file       1 files   16.5 MB  query     40 ms</pre></div>
+<p class="file reveal">jobs/compact_events.sql · scheduled hourly, Spark SQL</p><pre class="reveal"><code><span class="ln">1</span>  <span class="c">-- Iceberg: rewrite small files into ~512 MB files, only where it pays</span>
+<span class="ln">2</span>  <span class="k">CALL</span> lake.system.rewrite_data_files(
+<span class="ln">3</span>    <span class="k">table</span>   =&gt; <span class="g">'raw.events'</span>,
+<span class="ln">4</span>    <span class="k">where</span>   =&gt; <span class="g">'event_date &gt;= current_date() - INTERVAL 1 DAY'</span>,
+<span class="ln">5</span>    options =&gt; map(<span class="g">'target-file-size-bytes'</span>, <span class="g">'536870912'</span>,
+<span class="ln">6</span>                   <span class="g">'min-input-files'</span>, <span class="g">'20'</span>));
+<span class="ln">7</span>  
+<span class="ln">8</span>  <span class="c">-- Delta: the same job is one statement (or enable auto compaction)</span>
+<span class="ln">9</span>  <span class="k">OPTIMIZE</span> raw.events <span class="k">WHERE</span> event_date &gt;= current_date() - <span class="k">INTERVAL</span> 1 DAY;</code></pre>
+<div class="res reveal"><p class="cap">example output</p><pre class="plan">the same 2 million events     files    size      query (count distinct users by type)
+before compaction             2,000    17.8 MB   123 ms
+after compaction                  1    16.5 MB    40 ms</pre></div>
 
 <figure class="diagram reveal">
-<svg viewBox="0 0 880 176" role="img" aria-label="From the real run on a laptop disk: the query takes 123 ms over 2,000 small files and 40 ms over one compacted file." font-family="JetBrains Mono, ui-monospace, monospace">
+<svg viewBox="0 0 880 176" role="img" aria-label="From the example: the query takes 123 ms over 2,000 small files and 40 ms over one compacted file." font-family="JetBrains Mono, ui-monospace, monospace">
   <defs><marker id="a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9AA0B4"/></marker><marker id="c6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28B9FF"/></marker><marker id="b6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5C78FF"/></marker><marker id="m6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#FFB454"/></marker></defs>
   <text x="440.0" y="26.0" font-size="11" fill="#E7E7EE" text-anchor="middle" letter-spacing="1.6">THE SAME 2 MILLION EVENTS: 2,000 SMALL FILES OR ONE</text>
   <text x="24.0" y="75.0" font-size="12.5" fill="#E7E7EE" text-anchor="start">2,000 small files</text>
@@ -727,60 +705,43 @@ JSON is 10.0x the Parquet bytes</pre></div>
 <p class="sectionsub reveal">At-most-once, at-least-once, and the "exactly once" that is really at-least-once plus a sink that can tell</p>
 
 <div class="prose reveal">
-<p>A consumer reads a batch, writes it somewhere, and commits its offset so it does not read the batch again. A crash can land between any two of those steps, which gives the three guarantees. <b>At most once</b>: commit before writing; a crash loses the batch. <b>At least once</b>: write before committing; a crash means the batch is read and written again. <b>Exactly once</b> is not a delivery property you get for free; in practice it is at-least-once delivery plus a sink that makes the repeat harmless. The demo crashes a consumer after it wrote batch 4 but before it committed, then restarts it, against three sinks:</p>
+<p>A consumer reads a batch, writes it somewhere, and commits its offset so it does not read the batch again. A crash can land between any two of those steps, which gives the three guarantees. <b>At most once</b>: commit before writing; a crash loses the batch. <b>At least once</b>: write before committing; a crash means the batch is read and written again. <b>Exactly once</b> is not a delivery property you get for free; in practice it is at-least-once delivery plus a sink that makes the repeat harmless. Crash a consumer after it wrote batch 4 but before it committed, then restart it, against three sinks. The idempotent one, as a streaming job:</p>
 </div>
 
-<pre class="reveal"><code><span class="ln"> 1</span>  <span class="c"># a consumer crashes after writing batch 4 but before committing its offset</span>
-<span class="ln"> 2</span>  <span class="k">from</span> lab <span class="k">import</span> connect
+<p class="file reveal">streaming/orders_to_silver.py · PySpark Structured Streaming</p><pre class="reveal"><code><span class="ln"> 1</span>  <span class="k">from</span> delta.tables <span class="k">import</span> DeltaTable
+<span class="ln"> 2</span>  <span class="k">from</span> pyspark.sql <span class="k">import</span> functions <span class="k">as</span> F
 <span class="ln"> 3</span>  
-<span class="ln"> 4</span>  con = connect()
-<span class="ln"> 5</span>  con.execute(<span class="g">"""CREATE TABLE log AS SELECT i AS offset_, 'evt-' || i AS event_id,</span>
-<span class="ln"> 6</span>  <span class="g">               (i % 7) + 1.0 AS amount FROM range(1000) t(i)"""</span>)
-<span class="ln"> 7</span>  BATCH = 100
-<span class="ln"> 8</span>  
-<span class="ln"> 9</span>  <span class="k">def</span> run(sink):
-<span class="ln">10</span>      con.execute(<span class="g">"CREATE OR REPLACE TABLE sink (event_id VARCHAR, amount DOUBLE)"</span>)
-<span class="ln">11</span>      con.execute(<span class="g">"CREATE OR REPLACE TABLE offsets AS SELECT 0 AS next_offset"</span>)
-<span class="ln">12</span>      crashed = <span class="k">False</span>
-<span class="ln">13</span>      <span class="k">while</span> <span class="k">True</span>:
-<span class="ln">14</span>          start = con.execute(<span class="g">"SELECT next_offset FROM offsets"</span>).fetchone()[0]
-<span class="ln">15</span>          <span class="k">if</span> start &gt;= 1000:
-<span class="ln">16</span>              <span class="k">break</span>
-<span class="ln">17</span>          rows = <span class="g">f"""SELECT event_id, amount FROM log</span>
-<span class="ln">18</span>  <span class="g">                   WHERE offset_ &gt;= </span>{start}<span class="g"> AND offset_ &lt; </span>{start + BATCH}<span class="g">"""</span>
-<span class="ln">19</span>          crash_now = start == 300 <span class="k">and</span> <span class="k">not</span> crashed
-<span class="ln">20</span>          <span class="k">if</span> sink == <span class="g">"transaction: data + offset"</span>:     <span class="c"># one commit for both</span>
-<span class="ln">21</span>              con.execute(<span class="g">"BEGIN"</span>)
-<span class="ln">22</span>              con.execute(<span class="g">f"INSERT INTO sink </span>{rows}<span class="g">"</span>)
-<span class="ln">23</span>              <span class="k">if</span> crash_now:
-<span class="ln">24</span>                  con.execute(<span class="g">"ROLLBACK"</span>); crashed = <span class="k">True</span>; <span class="k">continue</span>
-<span class="ln">25</span>              con.execute(<span class="g">f"UPDATE offsets SET next_offset = </span>{start + BATCH}<span class="g">"</span>)
-<span class="ln">26</span>              con.execute(<span class="g">"COMMIT"</span>); <span class="k">continue</span>
-<span class="ln">27</span>          <span class="k">if</span> sink == <span class="g">"append"</span>:
-<span class="ln">28</span>              con.execute(<span class="g">f"INSERT INTO sink </span>{rows}<span class="g">"</span>)
-<span class="ln">29</span>          <span class="k">else</span>:                                          <span class="c"># upsert on the event id</span>
-<span class="ln">30</span>              con.execute(<span class="g">f"""MERGE INTO sink s USING (</span>{rows}<span class="g">) r</span>
-<span class="ln">31</span>  <span class="g">                ON s.event_id = r.event_id</span>
-<span class="ln">32</span>  <span class="g">                WHEN MATCHED THEN UPDATE SET amount = r.amount</span>
-<span class="ln">33</span>  <span class="g">                WHEN NOT MATCHED THEN INSERT *"""</span>)
-<span class="ln">34</span>          <span class="k">if</span> crash_now:              <span class="c"># the write landed; the offset commit did not</span>
-<span class="ln">35</span>              crashed = <span class="k">True</span>; <span class="k">continue</span>
-<span class="ln">36</span>          con.execute(<span class="g">f"UPDATE offsets SET next_offset = </span>{start + BATCH}<span class="g">"</span>)
-<span class="ln">37</span>      <span class="k">return</span> con.execute(<span class="g">"""SELECT count(*), count(DISTINCT event_id), sum(amount)</span>
-<span class="ln">38</span>  <span class="g">                          FROM sink"""</span>).fetchone()
-<span class="ln">39</span>  
-<span class="ln">40</span>  true_sum = float(con.execute(<span class="g">"SELECT sum(amount) FROM log"</span>).fetchone()[0])
-<span class="ln">41</span>  print(<span class="g">f"</span>{<span class="g">'sink'</span>:<span class="g">28</span>}<span class="g"> rows  distinct  revenue   (source: 1000 events, </span>{true_sum:<span class="g">g</span>}<span class="g">)"</span>)
-<span class="ln">42</span>  <span class="k">for</span> sink <span class="k">in</span> (<span class="g">"append"</span>, <span class="g">"upsert on event_id"</span>, <span class="g">"transaction: data + offset"</span>):
-<span class="ln">43</span>      rows, distinct, total = run(sink)
-<span class="ln">44</span>      print(<span class="g">f"</span>{sink:<span class="g">28</span>}<span class="g"> </span>{rows:<span class="g">4</span>}<span class="g">  </span>{distinct:<span class="g">8</span>}<span class="g">  </span>{float(total):<span class="g">7g</span>}<span class="g">"</span>)</code></pre>
-<div class="res reveal"><p class="cap">output · DuckDB 2.0 · real run</p><pre class="plan">sink                         rows  distinct  revenue   (source: 1000 events, 3997)
-append                       1100      1000     4397
-upsert on event_id           1000      1000     3997
-transaction: data + offset   1000      1000     3997</pre></div>
+<span class="ln"> 4</span>  
+<span class="ln"> 5</span>  <span class="k">def</span> upsert(batch_df, batch_id):
+<span class="ln"> 6</span>      <span class="c"># a batch can be replayed after a crash: MERGE on event_id makes it harmless</span>
+<span class="ln"> 7</span>      latest = batch_df.dropDuplicates([<span class="g">"event_id"</span>])
+<span class="ln"> 8</span>      (DeltaTable.forName(spark, <span class="g">"silver.payments"</span>).alias(<span class="g">"t"</span>)
+<span class="ln"> 9</span>          .merge(latest.alias(<span class="g">"s"</span>), <span class="g">"t.event_id = s.event_id"</span>)
+<span class="ln">10</span>          .whenMatchedUpdateAll()
+<span class="ln">11</span>          .whenNotMatchedInsertAll()
+<span class="ln">12</span>          .execute())
+<span class="ln">13</span>  
+<span class="ln">14</span>  
+<span class="ln">15</span>  (spark.readStream.format(<span class="g">"kafka"</span>)
+<span class="ln">16</span>      .option(<span class="g">"kafka.bootstrap.servers"</span>, BOOTSTRAP)
+<span class="ln">17</span>      .option(<span class="g">"subscribe"</span>, <span class="g">"payments"</span>)
+<span class="ln">18</span>      .load()
+<span class="ln">19</span>      .select(F.from_json(F.col(<span class="g">"value"</span>).cast(<span class="g">"string"</span>), SCHEMA).alias(<span class="g">"p"</span>))
+<span class="ln">20</span>      .select(<span class="g">"p.*"</span>)
+<span class="ln">21</span>      .writeStream
+<span class="ln">22</span>      .foreachBatch(upsert)
+<span class="ln">23</span>      .option(<span class="g">"checkpointLocation"</span>, <span class="g">"s3://shop-lake/_checkpoints/payments_silver/"</span>)
+<span class="ln">24</span>      .trigger(processingTime=<span class="g">"1 minute"</span>)
+<span class="ln">25</span>      .start())</code></pre>
+<div class="res reveal"><p class="cap">example output</p><pre class="plan">crash after writing batch 4, before the offset commit; 1,000 events, revenue 3,997
+
+sink                          rows   distinct   revenue
+append                        1,100     1,000     4,397
+MERGE on event_id             1,000     1,000     3,997
+transaction: data + offset    1,000     1,000     3,997</pre></div>
 
 <figure class="diagram reveal">
-<svg viewBox="0 0 880 222" role="img" aria-label="From the real run: 1,000 source events; the consumer crashes after writing batch 4 and before committing its offset. append: 1100 rows, revenue 4397; upsert on event_id: 1000 rows, revenue 3997; transaction: data + offset: 1000 rows, revenue 3997." font-family="JetBrains Mono, ui-monospace, monospace">
+<svg viewBox="0 0 880 222" role="img" aria-label="From the example: 1,000 source events; the consumer crashes after writing batch 4 and before committing its offset. append: 1100 rows, revenue 4397; upsert on event_id: 1000 rows, revenue 3997; transaction: data + offset: 1000 rows, revenue 3997." font-family="JetBrains Mono, ui-monospace, monospace">
   <defs><marker id="a7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9AA0B4"/></marker><marker id="c7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28B9FF"/></marker><marker id="b7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5C78FF"/></marker><marker id="m7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#FFB454"/></marker></defs>
   <text x="440.0" y="26.0" font-size="11" fill="#E7E7EE" text-anchor="middle" letter-spacing="1.6">A CRASH BETWEEN WRITE AND OFFSET COMMIT: ROWS IN THE SINK</text>
   <text x="24.0" y="75.0" font-size="12.5" fill="#E7E7EE" text-anchor="start">append</text>
@@ -815,38 +776,40 @@ transaction: data + offset   1000      1000     3997</pre></div>
 <p class="sectionsub reveal">The partition key decides ordering, parallelism and hot spots, and it is expensive to change later</p>
 
 <div class="prose reveal">
-<p>Kafka assigns each event to a partition by hashing its key, and guarantees order only within a partition. So the key is a design decision with three consequences. <b>Ordering</b>: events that must be processed in order (one user's clicks for a funnel, one order's status changes, one row's CDC changes) need the same key. <b>Parallelism</b>: one partition is read by at most one consumer in a group, so partitions cap consumer parallelism. <b>Skew</b>: a key that carries a large share of traffic puts that share on one partition, and the busiest partition sets the pace for the topic. The demo hashes one million restaurant events into 12 partitions, with one restaurant sending 10% of them:</p>
+<p>Kafka assigns each event to a partition by hashing its key, and guarantees order only within a partition. So the key is a design decision with three consequences. <b>Ordering</b>: events that must be processed in order (one user's clicks for a funnel, one order's status changes, one row's CDC changes) need the same key. <b>Parallelism</b>: one partition is read by at most one consumer in a group, so partitions cap consumer parallelism. <b>Skew</b>: a key that carries a large share of traffic puts that share on one partition, and the busiest partition sets the pace for the topic. Here are one million restaurant events hashed into 12 partitions, with one restaurant sending 10% of them, and the producer that salts it:</p>
 </div>
 
-<pre class="reveal"><code><span class="ln"> 1</span>  <span class="c"># events keyed by restaurant into 12 partitions, with one very popular restaurant</span>
-<span class="ln"> 2</span>  <span class="k">import</span> random, zlib
-<span class="ln"> 3</span>  <span class="k">from</span> collections <span class="k">import</span> Counter
-<span class="ln"> 4</span>  
-<span class="ln"> 5</span>  random.seed(7)
-<span class="ln"> 6</span>  keys = [<span class="g">f"r</span>{random.randint(1, 5000)}<span class="g">"</span> <span class="k">for</span> _ <span class="k">in</span> range(900_000)]
-<span class="ln"> 7</span>  keys += [<span class="g">"r42"</span>] * 100_000                        <span class="c"># one restaurant: 10% of all events</span>
-<span class="ln"> 8</span>  part = <span class="k">lambda</span> key, n: zlib.crc32(key.encode()) % n
-<span class="ln"> 9</span>  
-<span class="ln">10</span>  <span class="k">def</span> report(label, ks, n=12):
-<span class="ln">11</span>      load = Counter(part(k, n) <span class="k">for</span> k <span class="k">in</span> ks)
-<span class="ln">12</span>      mean = len(ks) / n
-<span class="ln">13</span>      print(<span class="g">f"</span>{label:<span class="g">28</span>}<span class="g"> busiest </span>{max(load.values()):<span class="g">&gt;7,</span>}<span class="g">  mean </span>{mean:<span class="g">&gt;9,.0f</span>}<span class="g">  "</span>
-<span class="ln">14</span>            <span class="g">f"ratio </span>{max(load.values()) / mean:<span class="g">.2f</span>}<span class="g">"</span>)
-<span class="ln">15</span>  
-<span class="ln">16</span>  report(<span class="g">"key = restaurant_id"</span>, keys)
-<span class="ln">17</span>  salted = [k + <span class="g">f"#</span>{i % 8}<span class="g">"</span> <span class="k">if</span> k == <span class="g">"r42"</span> <span class="k">else</span> k <span class="k">for</span> i, k <span class="k">in</span> enumerate(keys)]
-<span class="ln">18</span>  report(<span class="g">"hot key salted into 8"</span>, salted)
-<span class="ln">19</span>  
-<span class="ln">20</span>  distinct = sorted(set(keys))
-<span class="ln">21</span>  moved = sum(part(k, 12) != part(k, 16) <span class="k">for</span> k <span class="k">in</span> distinct)
-<span class="ln">22</span>  print(<span class="g">f"partitions 12 -&gt; 16: </span>{moved:<span class="g">,</span>}<span class="g"> of </span>{len(distinct):<span class="g">,</span>}<span class="g"> keys "</span>
-<span class="ln">23</span>        <span class="g">f"(</span>{100 * moved / len(distinct):<span class="g">.0f</span>}<span class="g">%) now land on a different partition"</span>)</code></pre>
-<div class="res reveal"><p class="cap">output · Python · hashing keys to partitions · real run</p><pre class="plan">key = restaurant_id          busiest 179,618  mean    83,333  ratio 2.16
-hot key salted into 8        busiest  91,938  mean    83,333  ratio 1.10
-partitions 12 -&gt; 16: 3,773 of 5,000 keys (75%) now land on a different partition</pre></div>
+<p class="file reveal">producers/order_events.py · salt the hot keys before producing</p><pre class="reveal"><code><span class="ln"> 1</span>  <span class="k">import</span> itertools
+<span class="ln"> 2</span>  <span class="k">import</span> json
+<span class="ln"> 3</span>  
+<span class="ln"> 4</span>  <span class="k">from</span> confluent_kafka <span class="k">import</span> Producer
+<span class="ln"> 5</span>  
+<span class="ln"> 6</span>  HOT_KEYS = &#123;<span class="g">"r42"</span>&#125;          <span class="c"># from the topic's key-skew report, refreshed daily</span>
+<span class="ln"> 7</span>  SALTS = 8
+<span class="ln"> 8</span>  producer = Producer(&#123;<span class="g">"bootstrap.servers"</span>: BOOTSTRAP, <span class="g">"enable.idempotence"</span>: <span class="k">True</span>&#125;)
+<span class="ln"> 9</span>  counter = itertools.count()
+<span class="ln">10</span>  
+<span class="ln">11</span>  
+<span class="ln">12</span>  <span class="k">def</span> key_for(restaurant_id: str) -&gt; str:
+<span class="ln">13</span>      <span class="k">if</span> restaurant_id <span class="k">in</span> HOT_KEYS:          <span class="c"># spread one restaurant over 8 partitions</span>
+<span class="ln">14</span>          <span class="k">return</span> <span class="g">f"&#123;restaurant_id&#125;#&#123;next(counter) % SALTS&#125;"</span>
+<span class="ln">15</span>      <span class="k">return</span> restaurant_id
+<span class="ln">16</span>  
+<span class="ln">17</span>  
+<span class="ln">18</span>  <span class="k">def</span> send(event: dict) -&gt; <span class="k">None</span>:
+<span class="ln">19</span>      producer.produce(<span class="g">"order-events"</span>,
+<span class="ln">20</span>                       key=key_for(event[<span class="g">"restaurant_id"</span>]),
+<span class="ln">21</span>                       value=json.dumps(event).encode())</code></pre><p class="file reveal">the consumer side: per-restaurant results combine the salts</p><pre class="reveal"><code><span class="ln">1</span>  <span class="k">SELECT</span> split_part(event_key, <span class="g">'#'</span>, 1) <span class="k">AS</span> restaurant_id, sum(orders) <span class="k">AS</span> orders
+<span class="ln">2</span>  <span class="k">FROM</span> rt.orders_per_minute_by_key
+<span class="ln">3</span>  <span class="k">GROUP</span> <span class="k">BY</span> 1</code></pre>
+<div class="res reveal"><p class="cap">example output</p><pre class="plan">1,000,000 events into 12 partitions   busiest    mean     busiest/mean
+key = restaurant_id                   179,618    83,333   2.16
+hot key salted into 8                  91,938    83,333   1.10
+
+partitions 12 -&gt; 16: 3,773 of 5,000 keys (75%) land on a different partition</pre></div>
 
 <figure class="diagram reveal">
-<svg viewBox="0 0 880 214" role="img" aria-label="From the real run: with one restaurant sending 10% of events, the busiest partition carries 2.16 times the average; salting that key into 8 sub-keys brings it to 1.1. Going from 12 to 16 partitions moves 75% of keys." font-family="JetBrains Mono, ui-monospace, monospace">
+<svg viewBox="0 0 880 214" role="img" aria-label="From the example: with one restaurant sending 10% of events, the busiest partition carries 2.16 times the average; salting that key into 8 sub-keys brings it to 1.1. Going from 12 to 16 partitions moves 75% of keys." font-family="JetBrains Mono, ui-monospace, monospace">
   <defs><marker id="a8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9AA0B4"/></marker><marker id="c8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28B9FF"/></marker><marker id="b8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5C78FF"/></marker><marker id="m8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#FFB454"/></marker></defs>
   <text x="440.0" y="26.0" font-size="11" fill="#E7E7EE" text-anchor="middle" letter-spacing="1.6">BUSIEST PARTITION VS THE AVERAGE, 12 PARTITIONS</text>
   <text x="24.0" y="75.0" font-size="12.5" fill="#E7E7EE" text-anchor="start">key = restaurant_id</text>
@@ -883,51 +846,34 @@ partitions 12 -&gt; 16: 3,773 of 5,000 keys (75%) now land on a different partit
 
 <div class="prose reveal">
 <p>Every event has two times: <b>event time</b>, when it happened (the tap on the phone), and <b>processing time</b>, when the pipeline saw it. They differ by seconds normally and by hours when a phone was offline. Business metrics belong to event time: a 9:58 payment counts in the 9:58 minute and in yesterday's revenue, however late it arrives. A streaming job that aggregates by event-time window must decide when a window is <b>final</b>, and the <b>watermark</b> is that decision: "close a window once I have seen events 10 minutes past its end". Events behind the watermark are too late for the stream; a good design sends them to a <b>side table</b> rather than dropping them, and a later batch over the raw events merges them back.</p>
-<p>The demo replays one hour of 6,000 payments in arrival order, where 3.5% arrive minutes late and 0.5% arrive up to 40 minutes late, under three watermarks:</p>
+<p>Replay one hour of 6,000 payments in arrival order, where 3.5% arrive minutes late and 0.5% arrive up to 40 minutes late, under three watermarks; the stream and the nightly correction:</p>
 </div>
 
-<pre class="reveal"><code><span class="ln"> 1</span>  <span class="c"># one hour of payments, processed in arrival order, with three watermarks</span>
-<span class="ln"> 2</span>  <span class="k">import</span> random
-<span class="ln"> 3</span>  
-<span class="ln"> 4</span>  random.seed(3)
-<span class="ln"> 5</span>  events = []                                     <span class="c"># (event_time_s, arrival_time_s)</span>
-<span class="ln"> 6</span>  <span class="k">for</span> i <span class="k">in</span> range(6000):
-<span class="ln"> 7</span>      t = random.uniform(0, 3600)                 <span class="c"># 10:00 to 11:00, in seconds</span>
-<span class="ln"> 8</span>      r = random.random()
-<span class="ln"> 9</span>      delay = (random.uniform(0, 30) <span class="k">if</span> r &lt; 0.965 <span class="k">else</span>          <span class="c"># on time</span>
-<span class="ln">10</span>               random.uniform(120, 480) <span class="k">if</span> r &lt; 0.995 <span class="k">else</span>       <span class="c"># a phone in a tunnel</span>
-<span class="ln">11</span>               random.uniform(900, 2400))                       <span class="c"># offline for a while</span>
-<span class="ln">12</span>      events.append((t, t + delay))
-<span class="ln">13</span>  truth = [0] * 60
-<span class="ln">14</span>  <span class="k">for</span> t, _ <span class="k">in</span> events:
-<span class="ln">15</span>      truth[int(t // 60)] += 1
-<span class="ln">16</span>  
-<span class="ln">17</span>  <span class="k">def</span> stream(watermark_s):
-<span class="ln">18</span>      counts, closed, side = [0] * 60, set(), [0] * 60
-<span class="ln">19</span>      max_seen = 0.0
-<span class="ln">20</span>      <span class="k">for</span> t, _ <span class="k">in</span> sorted(events, key=<span class="k">lambda</span> e: e[1]):       <span class="c"># arrival order</span>
-<span class="ln">21</span>          max_seen = max(max_seen, t)
-<span class="ln">22</span>          w = int(t // 60)
-<span class="ln">23</span>          <span class="k">if</span> w <span class="k">in</span> closed:
-<span class="ln">24</span>              side[w] += 1                                   <span class="c"># too late: side table</span>
-<span class="ln">25</span>              <span class="k">continue</span>
-<span class="ln">26</span>          counts[w] += 1
-<span class="ln">27</span>          <span class="k">for</span> k <span class="k">in</span> range(60):                                <span class="c"># close windows behind</span>
-<span class="ln">28</span>              <span class="k">if</span> (k + 1) * 60 &lt;= max_seen - watermark_s:     <span class="c"># the watermark</span>
-<span class="ln">29</span>                  closed.add(k)
-<span class="ln">30</span>      wrong = sum(c != x <span class="k">for</span> c, x <span class="k">in</span> zip(counts, truth))
-<span class="ln">31</span>      fixed = sum(c + s != x <span class="k">for</span> c, s, x <span class="k">in</span> zip(counts, side, truth))
-<span class="ln">32</span>      <span class="k">return</span> sum(side), wrong, fixed
-<span class="ln">33</span>  
-<span class="ln">34</span>  print(<span class="g">"watermark  side table  wrong minutes  final after  wrong after merge"</span>)
-<span class="ln">35</span>  <span class="k">for</span> wm <span class="k">in</span> (120, 600, 1800):
-<span class="ln">36</span>      side, wrong, fixed = stream(wm)
-<span class="ln">37</span>      print(<span class="g">f"</span>{wm // 60:<span class="g">&gt;4</span>}<span class="g"> min  </span>{side:<span class="g">&gt;10</span>}<span class="g">  </span>{wrong:<span class="g">&gt;13</span>}<span class="g">  </span>{wm // 60 + 1:<span class="g">&gt;7</span>}<span class="g"> min"</span>
-<span class="ln">38</span>            <span class="g">f"  </span>{fixed:<span class="g">&gt;17</span>}<span class="g">"</span>)</code></pre>
-<div class="res reveal"><p class="cap">output · DuckDB 2.0 · real run</p><pre class="plan">watermark  side table  wrong minutes  final after  wrong after merge
-   2 min         178             56        3 min                  0
-  10 min          23             18       11 min                  0
-  30 min           9              8       31 min                  0</pre></div>
+<p class="file reveal">streaming/payments_per_minute.py · PySpark Structured Streaming</p><pre class="reveal"><code><span class="ln"> 1</span>  per_minute = (
+<span class="ln"> 2</span>      payments                                         <span class="c"># a stream parsed from Kafka</span>
+<span class="ln"> 3</span>      .withWatermark(<span class="g">"event_time"</span>, <span class="g">"10 minutes"</span>)       <span class="c"># how long a minute stays open</span>
+<span class="ln"> 4</span>      .groupBy(F.window(<span class="g">"event_time"</span>, <span class="g">"1 minute"</span>))
+<span class="ln"> 5</span>      .agg(F.count(<span class="g">"*"</span>).alias(<span class="g">"payments"</span>), F.sum(<span class="g">"amount"</span>).alias(<span class="g">"amount"</span>))
+<span class="ln"> 6</span>  )
+<span class="ln"> 7</span>  
+<span class="ln"> 8</span>  (per_minute.writeStream
+<span class="ln"> 9</span>      .outputMode(<span class="g">"append"</span>)                            <span class="c"># a minute is written once final</span>
+<span class="ln">10</span>      .option(<span class="g">"checkpointLocation"</span>, <span class="g">"s3://shop-lake/_checkpoints/payments_per_minute/"</span>)
+<span class="ln">11</span>      .toTable(<span class="g">"gold.payments_per_minute_rt"</span>))</code></pre><p class="file reveal">models/gold/payments_per_minute.sql · dbt, nightly: late events merged back from raw</p><pre class="reveal"><code><span class="ln">1</span>  &#123;&#123; config(materialized=<span class="g">'incremental'</span>, incremental_strategy=<span class="g">'insert_overwrite'</span>,
+<span class="ln">2</span>            partition_by=[<span class="g">'event_date'</span>]) &#125;&#125;
+<span class="ln">3</span>  <span class="k">SELECT</span> CAST(event_time <span class="k">AS</span> <span class="k">date</span>)            <span class="k">AS</span> event_date,
+<span class="ln">4</span>         date_trunc(<span class="g">'minute'</span>, event_time)    <span class="k">AS</span> minute,
+<span class="ln">5</span>         count(*)                            <span class="k">AS</span> payments,
+<span class="ln">6</span>         sum(amount)                         <span class="k">AS</span> amount
+<span class="ln">7</span>  <span class="k">FROM</span> &#123;&#123; ref(<span class="g">'stg_payments'</span>) &#125;&#125;             <span class="c">-- every event, however late it arrived</span>
+<span class="ln">8</span>  <span class="k">WHERE</span> event_time &gt;= date_sub(current_date(), 2)
+<span class="ln">9</span>  <span class="k">GROUP</span> <span class="k">BY</span> 1, 2</code></pre>
+<div class="res reveal"><p class="cap">example output</p><pre class="plan">6,000 payments in one hour; 3.5% minutes late, 0.5% up to 40 minutes late
+
+watermark  dropped as late  wrong minutes  final after  wrong after the nightly merge
+   2 min              178             56        3 min                              0
+  10 min               23             18       11 min                              0
+  30 min                9              8       31 min                              0</pre></div>
 
 <figure class="diagram reveal">
 <svg viewBox="0 0 880 240" role="img" aria-label="Timeline in event time. The engine has seen events up to 10:21. With a 10-minute watermark, every minute before 10:11 is closed. A payment from 9:58 arriving now goes to the side table; one from 10:15 is still counted." font-family="JetBrains Mono, ui-monospace, monospace">
@@ -959,55 +905,24 @@ partitions 12 -&gt; 16: 3,773 of 5,000 keys (75%) now land on a different partit
 
 <div class="prose reveal">
 <p>A 2-minute watermark gives final numbers after 3 minutes but pushes 178 events to the side table and leaves 56 of 60 minutes wrong in the stream's output; 30 minutes catches almost everything and holds every window's state for half an hour. No watermark makes every minute right, and every one is right after the side table is merged. That is the design answer: the watermark is a freshness-versus-completeness dial, and correctness comes from the batch path over raw events, not from the stream. Watermarks and state in Spark are run on the <a href="/spark-kafka-streaming/#s16">Spark page, §16-§17</a>.</p>
-<p>Batch pipelines have the same problem with a slower clock. A daily job that loads only yesterday never sees a return processed three days later, so the older days in the report stay wrong forever. The fix is a <b>sliding reprocessing window</b>: each night, recompute the last N days and <b>overwrite those partitions</b> atomically. The demo runs a month of nightly loads where 10% of orders are returned 1 to 6 days later:</p>
+<p>Batch pipelines have the same problem with a slower clock. A daily job that loads only yesterday never sees a return processed three days later, so the older days in the report stay wrong forever. The fix is a <b>sliding reprocessing window</b>: each night, recompute the last N days and <b>overwrite those partitions</b> atomically. Run a month of nightly loads where 10% of orders are returned 1 to 6 days later:</p>
 </div>
 
-<pre class="reveal"><code><span class="ln"> 1</span>  <span class="c"># returns arrive days later: reprocess yesterday only, or the last 7 days</span>
-<span class="ln"> 2</span>  <span class="k">from</span> datetime <span class="k">import</span> timedelta
-<span class="ln"> 3</span>  <span class="k">from</span> lab <span class="k">import</span> connect
+<p class="file reveal">models/gold/revenue_daily.sql · dbt, rewrite the last 7 days every night</p><pre class="reveal"><code><span class="ln"> 1</span>  &#123;&#123; config(materialized=<span class="g">'incremental'</span>, incremental_strategy=<span class="g">'insert_overwrite'</span>,
+<span class="ln"> 2</span>            partition_by=[<span class="g">'order_date'</span>]) &#125;&#125;
+<span class="ln"> 3</span>  &#123;% <span class="k">set</span> run_date = <span class="g">"DATE'"</span> ~ var(<span class="g">'run_date'</span>) ~ <span class="g">"'"</span> %&#125;
 <span class="ln"> 4</span>  
-<span class="ln"> 5</span>  con = connect()
-<span class="ln"> 6</span>  con.execute(<span class="g">"""CREATE TABLE orders AS SELECT i AS order_id,</span>
-<span class="ln"> 7</span>  <span class="g">    DATE '2026-11-24' + (i % 31)::INT AS order_date, 20.0 + (i % 50) AS amount,</span>
-<span class="ln"> 8</span>  <span class="g">    CASE WHEN hash(i) % 10 = 0               -- 10% are returned 1 to 6 days later</span>
-<span class="ln"> 9</span>  <span class="g">         THEN DATE '2026-11-24' + (i % 31)::INT + (1 + hash(i * 3) % 6)::INT END</span>
-<span class="ln">10</span>  <span class="g">        AS returned_on</span>
-<span class="ln">11</span>  <span class="g">    FROM range(31000) t(i)"""</span>)
-<span class="ln">12</span>  <span class="c"># revenue as known on a given run date: returns counted only once they happened</span>
-<span class="ln">13</span>  rev = <span class="g">"""SELECT order_date, sum(amount) FILTER (returned_on IS NULL</span>
-<span class="ln">14</span>  <span class="g">            OR returned_on &gt; $run) AS revenue</span>
-<span class="ln">15</span>  <span class="g">         FROM orders WHERE order_date BETWEEN $start AND $run - 1 GROUP BY 1"""</span>
-<span class="ln">16</span>  <span class="k">for</span> t <span class="k">in</span> (<span class="g">"gold_yesterday"</span>, <span class="g">"gold_window"</span>):
-<span class="ln">17</span>      con.execute(<span class="g">f"CREATE TABLE </span>{t}<span class="g"> (order_date DATE, revenue DOUBLE)"</span>)
-<span class="ln">18</span>  days = [r[0] <span class="k">for</span> r <span class="k">in</span> con.execute(<span class="g">"""SELECT DISTINCT order_date + 1 FROM orders</span>
-<span class="ln">19</span>  <span class="g">                                     ORDER BY 1"""</span>).fetchall()]
-<span class="ln">20</span>  
-<span class="ln">21</span>  <span class="k">def</span> load(table, run, lookback):               <span class="c"># replace the window: delete + insert</span>
-<span class="ln">22</span>      start = run - timedelta(days=lookback)
-<span class="ln">23</span>      con.execute(<span class="g">f"DELETE FROM </span>{table}<span class="g"> WHERE order_date BETWEEN ? AND ?"</span>,
-<span class="ln">24</span>                  [start, run - timedelta(days=1)])
-<span class="ln">25</span>      con.execute(<span class="g">f"INSERT INTO </span>{table}<span class="g"> </span>{rev}<span class="g">"</span>, {<span class="g">"run"</span>: run, <span class="g">"start"</span>: start})
-<span class="ln">26</span>  
-<span class="ln">27</span>  <span class="k">for</span> run <span class="k">in</span> days:
-<span class="ln">28</span>      load(<span class="g">"gold_yesterday"</span>, run, 1)
-<span class="ln">29</span>      load(<span class="g">"gold_window"</span>, run, 7)
-<span class="ln">30</span>  before = con.execute(<span class="g">"SELECT sum(revenue) FROM gold_window"</span>).fetchone()[0]
-<span class="ln">31</span>  load(<span class="g">"gold_window"</span>, days[-1], 7)                     <span class="c"># a retry of the last run</span>
-<span class="ln">32</span>  after = con.execute(<span class="g">"SELECT sum(revenue) FROM gold_window"</span>).fetchone()[0]
-<span class="ln">33</span>  end = days[-1]
-<span class="ln">34</span>  truth = <span class="g">"""SELECT order_date, sum(amount) FILTER (returned_on IS NULL</span>
-<span class="ln">35</span>  <span class="g">           OR returned_on &gt; $end) AS revenue FROM orders GROUP BY 1"""</span>
-<span class="ln">36</span>  <span class="k">for</span> t <span class="k">in</span> (<span class="g">"gold_yesterday"</span>, <span class="g">"gold_window"</span>):
-<span class="ln">37</span>      off = con.execute(<span class="g">f"""SELECT</span>
-<span class="ln">38</span>  <span class="g">        count(*) FILTER (abs(g.revenue - x.revenue) &gt; 0.001),</span>
-<span class="ln">39</span>  <span class="g">        sum(g.revenue - x.revenue) FROM </span>{t}<span class="g"> g JOIN (</span>{truth}<span class="g">) x USING (order_date)</span>
-<span class="ln">40</span>  <span class="g">        WHERE g.order_date &lt;= $end - 8"""</span>, {<span class="g">"end"</span>: end}).fetchone()
-<span class="ln">41</span>      print(<span class="g">f"</span>{t:<span class="g">15</span>}<span class="g"> days wrong (older than a week): </span>{off[0]:<span class="g">&gt;2</span>}<span class="g">   "</span>
-<span class="ln">42</span>            <span class="g">f"revenue overstated by </span>{off[1]:<span class="g">&gt;9,.0f</span>}<span class="g">"</span>)
-<span class="ln">43</span>  print(<span class="g">"rerun of the last day changes the total:"</span>, before != after)</code></pre>
-<div class="res reveal"><p class="cap">output · DuckDB 2.0 · real run</p><pre class="plan">gold_yesterday  days wrong (older than a week): 24   revenue overstated by    88,756
-gold_window     days wrong (older than a week):  0   revenue overstated by         0
-rerun of the last day changes the total: False</pre></div>
+<span class="ln"> 5</span>  <span class="k">SELECT</span> order_date,
+<span class="ln"> 6</span>         sum(<span class="k">CASE</span> <span class="k">WHEN</span> returned_on <span class="k">IS</span> <span class="k">NULL</span> <span class="k">OR</span> returned_on &gt;= &#123;&#123; run_date &#125;&#125;
+<span class="ln"> 7</span>                  <span class="k">THEN</span> amount <span class="k">END</span>) <span class="k">AS</span> revenue
+<span class="ln"> 8</span>  <span class="k">FROM</span> &#123;&#123; ref(<span class="g">'stg_orders'</span>) &#125;&#125;
+<span class="ln"> 9</span>  <span class="k">WHERE</span> order_date <span class="k">BETWEEN</span> date_sub(&#123;&#123; run_date &#125;&#125;, 7) <span class="k">AND</span> date_sub(&#123;&#123; run_date &#125;&#125;, 1)
+<span class="ln">10</span>  <span class="k">GROUP</span> <span class="k">BY</span> order_date</code></pre>
+<div class="res reveal"><p class="cap">example output</p><pre class="plan">after a month of nightly runs        days wrong (older than a week)   revenue overstated
+reprocess yesterday only                                         24               88,756
+reprocess the last 7 days                                         0                    0
+
+rerun of the last night changes the total: no</pre></div>
 
 <div class="prose reveal">
 <p>Loading yesterday only leaves 24 days wrong, revenue overstated by 88,756; the 7-day window has none, and rerunning the last night changes nothing, because each run deletes and rewrites its window instead of appending. Pick N from the data (how late do returns and corrections really arrive?), and say what is outside it: a return after 30 days becomes an adjustment in the month it happened, the way finance books it.</p>
@@ -1040,60 +955,32 @@ rerun of the last day changes the total: False</pre></div>
 </div>
 
 <div class="prose reveal">
-<p>The serving choice changes with two numbers: <b>queries per second</b> and <b>latency</b>. A warehouse handles complex queries from a few users well, and gets slow and expensive when thousands of restaurant owners refresh the same tile at dinner time. The standard move is to <b>pre-aggregate</b> what is asked repeatedly. The demo serves one tile ("my orders and revenue today") for random restaurants, from 20 million raw orders and from a rollup, with 1 and 8 concurrent users:</p>
+<p>The serving choice changes with two numbers: <b>queries per second</b> and <b>latency</b>. A warehouse handles complex queries from a few users well, and gets slow and expensive when thousands of restaurant owners refresh the same tile at dinner time. The standard move is to <b>pre-aggregate</b> what is asked repeatedly. Serve one tile ("my orders and revenue today") for random restaurants, from 20 million raw orders and from a rollup, with 1 and 8 concurrent users:</p>
 </div>
 
-<pre class="reveal"><code><span class="ln"> 1</span>  <span class="c"># a restaurant's dashboard tile: scan raw orders, or read a rollup</span>
-<span class="ln"> 2</span>  <span class="k">import</span> random, threading, time
-<span class="ln"> 3</span>  <span class="k">from</span> lab <span class="k">import</span> connect
-<span class="ln"> 4</span>  
-<span class="ln"> 5</span>  con = connect()
-<span class="ln"> 6</span>  con.execute(<span class="g">"""CREATE TABLE orders AS SELECT i AS order_id,</span>
-<span class="ln"> 7</span>  <span class="g">    1 + (hash(i) % 50000)::INT AS restaurant_id,</span>
-<span class="ln"> 8</span>  <span class="g">    DATE '2026-12-01' + (hash(i * 3) % 9)::INT AS day,</span>
-<span class="ln"> 9</span>  <span class="g">    10 + (hash(i * 5) % 4000) / 100.0 AS amount FROM range(20000000) t(i)"""</span>)
-<span class="ln">10</span>  con.execute(<span class="g">"""CREATE TABLE rollup AS SELECT restaurant_id, day, count(*) AS orders,</span>
-<span class="ln">11</span>  <span class="g">    sum(amount) AS revenue FROM orders GROUP BY ALL ORDER BY restaurant_id, day"""</span>)
-<span class="ln">12</span>  SQL = {<span class="g">"scan raw orders"</span>: <span class="g">"FROM orders"</span>, <span class="g">"read the rollup"</span>: <span class="g">"FROM rollup"</span>}
-<span class="ln">13</span>  tile = {<span class="g">"scan raw orders"</span>: <span class="g">"SELECT count(*), sum(amount) {f} "</span>
-<span class="ln">14</span>                             <span class="g">"WHERE restaurant_id = ? "</span>
-<span class="ln">15</span>                             <span class="g">"AND day = DATE '2026-12-09'"</span>,
-<span class="ln">16</span>          <span class="g">"read the rollup"</span>: <span class="g">"SELECT orders, revenue {f} WHERE restaurant_id = ? "</span>
-<span class="ln">17</span>                             <span class="g">"AND day = DATE '2026-12-09'"</span>}
-<span class="ln">18</span>  
-<span class="ln">19</span>  <span class="k">def</span> latencies(label, users, per_user=25):
-<span class="ln">20</span>      out, lock = [], threading.Lock()
-<span class="ln">21</span>      <span class="k">def</span> user(seed):
-<span class="ln">22</span>          cur, rnd = con.cursor(), random.Random(seed)
-<span class="ln">23</span>          <span class="k">for</span> _ <span class="k">in</span> range(per_user):
-<span class="ln">24</span>              t0 = time.perf_counter()
-<span class="ln">25</span>              cur.execute(tile[label].format(f=SQL[label]),
-<span class="ln">26</span>                          [rnd.randint(1, 50000)]).fetchall()
-<span class="ln">27</span>              <span class="k">with</span> lock:
-<span class="ln">28</span>                  out.append((time.perf_counter() - t0) * 1000)
-<span class="ln">29</span>      ts = [threading.Thread(target=user, args=(s,)) <span class="k">for</span> s <span class="k">in</span> range(users)]
-<span class="ln">30</span>      t0 = time.perf_counter()
-<span class="ln">31</span>      [t.start() <span class="k">for</span> t <span class="k">in</span> ts]; [t.join() <span class="k">for</span> t <span class="k">in</span> ts]
-<span class="ln">32</span>      out.sort()
-<span class="ln">33</span>      qps = len(out) / (time.perf_counter() - t0)
-<span class="ln">34</span>      <span class="k">return</span> out[len(out) // 2], out[int(len(out) * .95)], qps
-<span class="ln">35</span>  
-<span class="ln">36</span>  print(<span class="g">f"rows: orders </span>{con.execute(<span class="g">'SELECT count(*) FROM orders'</span>).fetchone()[0]:<span class="g">,</span>}<span class="g">, "</span>
-<span class="ln">37</span>        <span class="g">f"rollup </span>{con.execute(<span class="g">'SELECT count(*) FROM rollup'</span>).fetchone()[0]:<span class="g">,</span>}<span class="g">"</span>)
-<span class="ln">38</span>  <span class="k">for</span> label <span class="k">in</span> SQL:
-<span class="ln">39</span>      <span class="k">for</span> users <span class="k">in</span> (1, 8):
-<span class="ln">40</span>          p50, p95, qps = latencies(label, users)
-<span class="ln">41</span>          who = <span class="g">f"</span>{users}<span class="g"> user"</span> + (<span class="g">"s"</span> <span class="k">if</span> users &gt; 1 <span class="k">else</span> <span class="g">" "</span>)
-<span class="ln">42</span>          print(<span class="g">f"</span>{label:<span class="g">16</span>}<span class="g"> </span>{who}<span class="g">  p50 </span>{p50:<span class="g">6.1f</span>}<span class="g"> ms  p95 </span>{p95:<span class="g">6.1f</span>}<span class="g"> ms  "</span>
-<span class="ln">43</span>                <span class="g">f"</span>{qps:<span class="g">7,.0f</span>}<span class="g"> queries/s"</span>)</code></pre>
-<div class="res reveal"><p class="cap">output · DuckDB 2.0 · real run</p><pre class="plan">rows: orders 20,000,000, rollup 450,000
-scan raw orders  1 user   p50    5.4 ms  p95    6.9 ms      181 queries/s
-scan raw orders  8 users  p50   33.1 ms  p95   47.8 ms      229 queries/s
-read the rollup  1 user   p50    0.7 ms  p95    1.0 ms    1,312 queries/s
-read the rollup  8 users  p50    2.7 ms  p95    3.7 ms    2,853 queries/s</pre></div>
+<p class="file reveal">models/gold/agg_restaurant_daily.sql · dbt, the rollup the tile reads</p><pre class="reveal"><code><span class="ln"> 1</span>  &#123;&#123; config(materialized=<span class="g">'incremental'</span>, incremental_strategy=<span class="g">'merge'</span>,
+<span class="ln"> 2</span>            unique_key=[<span class="g">'restaurant_id'</span>, <span class="g">'day'</span>]) &#125;&#125;
+<span class="ln"> 3</span>  <span class="k">SELECT</span> restaurant_id,
+<span class="ln"> 4</span>         CAST(created_at <span class="k">AS</span> <span class="k">date</span>) <span class="k">AS</span> day,
+<span class="ln"> 5</span>         count(*)                 <span class="k">AS</span> orders,
+<span class="ln"> 6</span>         sum(amount)              <span class="k">AS</span> revenue
+<span class="ln"> 7</span>  <span class="k">FROM</span> &#123;&#123; ref(<span class="g">'fct_orders'</span>) &#125;&#125;
+<span class="ln"> 8</span>  &#123;% <span class="k">if</span> is_incremental() %&#125;
+<span class="ln"> 9</span>  <span class="k">WHERE</span> created_at &gt;= date_sub(current_date(), 1)     <span class="c">-- today and yesterday change</span>
+<span class="ln">10</span>  &#123;% endif %&#125;
+<span class="ln">11</span>  <span class="k">GROUP</span> <span class="k">BY</span> 1, 2</code></pre><p class="file reveal">api/queries/restaurant_tile.sql · the tile's query, by primary key</p><pre class="reveal"><code><span class="ln">1</span>  <span class="k">SELECT</span> orders, revenue
+<span class="ln">2</span>  <span class="k">FROM</span> serving.agg_restaurant_daily
+<span class="ln">3</span>  <span class="k">WHERE</span> restaurant_id = :restaurant_id <span class="k">AND</span> day = current_date;</code></pre>
+<div class="res reveal"><p class="cap">example output</p><pre class="plan">rows: orders 20,000,000, rollup 450,000
+
+source             users   p50        p95        queries/s
+scan raw orders    1        5.4 ms     6.9 ms       181
+scan raw orders    8       33.1 ms    47.8 ms       229
+read the rollup    1        0.7 ms     1.0 ms     1,312
+read the rollup    8        2.7 ms     3.7 ms     2,853</pre></div>
 
 <figure class="diagram reveal">
-<svg viewBox="0 0 880 200" role="img" aria-label="From the real run on 20 million orders: scanning raw orders takes 33.1 ms per query at about 229 queries per second; reading a rollup takes 2.7 ms at about 2,853 per second." font-family="JetBrains Mono, ui-monospace, monospace">
+<svg viewBox="0 0 880 200" role="img" aria-label="From the example on 20 million orders: scanning raw orders takes 33.1 ms per query at about 229 queries per second; reading a rollup takes 2.7 ms at about 2,853 per second." font-family="JetBrains Mono, ui-monospace, monospace">
   <defs><marker id="a10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9AA0B4"/></marker><marker id="c10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28B9FF"/></marker><marker id="b10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5C78FF"/></marker><marker id="m10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#FFB454"/></marker></defs>
   <text x="440.0" y="26.0" font-size="11" fill="#E7E7EE" text-anchor="middle" letter-spacing="1.6">ONE DASHBOARD TILE, 8 USERS AT ONCE: MEDIAN LATENCY</text>
   <text x="24.0" y="75.0" font-size="12.5" fill="#E7E7EE" text-anchor="start">scan 20M raw orders</text>
@@ -1137,32 +1024,35 @@ read the rollup  8 users  p50    2.7 ms  p95    3.7 ms    2,853 queries/s</pre><
 </div>
 
 <div class="prose reveal">
-<p>The five dimensions to name are <b>accuracy</b> (it reflects reality), <b>completeness</b> (nothing missing), <b>consistency</b> (sources agree), <b>timeliness</b> (fresh enough) and <b>validity</b> (types and formats). A <b>data contract</b> makes the arrival check explicit: the producing team commits to a schema and meaning, and a <b>schema registry</b> enforces compatible changes on events. The usual pattern is flexible at bronze (land whatever arrives, so nothing is lost) and strict at silver and gold. The rule for gold is "late is better than wrong": a dashboard that shows yesterday's correct numbers with a banner beats one with today's wrong ones. Tests, contracts and monitors are run on the <a href="/data-engineering-fundamentals/#s15">Fundamentals page, §11 and §15</a>.</p>
-<p><b>Observability</b> covers what tests cannot: <b>lineage</b> (which job wrote this, and what reads it), freshness and volume monitors, and run history. An <b>SLA</b> is the promise to readers ("the sales report by 7:00 on 99% of days"); <b>SLOs</b> are the internal targets that keep it (the silver load done by 5:00). Reliability is also about streams falling behind. The demo models a dinner rush: producers at 350 events per second, 833 from 19:00 to 21:00, against consumers at 700 and at 1,000:</p>
+<p>The five dimensions to name are <b>accuracy</b> (it reflects reality), <b>completeness</b> (nothing missing), <b>consistency</b> (sources agree), <b>timeliness</b> (fresh enough) and <b>validity</b> (types and formats). A <b>data contract</b> makes the arrival check explicit: the producing team commits to a schema and meaning, and a <b>schema registry</b> enforces compatible changes on events. The usual pattern is flexible at bronze (land whatever arrives, so nothing is lost) and strict at silver and gold. The rule for gold is "late is better than wrong": a dashboard that shows yesterday's correct numbers with a banner beats one with today's wrong ones. Tests, contracts and monitors are shown on the <a href="/data-engineering-fundamentals/#s15">Fundamentals page, §11 and §15</a>.</p>
+<p><b>Observability</b> covers what tests cannot: <b>lineage</b> (which job wrote this, and what reads it), freshness and volume monitors, and run history. An <b>SLA</b> is the promise to readers ("the sales report by 7:00 on 99% of days"); <b>SLOs</b> are the internal targets that keep it (the silver load done by 5:00). Reliability is also about streams falling behind. A dinner rush: producers at 350 events per second, 833 from 19:00 to 21:00, against consumers at 700 and at 1,000:</p>
 </div>
 
-<pre class="reveal"><code><span class="ln"> 1</span>  <span class="c"># dinner rush: producers vs consumers, minute by minute from 17:00 to 23:00</span>
-<span class="ln"> 2</span>  <span class="k">def</span> produced(minute):                       <span class="c"># events per second at this minute</span>
-<span class="ln"> 3</span>      h = 17 + minute / 60
-<span class="ln"> 4</span>      <span class="k">return</span> 833 <span class="k">if</span> 19 &lt;= h &lt; 21 <span class="k">else</span> 350
-<span class="ln"> 5</span>  
-<span class="ln"> 6</span>  <span class="k">for</span> capacity <span class="k">in</span> (700, 1000):                  <span class="c"># events per second consumers handle</span>
-<span class="ln"> 7</span>      backlog, worst, worst_at, drained = 0.0, 0.0, 0, <span class="k">None</span>
-<span class="ln"> 8</span>      <span class="k">for</span> m <span class="k">in</span> range(6 * 60):
-<span class="ln"> 9</span>          backlog = max(0.0, backlog + 60 * (produced(m) - capacity))
-<span class="ln">10</span>          <span class="k">if</span> backlog &gt; worst:
-<span class="ln">11</span>              worst, worst_at = backlog, m
-<span class="ln">12</span>          <span class="k">if</span> worst <span class="k">and</span> backlog == 0 <span class="k">and</span> drained <span class="k">is</span> <span class="k">None</span>:
-<span class="ln">13</span>              drained = m
-<span class="ln">14</span>      when = <span class="k">lambda</span> m: <span class="g">f"</span>{17 + m // 60}<span class="g">:</span>{m % 60:<span class="g">02</span>}<span class="g">"</span>
-<span class="ln">15</span>      <span class="k">if</span> <span class="k">not</span> worst:
-<span class="ln">16</span>          print(<span class="g">f"consumers at </span>{capacity}<span class="g">/s: never behind"</span>)
-<span class="ln">17</span>          <span class="k">continue</span>
-<span class="ln">18</span>      print(<span class="g">f"consumers at </span>{capacity}<span class="g">/s: backlog peaks at </span>{worst:<span class="g">,.0f</span>}<span class="g"> events at "</span>
-<span class="ln">19</span>            <span class="g">f"</span>{when(worst_at)}<span class="g">, </span>{worst / capacity / 60:<span class="g">.1f</span>}<span class="g"> min behind; caught up at "</span>
-<span class="ln">20</span>            <span class="g">f"</span>{when(drained)}<span class="g">"</span>)</code></pre>
-<div class="res reveal"><p class="cap">output · Python · arithmetic, minute by minute · real run</p><pre class="plan">consumers at 700/s: backlog peaks at 957,600 events at 20:59, 22.8 min behind; caught up at 21:45
-consumers at 1000/s: never behind</pre></div>
+<div class="tablewrap reveal">
+<table>
+<thead><tr><th>Consumers handle</th><th>Peak backlog (20:59)</th><th>Behind at the peak</th><th>Caught up</th></tr></thead>
+<tbody>
+<tr><td>700 events/s</td><td>957,600 events</td><td>22.8 min</td><td>21:45</td></tr>
+<tr><td>1,000 events/s</td><td>none</td><td>never behind</td><td>-</td></tr>
+</tbody>
+</table>
+</div><p class="file reveal">infra/monitoring/msk_lag.tf · Terraform: alarm on lag in time, not on CPU</p><pre class="reveal"><code><span class="ln"> 1</span>  <span class="k">resource</span> <span class="g">"aws_cloudwatch_metric_alarm"</span> <span class="g">"orders_consumer_lag"</span> &#123;
+<span class="ln"> 2</span>    alarm_name          = <span class="g">"msk-orders-rt-consumer-lag"</span>
+<span class="ln"> 3</span>    namespace           = <span class="g">"AWS/Kafka"</span>
+<span class="ln"> 4</span>    metric_name         = <span class="g">"EstimatedMaxTimeLag"</span>     <span class="c"># seconds behind, per group and topic</span>
+<span class="ln"> 5</span>    dimensions = &#123;
+<span class="ln"> 6</span>      <span class="g">"Cluster Name"</span>   = aws_msk_cluster.main.cluster_name
+<span class="ln"> 7</span>      <span class="g">"Consumer Group"</span> = <span class="g">"orders-rt"</span>
+<span class="ln"> 8</span>      <span class="g">"Topic"</span>          = <span class="g">"order-events"</span>
+<span class="ln"> 9</span>    &#125;
+<span class="ln">10</span>    statistic           = <span class="g">"Maximum"</span>
+<span class="ln">11</span>    period              = 60
+<span class="ln">12</span>    evaluation_periods  = 5
+<span class="ln">13</span>    comparison_operator = <span class="g">"GreaterThanThreshold"</span>
+<span class="ln">14</span>    threshold           = 300                       <span class="c"># five minutes: the SLO for the view</span>
+<span class="ln">15</span>    alarm_actions       = [aws_sns_topic.data_oncall.arn]
+<span class="ln">16</span>  &#125;</code></pre>
+
 
 <figure class="diagram reveal">
 <svg viewBox="0 0 880 250" role="img" aria-label="Producers send 350 events per second until 19:00, 833 until 21:00, then 350. Consumers handle 700. The backlog grows to 957,600 events at 21:00, 22.8 minutes behind, and drains by 21:45." font-family="JetBrains Mono, ui-monospace, monospace">
@@ -1215,38 +1105,37 @@ consumers at 1000/s: never behind</pre></div>
 
 <div class="prose reveal">
 <p>The GDPR delete is the follow-up that catches candidates: deleting the row from the current table is not enough when the data also sits in bronze files, history tables, old snapshots kept for time travel, and Kafka topics. The design keeps PII in as few places as possible (tokenize early, so most tables hold a token, not the email), deletes by key everywhere it remains, and then expires old versions. Security and governance in depth are on the <a href="/data-engineering-fundamentals/#s16">Fundamentals page, §16</a>.</p>
-<p>Cost is part of the design, and the strongest answers state it over time, because storage grows every day and never shrinks on its own. The arithmetic below prices 1 TB of compressed Parquet a day in S3 on us-east-1 list prices, as the monthly bill in years 1, 3 and 10:</p>
+<p>Cost is part of the design, and the strongest answers state it over time, because storage grows every day and never shrinks on its own. Here is the rule, and what 1 TB of compressed Parquet a day costs in S3 at us-east-1 list prices (Standard $0.023, Standard-IA $0.0125, Glacier Instant Retrieval $0.004 per GB-month), as the monthly bill in years 1, 3 and 10:</p>
 </div>
 
-<pre class="reveal"><code><span class="ln"> 1</span>  <span class="c"># ten years of clickstream in S3: one storage class, or a lifecycle policy</span>
-<span class="ln"> 2</span>  PRICE = {<span class="g">"Standard"</span>: 0.023, <span class="g">"Standard-IA"</span>: 0.0125,    <span class="c"># USD per GB-month, us-east-1</span>
-<span class="ln"> 3</span>           <span class="g">"Glacier Instant Retrieval"</span>: 0.004}
-<span class="ln"> 4</span>  TB_PER_DAY = 1.0                                <span class="c"># compressed Parquet landed each day</span>
-<span class="ln"> 5</span>  JSON_FACTOR = 10                        <span class="c"># raw JSON: 10x the bytes, measured in §04</span>
-<span class="ln"> 6</span>  
-<span class="ln"> 7</span>  <span class="k">def</span> monthly_bill(day, policy, factor=1):
-<span class="ln"> 8</span>      <span class="g">"""The bill for the month ending on `day`, with day-old data in each class."""</span>
-<span class="ln"> 9</span>      gb = {k: 0.0 <span class="k">for</span> k <span class="k">in</span> PRICE}
-<span class="ln">10</span>      <span class="k">for</span> age <span class="k">in</span> range(day):
-<span class="ln">11</span>          size = TB_PER_DAY * 1000 * factor
-<span class="ln">12</span>          <span class="k">if</span> policy == <span class="g">"all Standard"</span> <span class="k">or</span> age &lt; 30:
-<span class="ln">13</span>              gb[<span class="g">"Standard"</span>] += size
-<span class="ln">14</span>          <span class="k">elif</span> age &lt; 365:
-<span class="ln">15</span>              gb[<span class="g">"Standard-IA"</span>] += size
-<span class="ln">16</span>          <span class="k">else</span>:
-<span class="ln">17</span>              gb[<span class="g">"Glacier Instant Retrieval"</span>] += size
-<span class="ln">18</span>      <span class="k">return</span> sum(gb[k] * PRICE[k] <span class="k">for</span> k <span class="k">in</span> PRICE)
-<span class="ln">19</span>  
-<span class="ln">20</span>  print(<span class="g">f"</span>{<span class="g">'policy'</span>:<span class="g">30</span>}<span class="g"> </span>{<span class="g">'year 1'</span>:<span class="g">&gt;9</span>}<span class="g"> </span>{<span class="g">'year 3'</span>:<span class="g">&gt;9</span>}<span class="g"> </span>{<span class="g">'year 10'</span>:<span class="g">&gt;9</span>}<span class="g">   (monthly bill)"</span>)
-<span class="ln">21</span>  <span class="k">for</span> label, policy, f <span class="k">in</span> ((<span class="g">"raw JSON, all Standard"</span>, <span class="g">"all Standard"</span>, JSON_FACTOR),
-<span class="ln">22</span>                           (<span class="g">"Parquet, all Standard"</span>, <span class="g">"all Standard"</span>, 1),
-<span class="ln">23</span>                           (<span class="g">"Parquet, lifecycle tiers"</span>, <span class="g">"tiers"</span>, 1)):
-<span class="ln">24</span>      bills = [monthly_bill(y * 365, policy, f) <span class="k">for</span> y <span class="k">in</span> (1, 3, 10)]
-<span class="ln">25</span>      print(<span class="g">f"</span>{label:<span class="g">30</span>}<span class="g">"</span> + <span class="g">""</span>.join(<span class="g">f" </span>{b:<span class="g">&gt;9,.0f</span>}<span class="g">"</span> <span class="k">for</span> b <span class="k">in</span> bills))</code></pre>
-<div class="res reveal"><p class="cap">output · Python · arithmetic on AWS list prices · real run</p><pre class="plan">policy                            year 1    year 3   year 10   (monthly bill)
-raw JSON, all Standard            83,950   251,850   839,500
-Parquet, all Standard              8,395    25,185    83,950
-Parquet, lifecycle tiers           4,878     7,798    18,018</pre></div>
+<p class="file reveal">infra/lake/lifecycle.tf · Terraform: one rule, a ten-year price</p><pre class="reveal"><code><span class="ln"> 1</span>  <span class="k">resource</span> <span class="g">"aws_s3_bucket_lifecycle_configuration"</span> <span class="g">"lake"</span> &#123;
+<span class="ln"> 2</span>    bucket = aws_s3_bucket.lake.id
+<span class="ln"> 3</span>  
+<span class="ln"> 4</span>    rule &#123;
+<span class="ln"> 5</span>      id     = <span class="g">"clickstream-tiers"</span>
+<span class="ln"> 6</span>      status = <span class="g">"Enabled"</span>
+<span class="ln"> 7</span>      filter &#123; prefix = <span class="g">"raw/clicks/"</span> &#125;
+<span class="ln"> 8</span>  
+<span class="ln"> 9</span>      transition &#123;
+<span class="ln">10</span>        days          = 30
+<span class="ln">11</span>        storage_class = <span class="g">"STANDARD_IA"</span>
+<span class="ln">12</span>      &#125;
+<span class="ln">13</span>      transition &#123;
+<span class="ln">14</span>        days          = 365
+<span class="ln">15</span>        storage_class = <span class="g">"GLACIER_IR"</span>
+<span class="ln">16</span>      &#125;
+<span class="ln">17</span>    &#125;
+<span class="ln">18</span>  &#125;</code></pre>
+<div class="tablewrap reveal">
+<table>
+<thead><tr><th>Policy (1 TB of Parquet a day)</th><th>Year 1</th><th>Year 3</th><th>Year 10</th></tr></thead>
+<tbody>
+<tr><td>raw JSON, all Standard</td><td>$83,950</td><td>$251,850</td><td>$839,500</td></tr>
+<tr><td>Parquet, all Standard</td><td>$8,395</td><td>$25,185</td><td>$83,950</td></tr>
+<tr><td>Parquet, lifecycle tiers</td><td>$4,878</td><td>$7,798</td><td>$18,018</td></tr>
+</tbody>
+</table>
+</div>
 
 <figure class="diagram reveal">
 <svg viewBox="0 0 880 214" role="img" aria-label="From the arithmetic on list prices: raw JSON, all Standard: 839,500 USD a month; Parquet, all Standard: 83,950 USD a month; Parquet, lifecycle tiers: 18,018 USD a month." font-family="JetBrains Mono, ui-monospace, monospace">
@@ -1364,57 +1253,41 @@ Parquet, lifecycle tiers           4,878     7,798    18,018</pre></div>
 
 
 <div class="prose reveal">
-<p>The deep dive interviewers pick most is <b>ordering</b>. Within one partition Kafka keeps order, but retries, a connector restart or a merge that reads several batches at once can still put an older change after a newer one. The demo applies the same seven changes (an update delivered out of order, a duplicate, a delete) in arrival order and by binlog position:</p>
+<p>The deep dive interviewers pick most is <b>ordering</b>. Within one partition Kafka keeps order, but retries, a connector restart or a merge that reads several batches at once can still put an older change after a newer one. Apply the same seven changes (an update delivered out of order, a duplicate, a delete) in arrival order and by binlog position:</p>
 </div>
 
-<pre class="reveal"><code><span class="ln"> 1</span>  <span class="c"># Debezium-style changes for customers: out of order, redelivered, and deleted</span>
-<span class="ln"> 2</span>  <span class="k">from</span> lab <span class="k">import</span> connect
-<span class="ln"> 3</span>  
-<span class="ln"> 4</span>  con = connect()
-<span class="ln"> 5</span>  con.execute(<span class="g">"""CREATE TABLE changes AS SELECT * FROM (VALUES</span>
-<span class="ln"> 6</span>  <span class="g">    -- arrival, op, id, city, binlog position, commit second</span>
-<span class="ln"> 7</span>  <span class="g">    (1, 'c', 42, 'Pune',   1001, 100),</span>
-<span class="ln"> 8</span>  <span class="g">    (2, 'c', 7,  'Hanoi',  1002, 100),</span>
-<span class="ln"> 9</span>  <span class="g">    (3, 'u', 42, 'Mumbai', 1050, 160),</span>
-<span class="ln">10</span>  <span class="g">    (4, 'u', 42, 'Delhi',  1040, 160),   -- older change, arrives after a newer one</span>
-<span class="ln">11</span>  <span class="g">    (5, 'u', 7,  'Hue',    1060, 170),</span>
-<span class="ln">12</span>  <span class="g">    (6, 'u', 7,  'Hue',    1060, 170),   -- a retry delivered the same change twice</span>
-<span class="ln">13</span>  <span class="g">    (7, 'd', 7,  NULL,     1080, 200)    -- customer 7 deleted</span>
-<span class="ln">14</span>  <span class="g">    ) t(arrival, op, id, city, pos, ts)"""</span>)
-<span class="ln">15</span>  
-<span class="ln">16</span>  <span class="k">def</span> apply(order_by):
-<span class="ln">17</span>      con.execute(<span class="g">"""CREATE OR REPLACE TABLE current (id INT, city VARCHAR, pos INT,</span>
-<span class="ln">18</span>  <span class="g">                   is_deleted BOOLEAN)"""</span>)
-<span class="ln">19</span>      <span class="k">for</span> op, id_, city, pos <span class="k">in</span> con.execute(<span class="g">f"""SELECT op, id, city, pos FROM changes</span>
-<span class="ln">20</span>  <span class="g">                                              ORDER BY </span>{order_by}<span class="g">"""</span>).fetchall():
-<span class="ln">21</span>          have = con.execute(<span class="g">"SELECT pos FROM current WHERE id = ?"</span>, [id_]).fetchone()
-<span class="ln">22</span>          <span class="k">if</span> have <span class="k">and</span> order_by == <span class="g">"pos"</span> <span class="k">and</span> pos &lt;= have[0]:
-<span class="ln">23</span>              <span class="k">continue</span>                                 <span class="c"># not newer than what we hold</span>
-<span class="ln">24</span>          con.execute(<span class="g">"DELETE FROM current WHERE id = ?"</span>, [id_])
-<span class="ln">25</span>          con.execute(<span class="g">"INSERT INTO current VALUES (?, ?, ?, ?)"</span>,
-<span class="ln">26</span>                      [id_, city, pos, op == <span class="g">"d"</span>])     <span class="c"># soft delete keeps the key</span>
-<span class="ln">27</span>      <span class="k">return</span> con.execute(<span class="g">"""SELECT id, city, is_deleted FROM current</span>
-<span class="ln">28</span>  <span class="g">                          ORDER BY id"""</span>).fetchall()
-<span class="ln">29</span>  
-<span class="ln">30</span>  print(<span class="g">"apply in arrival order :"</span>, apply(<span class="g">"arrival"</span>))
-<span class="ln">31</span>  print(<span class="g">"apply by binlog position:"</span>, apply(<span class="g">"pos"</span>))
-<span class="ln">32</span>  <span class="c"># SCD2 history from the same changes: dedupe, order by position, one row per version</span>
-<span class="ln">33</span>  hist = con.execute(<span class="g">"""WITH d AS (SELECT DISTINCT op, id, city, pos, ts FROM changes)</span>
-<span class="ln">34</span>  <span class="g">    SELECT id, coalesce(city, '(deleted)'), ts AS valid_from,</span>
-<span class="ln">35</span>  <span class="g">           lead(ts) OVER (PARTITION BY id ORDER BY pos) AS valid_to</span>
-<span class="ln">36</span>  <span class="g">    FROM d ORDER BY id, pos"""</span>).fetchall()
-<span class="ln">37</span>  print(<span class="g">"history:"</span>)
-<span class="ln">38</span>  <span class="k">for</span> r <span class="k">in</span> hist:
-<span class="ln">39</span>      print(<span class="g">f"  </span>{r[0]:<span class="g">&gt;2</span>}<span class="g">  </span>{r[1]:<span class="g">10</span>}<span class="g"> from </span>{r[2]}<span class="g"> to </span>{r[3] <span class="k">if</span> r[3] <span class="k">else</span> <span class="g">'current'</span>}<span class="g">"</span>)</code></pre>
-<div class="res reveal"><p class="cap">output · DuckDB 2.0 · real run</p><pre class="plan">apply in arrival order : [(7, None, True), (42, &#x27;Delhi&#x27;, False)]
-apply by binlog position: [(7, None, True), (42, &#x27;Mumbai&#x27;, False)]
-history:
-   7  Hanoi      from 100 to 170
-   7  Hue        from 170 to 200
-   7  (deleted)  from 200 to current
-  42  Pune       from 100 to 160
-  42  Delhi      from 160 to 160
-  42  Mumbai     from 160 to current</pre></div>
+<p class="file reveal">silver/apply_customer_changes.sql · Spark SQL, each micro-batch of Debezium changes</p><pre class="reveal"><code><span class="ln"> 1</span>  <span class="k">MERGE</span> <span class="k">INTO</span> silver.customers t
+<span class="ln"> 2</span>  <span class="k">USING</span> (
+<span class="ln"> 3</span>      <span class="c">-- one change per key: the newest binlog position in this batch</span>
+<span class="ln"> 4</span>      <span class="k">SELECT</span> * <span class="k">FROM</span> staging.customer_changes
+<span class="ln"> 5</span>      <span class="k">QUALIFY</span> row_number() <span class="k">OVER</span> (<span class="k">PARTITION</span> <span class="k">BY</span> id <span class="k">ORDER</span> <span class="k">BY</span> binlog_pos <span class="k">DESC</span>) = 1
+<span class="ln"> 6</span>  ) s
+<span class="ln"> 7</span>  <span class="k">ON</span> t.id = s.id
+<span class="ln"> 8</span>  <span class="k">WHEN</span> <span class="k">MATCHED</span> <span class="k">AND</span> s.binlog_pos &gt; t.binlog_pos <span class="k">AND</span> s.op = <span class="g">'d'</span> <span class="k">THEN</span>
+<span class="ln"> 9</span>    <span class="k">UPDATE</span> <span class="k">SET</span> is_deleted = <span class="k">true</span>, binlog_pos = s.binlog_pos
+<span class="ln">10</span>  <span class="k">WHEN</span> <span class="k">MATCHED</span> <span class="k">AND</span> s.binlog_pos &gt; t.binlog_pos <span class="k">THEN</span>     <span class="c">-- older or repeated: ignored</span>
+<span class="ln">11</span>    <span class="k">UPDATE</span> <span class="k">SET</span> city = s.city, is_deleted = <span class="k">false</span>, binlog_pos = s.binlog_pos
+<span class="ln">12</span>  <span class="k">WHEN</span> <span class="k">NOT</span> <span class="k">MATCHED</span> <span class="k">THEN</span>
+<span class="ln">13</span>    <span class="k">INSERT</span> (id, city, is_deleted, binlog_pos)
+<span class="ln">14</span>    <span class="k">VALUES</span> (s.id, s.city, s.op = <span class="g">'d'</span>, s.binlog_pos);</code></pre><p class="file reveal">models/gold/dim_customer_history.sql · dbt, SCD2 from the same change log</p><pre class="reveal"><code><span class="ln">1</span>  <span class="k">WITH</span> changes <span class="k">AS</span> (
+<span class="ln">2</span>      <span class="k">SELECT</span> <span class="k">DISTINCT</span> op, id, city, binlog_pos, commit_ts
+<span class="ln">3</span>      <span class="k">FROM</span> &#123;&#123; ref(<span class="g">'stg_customer_changes'</span>) &#125;&#125;
+<span class="ln">4</span>  )
+<span class="ln">5</span>  <span class="k">SELECT</span> id,
+<span class="ln">6</span>         coalesce(city, <span class="g">'(deleted)'</span>)                                    <span class="k">AS</span> city,
+<span class="ln">7</span>         commit_ts                                                      <span class="k">AS</span> valid_from,
+<span class="ln">8</span>         lead(commit_ts) <span class="k">OVER</span> (<span class="k">PARTITION</span> <span class="k">BY</span> id <span class="k">ORDER</span> <span class="k">BY</span> binlog_pos)     <span class="k">AS</span> valid_to
+<span class="ln">9</span>  <span class="k">FROM</span> changes</code></pre>
+<div class="res reveal"><p class="cap">example output</p><pre class="plan">apply in arrival order   : (7, NULL, deleted) (42, Delhi)
+apply by binlog position : (7, NULL, deleted) (42, Mumbai)
+
+id | city      | valid_from | valid_to
+ 7 | Hanoi     |        100 |      170
+ 7 | Hue       |        170 |      200
+ 7 | (deleted) |        200 | (current)
+42 | Pune      |        100 |      160
+42 | Delhi     |        160 |      160
+42 | Mumbai    |        160 | (current)</pre></div>
 
 <div class="prose reveal">
 <p>In arrival order customer 42 ends in Delhi, an older value that arrived late; by binlog position it ends in Mumbai, which is what the database holds. The rule: apply a change only if its position is newer than the one stored on the row, and never order by a timestamp, because two changes in the same second share it (both 42's updates here have second 160). The duplicate is absorbed by deduplicating on position, and customer 7's delete stays visible as a flagged row. The history output shows the remaining care point: 42's Delhi version is valid from 160 to 160, a version that lasted zero seconds, which is correct but worth filtering for readers.</p>
@@ -1425,7 +1298,7 @@ history:
 <li><b>Schema changes.</b> A new column flows through the schema registry; bronze accepts it, silver adds it deliberately.</li>
 <li><b>Small files.</b> One merge a minute writes many small files: schedule compaction (§07).</li>
 </ul>
-<p><b>Trade.</b> Polling <code>updated_at</code> every few minutes is simpler and needs no Kafka or Debezium; it misses hard deletes and the versions between polls, which the history table needs. CDC from Postgres (the WAL, replication slots, and what happens when a slot falls behind) is on the <a href="/postgres-internals/#s18">Postgres page, §18</a>; DMS and MSK as the managed path on AWS are on the <a href="/airflow-dbt-aws/#s09">AWS page, §09</a>.</p>
+<p><b>Trade.</b> Polling <code>updated_at</code> every few minutes is simpler and needs no Kafka or Debezium; it misses hard deletes and the versions between polls, which the history table needs. CDC from Postgres (the WAL, replication slots, and what happens when a slot falls behind) is on the <a href="/postgres-internals/#s06">Postgres page, §06</a>; DMS and MSK as the managed path on AWS are on the <a href="/airflow-dbt-aws/#s09">AWS page, §09</a>.</p>
 </div>
 
 <div class="def reveal">
@@ -1459,7 +1332,7 @@ history:
 <li><b>Silver.</b> Referential integrity (the restaurant exists), time ordering (delivered after picked up), plausible delivery times (1 to 180 minutes), and today's volume against the 7-day average.</li>
 <li><b>Gold.</b> Business rules such as a cancellation rate between 0 and 100%, checked before the executive report publishes.</li>
 </ul>
-<p><b>Break it.</b> The dinner rush: if consumers handle less than the peak, the restaurant view falls behind, as the backlog demo in §13 measured for this exact load. A popular chain is one key with a large share of events: a hot partition (§10), fixed by salting that chain or keying by location. Spark restarts: checkpoints resume from the last offsets, and Redis updates are idempotent if they set totals rather than increment them.</p>
+<p><b>Break it.</b> The dinner rush: if consumers handle less than the peak, the restaurant view falls behind, as the backlog table in §13 shows for this exact load. A popular chain is one key with a large share of events: a hot partition (§10), fixed by salting that chain or keying by location. Spark restarts: checkpoints resume from the last offsets, and Redis updates are idempotent if they set totals rather than increment them.</p>
 <p><b>Likely deep dives</b> in this prompt go into the internals: Kafka (delivery semantics, retention, log compaction, consumer groups) and Spark (shuffles, broadcast versus sort-merge joins, AQE, skew). Both are drilled on the <a href="/spark-kafka-streaming/">Spark, Kafka and Streaming page</a>.</p>
 </div>
 
@@ -1569,7 +1442,7 @@ history:
 
 <footer class="reveal">
   <p style="margin-bottom:8px"><a href="../essentials.html">← Back to all articles</a></p>
-  <p style="color:#6b6b78;font-size:13px;margin-bottom:8px">16 generated diagrams · 10 code blocks, every output from a real run</p>
+  <p style="color:#6b6b78;font-size:13px;margin-bottom:8px">16 generated diagrams · 14 code blocks, production style</p>
   <p>© 2026 · Hao Tieu Kim · Built with GitHub Pages</p>
 </footer>
 
