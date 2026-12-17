@@ -377,7 +377,7 @@ h2 .n{color:var(--blue2,#5C78FF)}
   <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">Appending one line to the end of a log file is far faster than hunting down and rewriting a random page in the middle of a huge table. The WAL lets the database confirm a transaction as <em>committed</em> the instant the log entry is safely on disk, while the slower page updates happen lazily afterwards. It's the trick that makes durable writes <em>fast</em> - central to OLTP.</p>
 </div>
 <div class="cx reveal"><span>1 page read <b>= 1 whole row</b></span><span>buffer pool <b>serves hot pages</b></span><span>WAL <b>makes commits fast</b></span></div>
-<p class="godeeper reveal"><b>Go deeper</b><a href="../postgres-internals/#s03">Postgres §03: files, pages and the heap</a><span class="sep">·</span><a href="../postgres-internals/#s02">Postgres §02: processes, memory and the WAL</a></p>
+<p class="godeeper reveal"><b>Go deeper</b><a href="../postgres-internals/#s02">Postgres §02: the WAL</a></p>
 
 
 <!-- 04 -->
@@ -444,7 +444,6 @@ h2 .n{color:var(--blue2,#5C78FF)}
   <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">Each index is a separate B-tree that must be kept in sync. Every <code>INSERT</code>/<code>UPDATE</code>/<code>DELETE</code> now also has to update every index on the table - so more indexes mean <em>slower writes</em> and more disk used. In a write-heavy OLTP system you index the columns you actually search on, and no more. It's a deliberate read-speed-vs-write-cost trade.</p>
 </div>
 <div class="cx reveal"><span>3-4 levels <b>for billions of rows</b></span><span>serves <b>ranges and sorts</b></span><span class="w">every index <b>slows writes</b></span></div>
-<p class="godeeper reveal"><b>Go deeper</b><a href="../postgres-internals/#s09">Postgres §09: B-trees, scans and EXPLAIN</a></p>
 
 
 <!-- 05 -->
@@ -485,7 +484,6 @@ h2 .n{color:var(--blue2,#5C78FF)}
   <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">"Plan" sounds abstract but it's concrete: the optimizer assigns an estimated <em>cost</em> (roughly, how many pages it'll have to read) to each candidate strategy and picks the smallest. If its statistics are stale or wrong, it can pick a bad plan - which is why "run <code>ANALYZE</code> to refresh statistics" is a classic fix for a query that suddenly got slow.</p>
 </div>
 <div class="cx reveal"><span>optimizer <b>= cost estimator</b></span><span>EXPLAIN <b>shows the plan</b></span><span class="w">stale stats <b>= bad plans</b></span></div>
-<p class="godeeper reveal"><b>Go deeper</b><a href="../postgres-internals/#s10">Postgres §10: statistics and estimates</a></p>
 
 
 <!-- 06 -->
@@ -515,7 +513,6 @@ h2 .n{color:var(--blue2,#5C78FF)}
   <p style="margin:.5em 0 0;font-size:14.5px;color:#cdd0dd">Every OLTP optimization is doing one of two things: <strong>(a) read fewer pages</strong> to answer a query (indexes, covering indexes, partitioning, smaller rows), or <strong>(b) keep the pages you need in fast memory</strong> (bigger buffer pool, replicas, pooling). Hold that lens and the list stops being a list to memorise.</p>
 </div>
 <div class="cx reveal"><span>index <b>what you filter on</b></span><span>covering <b>= index-only scan</b></span><span>shard <b>last</b></span></div>
-<p class="godeeper reveal"><b>Go deeper</b><a href="../postgres-internals/#s13">Postgres §13: partial, covering and expression indexes</a></p>
 
 
 <!-- 07 -->
@@ -550,7 +547,6 @@ h2 .n{color:var(--blue2,#5C78FF)}
 
 <p class="reveal">None of these are bugs. They're the direct, unavoidable consequence of a layout optimised for the opposite job. <strong>Row storage makes whole-row access cheap by making whole-column access expensive</strong> - and analytics is <em>all</em> whole-column access. That's the wall. The fix isn't to tune the row store harder; it's to flip the layout 90 degrees.</p>
 <div class="cx reveal"><span class="w">reads <b>100% of the bytes</b></span><span class="w">index <b>is useless</b></span><span class="w">evicts <b>hot pages</b></span></div>
-<p class="godeeper reveal"><b>Go deeper</b><a href="../postgres-internals/#s15">Postgres §15: Postgres for analytics</a></p>
 
 
 <!-- 08 -->
