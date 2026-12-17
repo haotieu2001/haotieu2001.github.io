@@ -7,7 +7,7 @@
 <meta name="description" content="The data modeling round in 2026, drilled: the framework, grain, fact and dimension patterns, measures, SCD type 2 in SQL, cumulative tables, event data, 3NF and Data Vault in silver, Kimball in gold, and three worked designs."/>
 <meta property="og:type" content="article"/>
 <meta property="og:title" content="Data Modeling for Data Engineers"/>
-<meta property="og:description" content="Dimensional modeling, SCD type 2, cumulative tables, Data Vault and the modeling interview, with every demo run for real on DuckDB."/>
+<meta property="og:description" content="Dimensional modeling, SCD type 2, cumulative tables, Data Vault and the modeling interview, with the dbt models and SQL that build each one."/>
 <meta property="og:url" content="https://haotieu2001.github.io/data-modeling/"/>
 <meta property="og:image" content="https://haotieu2001.github.io/og-cover.png"/>
 <meta property="og:image:width" content="1200"/>
@@ -15,7 +15,7 @@
 <meta property="og:image:alt" content="Data Modeling for Data Engineers"/>
 <meta name="twitter:card" content="summary_large_image"/>
 <meta name="twitter:title" content="Data Modeling for Data Engineers"/>
-<meta name="twitter:description" content="The data modeling round in 2026: grain, facts, SCD2, cumulative tables, Data Vault and three worked designs, every demo run for real."/>
+<meta name="twitter:description" content="The data modeling round in 2026: grain, facts, SCD2, cumulative tables, Data Vault and three worked designs, with production dbt and SQL."/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
@@ -177,16 +177,16 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
 <header class="hero">
   <div class="kicker">~/essentials <b>❯</b> data modeling</div>
   <h1>Data Modeling for Data Engineers</h1>
-  <p class="dek">The modeling round as it is run in 2026: a business prompt, a grain you must state out loud, a model you then have to query, and a string of follow-ups that change one condition at a time. This page drills the patterns behind those follow-ups, from 3NF and the star schema to SCD type 2, cumulative tables, event data and Data Vault, and runs every one of them on real data.</p>
+  <p class="dek">The modeling round as it is run in 2026: a business prompt, a grain you must state out loud, a model you then have to query, and a string of follow-ups that change one condition at a time. This page drills the patterns behind those follow-ups, from 3NF and the star schema to SCD type 2, cumulative tables, event data and Data Vault, with the models that build each one.</p>
   <div class="herobar"></div>
-  <p class="byline">~52 min read · Dec 2026 · a drill book: run every snippet yourself · 18 sections, 14 diagrams, 13 code blocks</p>
+  <p class="byline">~52 min read · Dec 2026 · a drill book: production code, ready to adapt · 18 sections, 14 diagrams, 28 code blocks</p>
 </header>
 
 <div class="wrap">
 
 <div class="prose reveal">
 <p class="lead">"Design the data model for a ride-hailing app." Ten minutes later: <em>"A driver upgrades to a premium car. Does last month's revenue by vehicle type change?"</em> <em>"A trip is cancelled. Where is it?"</em> <em>"Now write the query for cancellation rate by city."</em> The modeling round is not a vocabulary test. It hands you a product, watches whether you fix the grain before drawing tables, then pushes on the model until something breaks.</p>
-<p>Each section below is one pattern that interviewers push on, in the form they push: what it is, how it fails, and a demo that makes the failure visible. The demos are small on purpose: a dozen rows where a dozen make the point, a few million where size is the point. All of them run on DuckDB 2.0 on one laptop, with data generated in place so every number reproduces.</p>
+<p>Each section below is one pattern that interviewers push on, in the form they push: what it is, how it fails, and the dbt models or SQL that build it the way a production repository does, with example output where a number makes the failure visible: a dozen rows where a dozen make the point, a few million where size is the point.</p>
 <p>The page builds on two siblings. <a href="/data-engineering-fundamentals/">Data Engineering Fundamentals</a> covers the ground beneath this one (OLTP vs OLAP and row vs column storage in §03; warehouse, lake and lakehouse, with ETL vs ELT, in §04), grain and fan-out joins (§12) and idempotent loads (§10), so this page links to them instead of repeating them. The <a href="/sql-coding-interview/">SQL page</a> drills the query patterns (gaps and islands, sessionization, funnels) that a modeling round ends with.</p>
 </div>
 
@@ -339,44 +339,33 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
 <li><b>2NF</b>: 1NF, and every non-key column depends on the <em>whole</em> key. In an order-lines table keyed by (order_id, line_no), the order date depends only on order_id, so it moves to an orders table.</li>
 <li><b>3NF</b>: 2NF, and non-key columns depend on nothing but the key. A customer's email depends on customer_id, not on order_id, so it lives in customers, not on each order. The short form: "the key, the whole key, and nothing but the key."</li>
 </ul>
-<p>What breaks without it are the three <b>anomalies</b>. An <b>update anomaly</b>: the same email is stored on many rows and one update misses some. An <b>insert anomaly</b>: you cannot record a customer until they order. A <b>delete anomaly</b>: deleting a customer's only order deletes everything known about them. The demo shows the first and the last, with the email copied onto orders the way an app often does it:</p>
+<p>What breaks without it are the three <b>anomalies</b>. An <b>update anomaly</b>: the same email is stored on many rows and one update misses some. An <b>insert anomaly</b>: you cannot record a customer until they order. A <b>delete anomaly</b>: deleting a customer's only order deletes everything known about them. The first and the last, side by side: a legacy table that copies the email onto every order, the way an app often does it, and its 3NF replacement:</p>
 </div>
 
-<pre class="reveal"><code><span class="ln"> 1</span>  <span class="c"># a customer's email copied onto every order row, then the same data in 3NF</span>
-<span class="ln"> 2</span>  <span class="k">from</span> lab <span class="k">import</span> connect
-<span class="ln"> 3</span>  
-<span class="ln"> 4</span>  con = connect()
-<span class="ln"> 5</span>  q = <span class="k">lambda</span> sql: con.execute(sql).fetchone()[0]
-<span class="ln"> 6</span>  con.execute(<span class="g">"""CREATE TABLE orders_flat AS SELECT * FROM (VALUES</span>
-<span class="ln"> 7</span>  <span class="g">    (1, 42, 'ana@old.com', 20.00), (2, 42, 'ana@old.com', 35.50),</span>
-<span class="ln"> 8</span>  <span class="g">    (3, 42, 'ana@old.com', 12.25), (4, 7, 'bo@mail.com', 9.99)</span>
-<span class="ln"> 9</span>  <span class="g">    ) t(order_id, customer_id, email, amount)"""</span>)
-<span class="ln">10</span>  <span class="c"># the app writes the new email on the order being placed, not on the old ones</span>
-<span class="ln">11</span>  con.execute(<span class="g">"UPDATE orders_flat SET email = 'ana@new.com' WHERE order_id = 3"</span>)
-<span class="ln">12</span>  print(<span class="g">"flat  emails on file for customer 42:"</span>,
-<span class="ln">13</span>        q(<span class="g">"SELECT count(DISTINCT email) FROM orders_flat WHERE customer_id = 42"</span>))
-<span class="ln">14</span>  con.execute(<span class="g">"DELETE FROM orders_flat WHERE order_id = 4"</span>)     <span class="c"># Bo's only order</span>
-<span class="ln">15</span>  print(<span class="g">"flat  customer 7 still known after the delete:"</span>,
-<span class="ln">16</span>        q(<span class="g">"SELECT count(*) &gt; 0 FROM orders_flat WHERE customer_id = 7"</span>))
-<span class="ln">17</span>  
-<span class="ln">18</span>  <span class="c"># 3NF: each fact about a customer lives in exactly one row of one table</span>
-<span class="ln">19</span>  con.execute(<span class="g">"""CREATE TABLE customers AS SELECT * FROM (VALUES</span>
-<span class="ln">20</span>  <span class="g">    (42, 'ana@old.com'), (7, 'bo@mail.com')) t(customer_id, email)"""</span>)
-<span class="ln">21</span>  con.execute(<span class="g">"""CREATE TABLE orders AS SELECT * FROM (VALUES</span>
-<span class="ln">22</span>  <span class="g">    (1, 42, 20.00), (2, 42, 35.50), (3, 42, 12.25), (4, 7, 9.99)</span>
-<span class="ln">23</span>  <span class="g">    ) t(order_id, customer_id, amount)"""</span>)
-<span class="ln">24</span>  print(<span class="g">"3NF   rows the email change touches:"</span>,
-<span class="ln">25</span>        q(<span class="g">"UPDATE customers SET email = 'ana@new.com' WHERE customer_id = 42"</span>))
-<span class="ln">26</span>  print(<span class="g">"3NF   emails seen through the join:"</span>, q(<span class="g">"""SELECT count(DISTINCT email)</span>
-<span class="ln">27</span>  <span class="g">    FROM orders JOIN customers USING (customer_id) WHERE customer_id = 42"""</span>))
-<span class="ln">28</span>  con.execute(<span class="g">"DELETE FROM orders WHERE order_id = 4"</span>)
-<span class="ln">29</span>  print(<span class="g">"3NF   customer 7 still known after the delete:"</span>,
-<span class="ln">30</span>        q(<span class="g">"SELECT count(*) &gt; 0 FROM customers WHERE customer_id = 7"</span>))</code></pre>
-<div class="res reveal"><p class="cap">output · DuckDB 2.0 · real run</p><pre class="plan">flat  emails on file for customer 42: 2
-flat  customer 7 still known after the delete: False
-3NF   rows the email change touches: 1
-3NF   emails seen through the join: 1
-3NF   customer 7 still known after the delete: True</pre></div>
+<p class="file reveal">legacy/orders_flat_audit.sql · the app's old table, email copied onto every order</p><pre class="reveal"><code><span class="ln">1</span>  <span class="c">-- how many customers have more than one email "on file"?</span>
+<span class="ln">2</span>  <span class="k">SELECT</span> customer_id,
+<span class="ln">3</span>         count(<span class="k">DISTINCT</span> email)                        <span class="k">AS</span> emails_on_file,
+<span class="ln">4</span>         string_agg(<span class="k">DISTINCT</span> email, <span class="g">', '</span> <span class="k">ORDER</span> <span class="k">BY</span> email) <span class="k">AS</span> emails
+<span class="ln">5</span>  <span class="k">FROM</span> legacy.orders_flat
+<span class="ln">6</span>  <span class="k">GROUP</span> <span class="k">BY</span> customer_id
+<span class="ln">7</span>  <span class="k">HAVING</span> count(<span class="k">DISTINCT</span> email) &gt; 1;</code></pre><div class="res reveal"><p class="cap">example output</p><pre class="plan"> customer_id | emails_on_file |          emails
+-------------+----------------+--------------------------
+          42 |              2 | ana@new.com, ana@old.com
+(1 row)</pre></div><p class="file reveal">db/migrations/0042_customers_3nf.sql · the same data in 3NF</p><pre class="reveal"><code><span class="ln"> 1</span>  <span class="c">-- each fact about a customer lives in exactly one row of one table</span>
+<span class="ln"> 2</span>  <span class="k">CREATE</span> <span class="k">TABLE</span> customers (
+<span class="ln"> 3</span>    customer_id bigint PRIMARY <span class="k">KEY</span>,
+<span class="ln"> 4</span>    email       text   <span class="k">NOT</span> <span class="k">NULL</span> UNIQUE
+<span class="ln"> 5</span>  );
+<span class="ln"> 6</span>  <span class="k">CREATE</span> <span class="k">TABLE</span> orders (
+<span class="ln"> 7</span>    order_id    bigint        PRIMARY <span class="k">KEY</span>,
+<span class="ln"> 8</span>    customer_id bigint        <span class="k">NOT</span> <span class="k">NULL</span> REFERENCES customers,
+<span class="ln"> 9</span>    amount      numeric(12,2) <span class="k">NOT</span> <span class="k">NULL</span>,
+<span class="ln">10</span>    created_at  timestamptz   <span class="k">NOT</span> <span class="k">NULL</span> DEFAULT now()
+<span class="ln">11</span>  );
+<span class="ln">12</span>  
+<span class="ln">13</span>  <span class="c">-- an email change is now one write, and every order sees it through the join</span>
+<span class="ln">14</span>  <span class="k">UPDATE</span> customers <span class="k">SET</span> email = <span class="g">'ana@new.com'</span> <span class="k">WHERE</span> customer_id = 42;   <span class="c">-- UPDATE 1</span></code></pre>
+
 
 <div class="prose reveal">
 <p>In the flat table, the app wrote the new email only on the order being placed, and customer 42 now has 2 emails on file: which one is current depends on which row a query happens to read. Deleting Bo's only order also deleted the fact that Bo exists. In 3NF the email change touches 1 row, every order sees it through the join, and customers survive their orders.</p>
@@ -476,7 +465,7 @@ flat  customer 7 still known after the delete: False
   <text x="758.0" y="91.0" font-size="11.5" fill="#C9CBD6" text-anchor="middle">one row per event</text>
   <text x="758.0" y="109.0" font-size="11.5" fill="#C9CBD6" text-anchor="middle">with no measure</text>
   <text x="758.0" y="127.0" font-size="11.5" fill="#C9CBD6" text-anchor="middle">e.g. attendance</text>
-  <text x="24.0" y="190.0" font-size="12" fill="#5AC8FF" text-anchor="start">the demo&#x27;s accumulating snapshot: 7,598 rows on Dec 20, 10,000 on Dec 31, each row updated in place</text>
+  <text x="24.0" y="190.0" font-size="12" fill="#5AC8FF" text-anchor="start">the accumulating snapshot above: 7,598 rows on Dec 20, 10,000 on Dec 31, each row updated in place</text>
 </svg>
 <figcaption>Name the type and you have named the grain, the load pattern and which measures add up.</figcaption>
 </figure>
@@ -484,54 +473,43 @@ flat  customer 7 still known after the delete: False
 <div class="prose reveal">
 <p><b>Transaction</b> facts hold one row per event at the moment it happened: an order line, a payment, a click. They are insert-only, which makes them the easiest to load and to reload. Most fact tables are this type.</p>
 <p><b>Periodic snapshot</b> facts hold one row per entity per period, whether anything happened or not: an account's balance at the end of each day, a warehouse's stock per product per week. They answer "what was the level" questions that transactions answer only through a full replay. Their measures are usually semi-additive (§06).</p>
-<p><b>Accumulating snapshot</b> facts hold one row per instance of a process with a known start and end, and are <em>updated</em> as the instance moves: an order with placed, paid, shipped and delivered timestamps; a loan application from submitted to funded. They exist for lag metrics ("hours from payment to shipment") and for "how many are stuck in each step right now". The demo builds one from an event stream, then merges in eleven more days:</p>
+<p><b>Accumulating snapshot</b> facts hold one row per instance of a process with a known start and end, and are <em>updated</em> as the instance moves: an order with placed, paid, shipped and delivered timestamps; a loan application from submitted to funded. They exist for lag metrics ("hours from payment to shipment") and for "how many are stuck in each step right now". A dbt model builds one from the order events and merges in each run's changes:</p>
 </div>
 
-<pre class="reveal"><code><span class="ln"> 1</span>  <span class="c"># order events in, one row per order out, updated as each order moves on</span>
-<span class="ln"> 2</span>  <span class="k">from</span> lab <span class="k">import</span> connect
-<span class="ln"> 3</span>  
-<span class="ln"> 4</span>  con = connect()
-<span class="ln"> 5</span>  con.execute(<span class="g">"""CREATE TABLE order_events AS</span>
-<span class="ln"> 6</span>  <span class="g">    WITH o AS (SELECT i AS order_id, TIMESTAMP '2026-12-01'</span>
-<span class="ln"> 7</span>  <span class="g">                      + to_seconds((hash(i) % (25 * 86400))::BIGINT) AS t0</span>
-<span class="ln"> 8</span>  <span class="g">               FROM range(1, 10001) t(i))</span>
-<span class="ln"> 9</span>  <span class="g">    SELECT order_id, 'placed' AS step, t0 AS ts FROM o UNION ALL</span>
-<span class="ln">10</span>  <span class="g">    SELECT order_id, 'paid', t0 + to_seconds((hash(order_id * 3) % 3600)::BIGINT)</span>
-<span class="ln">11</span>  <span class="g">    FROM o UNION ALL</span>
-<span class="ln">12</span>  <span class="g">    SELECT order_id, 'shipped', t0 + to_seconds(</span>
-<span class="ln">13</span>  <span class="g">        (86400 + hash(order_id * 5) % 172800)::BIGINT) FROM o UNION ALL</span>
-<span class="ln">14</span>  <span class="g">    SELECT order_id, 'delivered', t0 + to_seconds(</span>
-<span class="ln">15</span>  <span class="g">        (3 * 86400 + hash(order_id * 7) % (3 * 86400))::BIGINT) FROM o"""</span>)
-<span class="ln">16</span>  snapshot = <span class="g">"""SELECT order_id,</span>
-<span class="ln">17</span>  <span class="g">    max(ts) FILTER (step = 'placed') AS placed_at,</span>
-<span class="ln">18</span>  <span class="g">    max(ts) FILTER (step = 'paid') AS paid_at,</span>
-<span class="ln">19</span>  <span class="g">    max(ts) FILTER (step = 'shipped') AS shipped_at,</span>
-<span class="ln">20</span>  <span class="g">    max(ts) FILTER (step = 'delivered') AS delivered_at</span>
-<span class="ln">21</span>  <span class="g">    FROM order_events WHERE ts &lt; $1::TIMESTAMP GROUP BY order_id"""</span>
-<span class="ln">22</span>  state = <span class="g">"""SELECT CASE WHEN delivered_at IS NOT NULL THEN 'delivered'</span>
-<span class="ln">23</span>  <span class="g">    WHEN shipped_at IS NOT NULL THEN 'shipped' WHEN paid_at IS NOT NULL</span>
-<span class="ln">24</span>  <span class="g">    THEN 'paid' ELSE 'placed' END AS s, count(*) FROM fct_order_pipeline</span>
-<span class="ln">25</span>  <span class="g">    GROUP BY s ORDER BY s"""</span>
-<span class="ln">26</span>  con.execute(<span class="g">f"CREATE TABLE fct_order_pipeline AS </span>{snapshot}<span class="g">"</span>, [<span class="g">"2026-12-20"</span>])
-<span class="ln">27</span>  rows = <span class="g">"SELECT count(*) FROM fct_order_pipeline"</span>
-<span class="ln">28</span>  show = <span class="k">lambda</span>: <span class="g">", "</span>.join(<span class="g">f"</span>{k}<span class="g"> </span>{v}<span class="g">"</span> <span class="k">for</span> k, v <span class="k">in</span> con.execute(state).fetchall())
-<span class="ln">29</span>  print(<span class="g">"as of Dec 20:"</span>, show(),
-<span class="ln">30</span>        <span class="g">"| rows"</span>, con.execute(rows).fetchone()[0])
-<span class="ln">31</span>  con.execute(<span class="g">f"""MERGE INTO fct_order_pipeline f USING (</span>{snapshot}<span class="g">) s</span>
-<span class="ln">32</span>  <span class="g">    ON f.order_id = s.order_id</span>
-<span class="ln">33</span>  <span class="g">    WHEN MATCHED THEN UPDATE SET paid_at = s.paid_at, shipped_at = s.shipped_at,</span>
-<span class="ln">34</span>  <span class="g">                                 delivered_at = s.delivered_at</span>
-<span class="ln">35</span>  <span class="g">    WHEN NOT MATCHED THEN INSERT *"""</span>, [<span class="g">"2026-12-31"</span>])
-<span class="ln">36</span>  print(<span class="g">"as of Dec 31:"</span>, show(),
-<span class="ln">37</span>        <span class="g">"| rows"</span>, con.execute(rows).fetchone()[0])
-<span class="ln">38</span>  lag = con.execute(<span class="g">"""SELECT</span>
-<span class="ln">39</span>  <span class="g">    avg(epoch(paid_at - placed_at)) / 3600, avg(epoch(shipped_at - paid_at)) / 3600,</span>
-<span class="ln">40</span>  <span class="g">    avg(epoch(delivered_at - shipped_at)) / 3600 FROM fct_order_pipeline</span>
-<span class="ln">41</span>  <span class="g">    WHERE delivered_at IS NOT NULL"""</span>).fetchone()
-<span class="ln">42</span>  print(<span class="g">"average hours: to pay %.1f, to ship %.1f, to deliver %.1f"</span> % lag)</code></pre>
-<div class="res reveal"><p class="cap">output · DuckDB 2.0 · real run</p><pre class="plan">as of Dec 20: delivered 5793, paid 793, placed 6, shipped 1006 | rows 7598
-as of Dec 31: delivered 9926, shipped 74 | rows 10000
-average hours: to pay 0.5, to ship 47.6, to deliver 59.6</pre></div>
+<p class="file reveal">models/gold/fct_order_pipeline.sql · dbt, incremental merge</p><pre class="reveal"><code><span class="ln"> 1</span>  &#123;&#123; config(materialized=<span class="g">'incremental'</span>, incremental_strategy=<span class="g">'merge'</span>,
+<span class="ln"> 2</span>            unique_key=<span class="g">'order_id'</span>) &#125;&#125;
+<span class="ln"> 3</span>  <span class="c">-- accumulating snapshot: one row per order, one column per milestone</span>
+<span class="ln"> 4</span>  
+<span class="ln"> 5</span>  <span class="k">WITH</span> touched <span class="k">AS</span> (            <span class="c">-- orders with any new event since the last run</span>
+<span class="ln"> 6</span>      <span class="k">SELECT</span> <span class="k">DISTINCT</span> order_id
+<span class="ln"> 7</span>      <span class="k">FROM</span> &#123;&#123; ref(<span class="g">'stg_order_events'</span>) &#125;&#125;
+<span class="ln"> 8</span>      &#123;% <span class="k">if</span> is_incremental() %&#125;
+<span class="ln"> 9</span>      <span class="k">WHERE</span> _loaded_at &gt; (<span class="k">SELECT</span> max(_loaded_at) <span class="k">FROM</span> &#123;&#123; this &#125;&#125;)
+<span class="ln">10</span>      &#123;% endif %&#125;
+<span class="ln">11</span>  )
+<span class="ln">12</span>  <span class="k">SELECT</span> e.order_id,           <span class="c">-- rebuild the whole row: late events land correctly</span>
+<span class="ln">13</span>         min(<span class="k">CASE</span> <span class="k">WHEN</span> e.step = <span class="g">'placed'</span>    <span class="k">THEN</span> e.ts <span class="k">END</span>) <span class="k">AS</span> placed_at,
+<span class="ln">14</span>         min(<span class="k">CASE</span> <span class="k">WHEN</span> e.step = <span class="g">'paid'</span>      <span class="k">THEN</span> e.ts <span class="k">END</span>) <span class="k">AS</span> paid_at,
+<span class="ln">15</span>         min(<span class="k">CASE</span> <span class="k">WHEN</span> e.step = <span class="g">'shipped'</span>   <span class="k">THEN</span> e.ts <span class="k">END</span>) <span class="k">AS</span> shipped_at,
+<span class="ln">16</span>         min(<span class="k">CASE</span> <span class="k">WHEN</span> e.step = <span class="g">'delivered'</span> <span class="k">THEN</span> e.ts <span class="k">END</span>) <span class="k">AS</span> delivered_at,
+<span class="ln">17</span>         max(e._loaded_at)                                <span class="k">AS</span> _loaded_at
+<span class="ln">18</span>  <span class="k">FROM</span> &#123;&#123; ref(<span class="g">'stg_order_events'</span>) &#125;&#125; e
+<span class="ln">19</span>  <span class="k">JOIN</span> touched t <span class="k">ON</span> t.order_id = e.order_id
+<span class="ln">20</span>  <span class="k">GROUP</span> <span class="k">BY</span> e.order_id</code></pre><p class="file reveal">analyses/order_pipeline_lag.sql</p><pre class="reveal"><code><span class="ln">1</span>  <span class="c">-- average hours between milestones: no self-join, each milestone is a column</span>
+<span class="ln">2</span>  <span class="k">SELECT</span> round(avg(timestampdiff(MINUTE, placed_at,  paid_at))      / 60, 1) <span class="k">AS</span> to_pay_h,
+<span class="ln">3</span>         round(avg(timestampdiff(MINUTE, paid_at,    shipped_at))   / 60, 1) <span class="k">AS</span> to_ship_h,
+<span class="ln">4</span>         round(avg(timestampdiff(MINUTE, shipped_at, delivered_at)) / 60, 1) <span class="k">AS</span> to_deliver_h
+<span class="ln">5</span>  <span class="k">FROM</span> gold.fct_order_pipeline
+<span class="ln">6</span>  <span class="k">WHERE</span> delivered_at <span class="k">IS</span> <span class="k">NOT</span> <span class="k">NULL</span>;</code></pre>
+<div class="res reveal"><p class="cap">example output</p><pre class="plan">orders by current state       after the Dec 20 run   after the Dec 31 run
+  placed                                      6                      0
+  paid                                      793                      0
+  shipped                                 1,006                     74
+  delivered                               5,793                  9,926
+  rows                                    7,598                 10,000
+
+to_pay_h | to_ship_h | to_deliver_h
+     0.5 |      47.6 |         59.6</pre></div>
 
 <div class="prose reveal">
 <p>On Dec 20 the table holds 7,598 orders, 1,006 of them shipped and waiting for delivery. By Dec 31 the same table holds 10,000: the MERGE inserted the new orders and updated the old ones in place. Pay-to-ship takes 47.6 hours on average, and the question needs no self-join, because each milestone is a column on one row.</p>
@@ -555,40 +533,49 @@ average hours: to pay 0.5, to ship 47.6, to deliver 59.6</pre></div>
 <div class="prose reveal">
 <p>A measure is <b>additive</b> when summing it across every dimension gives a true number: sales amount, quantity, trip fare. Sum by day, by store, by product, all at once, and the total is still revenue. Most transaction facts are additive, which is why they are pleasant to work with.</p>
 <p>A measure is <b>semi-additive</b> when it sums across some dimensions but not others, almost always not across time. A balance, an inventory level, a headcount: the total balance of all accounts on Dec 31 is meaningful; adding Dec 29's balance to Dec 30's is not. Across time you take the last value, the first, an average or a min and max.</p>
-<p>A measure is <b>non-additive</b> when it does not sum at all: ratios, percentages, averages, and distinct counts. Store them as their additive parts (numerator and denominator, or the underlying rows) and compute the ratio after aggregating. The demo shows a semi-additive balance and a non-additive distinct count:</p>
+<p>A measure is <b>non-additive</b> when it does not sum at all: ratios, percentages, averages, and distinct counts. Store them as their additive parts (numerator and denominator, or the underlying rows) and compute the ratio after aggregating. Declare the additivity where the metric is defined, then see what a naive SUM does with a semi-additive balance and a non-additive distinct count:</p>
 </div>
 
-<pre class="reveal"><code><span class="ln"> 1</span>  <span class="c"># additive, semi-additive, non-additive: what a SUM may cross</span>
-<span class="ln"> 2</span>  <span class="k">from</span> lab <span class="k">import</span> connect
-<span class="ln"> 3</span>  
-<span class="ln"> 4</span>  con = connect()
-<span class="ln"> 5</span>  q = <span class="k">lambda</span> sql: con.execute(sql).fetchone()[0]
-<span class="ln"> 6</span>  con.execute(<span class="g">"""CREATE TABLE fct_balance AS SELECT * FROM (VALUES</span>
-<span class="ln"> 7</span>  <span class="g">    (DATE '2026-12-29', 1, 100), (DATE '2026-12-29', 2, 50),</span>
-<span class="ln"> 8</span>  <span class="g">    (DATE '2026-12-30', 1, 100), (DATE '2026-12-30', 2, 70),</span>
-<span class="ln"> 9</span>  <span class="g">    (DATE '2026-12-31', 1, 130), (DATE '2026-12-31', 2, 70)</span>
-<span class="ln">10</span>  <span class="g">    ) t(day, account_id, balance)"""</span>)
-<span class="ln">11</span>  print(<span class="g">"balance, across accounts on Dec 31:"</span>,
-<span class="ln">12</span>        q(<span class="g">"SELECT sum(balance) FROM fct_balance WHERE day = '2026-12-31'"</span>))
-<span class="ln">13</span>  print(<span class="g">"balance, summed across days too   :"</span>,
-<span class="ln">14</span>        q(<span class="g">"SELECT sum(balance) FROM fct_balance"</span>))
-<span class="ln">15</span>  print(<span class="g">"balance, average daily total      :"</span>, q(<span class="g">"""SELECT round(avg(t), 2) FROM</span>
-<span class="ln">16</span>  <span class="g">    (SELECT sum(balance) t FROM fct_balance GROUP BY day)"""</span>))
-<span class="ln">17</span>  
-<span class="ln">18</span>  <span class="c"># distinct users per channel: each count is right, their sum is not</span>
-<span class="ln">19</span>  con.execute(<span class="g">"""CREATE TABLE visits AS SELECT 1 + (hash(i) % 1000)::INT AS user_id,</span>
-<span class="ln">20</span>  <span class="g">    ['web', 'ios', 'android'][1 + (hash(i * 7) % 3)::INT] AS channel</span>
-<span class="ln">21</span>  <span class="g">    FROM range(5000) t(i)"""</span>)
-<span class="ln">22</span>  per = con.execute(<span class="g">"""SELECT channel, count(DISTINCT user_id) FROM visits</span>
-<span class="ln">23</span>  <span class="g">    GROUP BY channel ORDER BY channel"""</span>).fetchall()
-<span class="ln">24</span>  print(<span class="g">"users per channel:"</span>, <span class="g">", "</span>.join(<span class="g">f"</span>{c}<span class="g"> </span>{n}<span class="g">"</span> <span class="k">for</span> c, n <span class="k">in</span> per))
-<span class="ln">25</span>  print(<span class="g">"their sum:"</span>, sum(n <span class="k">for</span> _, n <span class="k">in</span> per), <span class="g">" true distinct users:"</span>,
-<span class="ln">26</span>        q(<span class="g">"SELECT count(DISTINCT user_id) FROM visits"</span>))</code></pre>
-<div class="res reveal"><p class="cap">output · DuckDB 2.0 · real run</p><pre class="plan">balance, across accounts on Dec 31: 200
-balance, summed across days too   : 520
-balance, average daily total      : 173.33
-users per channel: android 816, ios 798, web 804
-their sum: 2418  true distinct users: 996</pre></div>
+<p class="file reveal">models/gold/semantic/balances.yml · dbt semantic layer (MetricFlow)</p><pre class="reveal"><code><span class="ln"> 1</span>  semantic_models:
+<span class="ln"> 2</span>    - name: account_balance
+<span class="ln"> 3</span>      model: ref(<span class="g">'fct_balance_daily'</span>)
+<span class="ln"> 4</span>      defaults:
+<span class="ln"> 5</span>        agg_time_dimension: day
+<span class="ln"> 6</span>      entities:
+<span class="ln"> 7</span>        - &#123;name: account, type: primary, expr: account_id&#125;
+<span class="ln"> 8</span>      dimensions:
+<span class="ln"> 9</span>        - &#123;name: day, type: time, type_params: &#123;time_granularity: day&#125;&#125;
+<span class="ln">10</span>      measures:
+<span class="ln">11</span>        - name: balance                     <span class="c"># semi-additive: never summed across days</span>
+<span class="ln">12</span>          agg: sum
+<span class="ln">13</span>          non_additive_dimension: &#123;name: day, window_choice: max&#125;
+<span class="ln">14</span>  
+<span class="ln">15</span>    - name: visits
+<span class="ln">16</span>      model: ref(<span class="g">'fct_visits'</span>)
+<span class="ln">17</span>      defaults:
+<span class="ln">18</span>        agg_time_dimension: visited_at
+<span class="ln">19</span>      entities:
+<span class="ln">20</span>        - &#123;name: user, type: foreign, expr: user_id&#125;
+<span class="ln">21</span>      dimensions:
+<span class="ln">22</span>        - &#123;name: channel, type: categorical&#125;
+<span class="ln">23</span>        - &#123;name: visited_at, type: time, type_params: &#123;time_granularity: day&#125;&#125;
+<span class="ln">24</span>      measures:
+<span class="ln">25</span>        - name: distinct_users              <span class="c"># non-additive: recomputed at every level</span>
+<span class="ln">26</span>          agg: count_distinct
+<span class="ln">27</span>          expr: user_id</code></pre><p class="file reveal">analyses/additivity_checks.sql · the numbers a naive SUM gives</p><pre class="reveal"><code><span class="ln">1</span>  <span class="k">SELECT</span> sum(balance) <span class="k">AS</span> on_dec_31 <span class="k">FROM</span> gold.fct_balance_daily <span class="k">WHERE</span> day = <span class="k">DATE</span><span class="g">'2026-12-31'</span>;
+<span class="ln">2</span>  <span class="k">SELECT</span> sum(balance) <span class="k">AS</span> across_days <span class="k">FROM</span> gold.fct_balance_daily;           <span class="c">-- wrong</span>
+<span class="ln">3</span>  <span class="k">SELECT</span> round(avg(total), 2) <span class="k">AS</span> avg_daily_total
+<span class="ln">4</span>  <span class="k">FROM</span> (<span class="k">SELECT</span> day, sum(balance) <span class="k">AS</span> total <span class="k">FROM</span> gold.fct_balance_daily <span class="k">GROUP</span> <span class="k">BY</span> day);
+<span class="ln">5</span>  
+<span class="ln">6</span>  <span class="k">SELECT</span> channel, count(<span class="k">DISTINCT</span> user_id) <span class="k">AS</span> users <span class="k">FROM</span> gold.fct_visits <span class="k">GROUP</span> <span class="k">BY</span> channel;
+<span class="ln">7</span>  <span class="k">SELECT</span> count(<span class="k">DISTINCT</span> user_id) <span class="k">AS</span> users <span class="k">FROM</span> gold.fct_visits;</code></pre>
+<div class="res reveal"><p class="cap">example output</p><pre class="plan">on_dec_31 | across_days | avg_daily_total
+      200 |         520 |          173.33
+
+channel | users          all channels
+android |   816          users
+ios     |   798            996       (the three rows sum to 2,418)
+web     |   804</pre></div>
 
 <div class="prose reveal">
 <p>On Dec 31 the two accounts hold 200 together, which is true. Summing across the three days gives 520, money that never existed; the average daily total, 173.33, is the number an "average balance in the period" question wants. Distinct users per channel are each correct, but their sum is 2,418 while only 996 distinct users exist, because most users visit on more than one channel. A distinct count has to be recomputed from rows (or from a mergeable sketch such as HyperLogLog) at every level of the rollup.</p>
@@ -618,45 +605,37 @@ their sum: 2418  true distinct users: 996</pre></div>
 </ul>
 </div>
 
-<pre class="reveal"><code><span class="ln"> 1</span>  <span class="c"># a sale arrives before its customer: unknown member or inferred member</span>
-<span class="ln"> 2</span>  <span class="k">from</span> lab <span class="k">import</span> connect
-<span class="ln"> 3</span>  
-<span class="ln"> 4</span>  con = connect()
-<span class="ln"> 5</span>  dim = <span class="g">"""CREATE TABLE {t} (customer_sk INT, customer_id INT, region VARCHAR,</span>
-<span class="ln"> 6</span>  <span class="g">                            is_inferred BOOLEAN)"""</span>
-<span class="ln"> 7</span>  <span class="k">for</span> t <span class="k">in</span> (<span class="g">"dim_a"</span>, <span class="g">"dim_b"</span>):
-<span class="ln"> 8</span>      con.execute(dim.format(t=t))
-<span class="ln"> 9</span>      con.execute(<span class="g">f"""INSERT INTO </span>{t}<span class="g"> VALUES (-1, NULL, 'unknown', false),</span>
-<span class="ln">10</span>  <span class="g">                                          (1, 7, 'EU', false)"""</span>)
-<span class="ln">11</span>  sales = [(1, 7, 20.0), (2, 99, 50.0)]        <span class="c"># customer 99 is not in the CRM yet</span>
-<span class="ln">12</span>  
-<span class="ln">13</span>  <span class="c"># A: point the sale at the unknown member</span>
-<span class="ln">14</span>  con.execute(<span class="g">"CREATE TABLE fct_a (sale_id INT, customer_sk INT, amount DOUBLE)"</span>)
-<span class="ln">15</span>  <span class="k">for</span> sid, cid, amt <span class="k">in</span> sales:
-<span class="ln">16</span>      con.execute(<span class="g">"""INSERT INTO fct_a SELECT ?, coalesce(</span>
-<span class="ln">17</span>  <span class="g">        (SELECT customer_sk FROM dim_a WHERE customer_id = ?), -1), ?"""</span>,
-<span class="ln">18</span>                  [sid, cid, amt])
-<span class="ln">19</span>  <span class="c"># B: create the customer row now, flagged inferred, and point the sale at it</span>
-<span class="ln">20</span>  con.execute(<span class="g">"CREATE TABLE fct_b (sale_id INT, customer_sk INT, amount DOUBLE)"</span>)
-<span class="ln">21</span>  <span class="k">for</span> sid, cid, amt <span class="k">in</span> sales:
-<span class="ln">22</span>      con.execute(<span class="g">"""INSERT INTO dim_b</span>
-<span class="ln">23</span>  <span class="g">        SELECT (SELECT max(customer_sk) + 1 FROM dim_b), ?, NULL, true</span>
-<span class="ln">24</span>  <span class="g">        WHERE NOT EXISTS (SELECT 1 FROM dim_b WHERE customer_id = ?)"""</span>, [cid, cid])
-<span class="ln">25</span>      con.execute(<span class="g">"""INSERT INTO fct_b SELECT ?, customer_sk, ? FROM dim_b</span>
-<span class="ln">26</span>  <span class="g">                   WHERE customer_id = ?"""</span>, [sid, amt, cid])
-<span class="ln">27</span>  
-<span class="ln">28</span>  <span class="c"># the next day the CRM sends customer 99, region 'APAC'</span>
-<span class="ln">29</span>  con.execute(<span class="g">"INSERT INTO dim_a VALUES (2, 99, 'APAC', false)"</span>)
-<span class="ln">30</span>  con.execute(<span class="g">"""UPDATE dim_b SET region = 'APAC', is_inferred = false</span>
-<span class="ln">31</span>  <span class="g">               WHERE customer_id = 99"""</span>)
-<span class="ln">32</span>  by_region = <span class="g">"""SELECT region, sum(amount) FROM {f} JOIN {d} USING (customer_sk)</span>
-<span class="ln">33</span>  <span class="g">               GROUP BY region ORDER BY region"""</span>
-<span class="ln">34</span>  run = <span class="k">lambda</span> f, d: <span class="g">", "</span>.join(<span class="g">f"</span>{r}<span class="g"> </span>{v:<span class="g">g</span>}<span class="g">"</span> <span class="k">for</span> r, v <span class="k">in</span>
-<span class="ln">35</span>                               con.execute(by_region.format(f=f, d=d)).fetchall())
-<span class="ln">36</span>  print(<span class="g">"A unknown member :"</span>, run(<span class="g">"fct_a"</span>, <span class="g">"dim_a"</span>))
-<span class="ln">37</span>  print(<span class="g">"B inferred member:"</span>, run(<span class="g">"fct_b"</span>, <span class="g">"dim_b"</span>))</code></pre>
-<div class="res reveal"><p class="cap">output · DuckDB 2.0 · real run</p><pre class="plan">A unknown member : EU 20, unknown 50
-B inferred member: APAC 50, EU 20</pre></div>
+<p class="file reveal">models/gold/dim_customer.sql · dbt</p><pre class="reveal"><code><span class="ln"> 1</span>  <span class="c">-- customers from the CRM, plus inferred members for keys that sales saw first</span>
+<span class="ln"> 2</span>  <span class="k">WITH</span> crm <span class="k">AS</span> (
+<span class="ln"> 3</span>      <span class="k">SELECT</span> customer_id, region, <span class="k">false</span> <span class="k">AS</span> is_inferred
+<span class="ln"> 4</span>      <span class="k">FROM</span> &#123;&#123; ref(<span class="g">'stg_crm_customers'</span>) &#125;&#125;
+<span class="ln"> 5</span>  ),
+<span class="ln"> 6</span>  inferred <span class="k">AS</span> (                        <span class="c">-- B: create the row now, fill it in later</span>
+<span class="ln"> 7</span>      <span class="k">SELECT</span> <span class="k">DISTINCT</span> s.customer_id, CAST(<span class="k">NULL</span> <span class="k">AS</span> string) <span class="k">AS</span> region, <span class="k">true</span> <span class="k">AS</span> is_inferred
+<span class="ln"> 8</span>      <span class="k">FROM</span> &#123;&#123; ref(<span class="g">'stg_sales'</span>) &#125;&#125; s
+<span class="ln"> 9</span>      <span class="k">LEFT</span> ANTI <span class="k">JOIN</span> crm c <span class="k">ON</span> c.customer_id = s.customer_id
+<span class="ln">10</span>  )
+<span class="ln">11</span>  <span class="k">SELECT</span> &#123;&#123; dbt_utils.generate_surrogate_key([<span class="g">'customer_id'</span>]) &#125;&#125; <span class="k">AS</span> customer_sk,
+<span class="ln">12</span>         customer_id, region, is_inferred
+<span class="ln">13</span>  <span class="k">FROM</span> (<span class="k">SELECT</span> * <span class="k">FROM</span> crm <span class="k">UNION</span> <span class="k">ALL</span> <span class="k">SELECT</span> * <span class="k">FROM</span> inferred)
+<span class="ln">14</span>  <span class="k">UNION</span> <span class="k">ALL</span>
+<span class="ln">15</span>  <span class="k">SELECT</span> <span class="g">'-1'</span>, <span class="k">NULL</span>, <span class="g">'unknown'</span>, <span class="k">false</span>   <span class="c">-- A: the unknown member</span></code></pre><p class="file reveal">models/gold/fct_sales.sql · dbt, incremental</p><pre class="reveal"><code><span class="ln"> 1</span>  &#123;&#123; config(materialized=<span class="g">'incremental'</span>, unique_key=<span class="g">'sale_id'</span>) &#125;&#125;
+<span class="ln"> 2</span>  <span class="k">SELECT</span> s.sale_id,
+<span class="ln"> 3</span>         <span class="c">-- A (unknown member):  coalesce(d.customer_sk, '-1')</span>
+<span class="ln"> 4</span>         <span class="c">-- B (inferred member): the hash of the natural key, so no lookup can miss</span>
+<span class="ln"> 5</span>         &#123;&#123; dbt_utils.generate_surrogate_key([<span class="g">'s.customer_id'</span>]) &#125;&#125; <span class="k">AS</span> customer_sk,
+<span class="ln"> 6</span>         s.amount
+<span class="ln"> 7</span>  <span class="k">FROM</span> &#123;&#123; ref(<span class="g">'stg_sales'</span>) &#125;&#125; s
+<span class="ln"> 8</span>  &#123;% <span class="k">if</span> is_incremental() %&#125;
+<span class="ln"> 9</span>  <span class="k">WHERE</span> s._loaded_at &gt; (<span class="k">SELECT</span> max(_loaded_at) <span class="k">FROM</span> &#123;&#123; this &#125;&#125;)
+<span class="ln">10</span>  &#123;% endif %&#125;</code></pre>
+<div class="res reveal"><p class="cap">example output</p><pre class="plan">-- revenue by region, the day after the CRM sends customer 99 (region APAC)
+design             | region  | revenue
+-------------------+---------+--------
+A unknown member   | EU      |      20
+A unknown member   | unknown |      50
+B inferred member  | APAC    |      50
+B inferred member  | EU      |      20</pre></div>
 
 <div class="prose reveal">
 <p>After the CRM catches up, the unknown-member version still reports the 50 under "unknown"; the inferred-member version reports it under APAC. The unknown member is fine when facts are rebuilt from scratch each run (the next rebuild finds the customer). The inferred member is the answer for incremental fact tables, which never revisit old rows. Either way, monitor the count of facts pointing at unknown or inferred members: a jump means a feed is broken.</p>
@@ -779,47 +758,33 @@ B inferred member: APAC 50, EU 20</pre></div>
 <p>The fix is a <b>weighting factor</b> on the bridge, summing to 1 per product: revenue times weight gives an allocated number that adds up. When allocation is not meaningful (an account's revenue cannot be "split" among owners), report the unweighted "impact" number, which is honest per category but must never be summed across categories. Friendships are the other classic many-to-many, a self-relationship among users, and need a decision about symmetry: store each pair once with <code style="white-space:nowrap">user_a &lt; user_b</code>, or store both directions.</p>
 </div>
 
-<pre class="reveal"><code><span class="ln"> 1</span>  <span class="c"># many-to-many: a product in two categories, and friendships stored two ways</span>
-<span class="ln"> 2</span>  <span class="k">from</span> lab <span class="k">import</span> connect
-<span class="ln"> 3</span>  
-<span class="ln"> 4</span>  con = connect()
-<span class="ln"> 5</span>  rows = <span class="k">lambda</span> sql: con.execute(sql).fetchall()
-<span class="ln"> 6</span>  show = <span class="k">lambda</span> rs: <span class="g">", "</span>.join(<span class="g">f"</span>{k}<span class="g"> </span>{float(v):<span class="g">g</span>}<span class="g">"</span> <span class="k">for</span> k, v <span class="k">in</span> rs)
-<span class="ln"> 7</span>  ids = <span class="k">lambda</span> sql: [r[0] <span class="k">for</span> r <span class="k">in</span> rows(sql)]
-<span class="ln"> 8</span>  con.execute(<span class="g">"""CREATE TABLE fct_sales AS SELECT * FROM (VALUES</span>
-<span class="ln"> 9</span>  <span class="g">    (1, 100.0), (2, 50.0)) t(product_id, revenue)"""</span>)
-<span class="ln">10</span>  con.execute(<span class="g">"""CREATE TABLE bridge AS SELECT * FROM (VALUES</span>
-<span class="ln">11</span>  <span class="g">    (1, 'books', 0.5), (1, 'gifts', 0.5), (2, 'games', 1.0)</span>
-<span class="ln">12</span>  <span class="g">    ) t(product_id, category, weight)"""</span>)
-<span class="ln">13</span>  by_cat = <span class="g">"""SELECT category, sum(revenue{w}) FROM fct_sales JOIN bridge</span>
-<span class="ln">14</span>  <span class="g">            USING (product_id) GROUP BY category ORDER BY category"""</span>
-<span class="ln">15</span>  plain, weighted = rows(by_cat.format(w=<span class="g">""</span>)), rows(by_cat.format(w=<span class="g">" * weight"</span>))
-<span class="ln">16</span>  print(<span class="g">"total revenue      :"</span>, rows(<span class="g">"SELECT sum(revenue) FROM fct_sales"</span>)[0][0])
-<span class="ln">17</span>  print(<span class="g">"by category, plain :"</span>, show(plain), <span class="g">"| sum"</span>, float(sum(v <span class="k">for</span> _, v <span class="k">in</span> plain)))
-<span class="ln">18</span>  print(<span class="g">"by category, weight:"</span>, show(weighted), <span class="g">"| sum"</span>,
-<span class="ln">19</span>        float(sum(v <span class="k">for</span> _, v <span class="k">in</span> weighted)))
-<span class="ln">20</span>  
-<span class="ln">21</span>  <span class="c"># friendships are symmetric: store each pair once (a &lt; b), or both ways</span>
-<span class="ln">22</span>  con.execute(<span class="g">"""CREATE TABLE friends_once AS SELECT * FROM (VALUES</span>
-<span class="ln">23</span>  <span class="g">    (1, 2), (1, 3), (2, 3), (3, 4), (2, 5), (4, 5)) t(user_a, user_b)"""</span>)
-<span class="ln">24</span>  con.execute(<span class="g">"""CREATE TABLE friends_both AS SELECT user_a, user_b FROM friends_once</span>
-<span class="ln">25</span>  <span class="g">               UNION ALL SELECT user_b, user_a FROM friends_once"""</span>)
-<span class="ln">26</span>  print(<span class="g">"rows: once"</span>, rows(<span class="g">"SELECT count(*) FROM friends_once"</span>)[0][0],
-<span class="ln">27</span>        <span class="g">" both ways"</span>, rows(<span class="g">"SELECT count(*) FROM friends_both"</span>)[0][0])
-<span class="ln">28</span>  print(<span class="g">"friends of 3, once:"</span>, ids(<span class="g">"""SELECT user_b FROM friends_once WHERE user_a = 3</span>
-<span class="ln">29</span>  <span class="g">    UNION SELECT user_a FROM friends_once WHERE user_b = 3 ORDER BY 1"""</span>))
-<span class="ln">30</span>  print(<span class="g">"friends of 3, both:"</span>, ids(<span class="g">"""SELECT user_b FROM friends_both</span>
-<span class="ln">31</span>  <span class="g">    WHERE user_a = 3 ORDER BY 1"""</span>))
-<span class="ln">32</span>  print(<span class="g">"mutual friends of 1 and 4:"</span>, ids(<span class="g">"""SELECT a.user_b FROM friends_both a</span>
-<span class="ln">33</span>  <span class="g">    JOIN friends_both b ON a.user_b = b.user_b</span>
-<span class="ln">34</span>  <span class="g">    WHERE a.user_a = 1 AND b.user_a = 4 ORDER BY 1"""</span>))</code></pre>
-<div class="res reveal"><p class="cap">output · DuckDB 2.0 · real run</p><pre class="plan">total revenue      : 150.0
-by category, plain : books 100, games 50, gifts 100 | sum 250.0
-by category, weight: books 50, games 50, gifts 50 | sum 150.0
-rows: once 6  both ways 12
-friends of 3, once: [1, 2, 4]
-friends of 3, both: [1, 2, 4]
-mutual friends of 1 and 4: [3]</pre></div>
+<p class="file reveal">analyses/revenue_by_category.sql · a bridge with a weighting factor</p><pre class="reveal"><code><span class="ln">1</span>  <span class="c">-- bridge_product_category: one row per (product, category), weights sum to 1 per product</span>
+<span class="ln">2</span>  <span class="k">SELECT</span> b.category,
+<span class="ln">3</span>         sum(f.revenue)            <span class="k">AS</span> revenue_plain,      <span class="c">-- double-counts shared products</span>
+<span class="ln">4</span>         sum(f.revenue * b.weight) <span class="k">AS</span> revenue_allocated   <span class="c">-- adds up to total revenue</span>
+<span class="ln">5</span>  <span class="k">FROM</span> gold.fct_sales f
+<span class="ln">6</span>  <span class="k">JOIN</span> gold.bridge_product_category b <span class="k">ON</span> b.product_id = f.product_id
+<span class="ln">7</span>  <span class="k">GROUP</span> <span class="k">BY</span> b.category
+<span class="ln">8</span>  <span class="k">ORDER</span> <span class="k">BY</span> b.category;</code></pre><div class="res reveal"><p class="cap">example output</p><pre class="plan">category | revenue_plain | revenue_allocated
+---------+---------------+------------------
+books    |           100 |                50
+games    |            50 |                50
+gifts    |           100 |                50
+total    |           250 |               150      (sales total: 150)</pre></div><p class="file reveal">models/gold/fct_friendship.sql · dbt, both directions</p><pre class="reveal"><code><span class="ln">1</span>  <span class="c">-- the app stores each pair once (user_a &lt; user_b); analytics stores both directions</span>
+<span class="ln">2</span>  <span class="k">SELECT</span> user_a <span class="k">AS</span> user_id, user_b <span class="k">AS</span> friend_id, created_at
+<span class="ln">3</span>  <span class="k">FROM</span> &#123;&#123; ref(<span class="g">'stg_friendships'</span>) &#125;&#125;
+<span class="ln">4</span>  <span class="k">UNION</span> <span class="k">ALL</span>
+<span class="ln">5</span>  <span class="k">SELECT</span> user_b, user_a, created_at
+<span class="ln">6</span>  <span class="k">FROM</span> &#123;&#123; ref(<span class="g">'stg_friendships'</span>) &#125;&#125;</code></pre><p class="file reveal">analyses/mutual_friends.sql</p><pre class="reveal"><code><span class="ln">1</span>  <span class="c">-- friends of user 3: one filter;  mutual friends of 1 and 4: one self-join</span>
+<span class="ln">2</span>  <span class="k">SELECT</span> friend_id <span class="k">FROM</span> gold.fct_friendship <span class="k">WHERE</span> user_id = 3 <span class="k">ORDER</span> <span class="k">BY</span> 1;
+<span class="ln">3</span>  
+<span class="ln">4</span>  <span class="k">SELECT</span> a.friend_id
+<span class="ln">5</span>  <span class="k">FROM</span> gold.fct_friendship a
+<span class="ln">6</span>  <span class="k">JOIN</span> gold.fct_friendship b <span class="k">ON</span> b.friend_id = a.friend_id
+<span class="ln">7</span>  <span class="k">WHERE</span> a.user_id = 1 <span class="k">AND</span> b.user_id = 4;</code></pre>
+<div class="res reveal"><p class="cap">example output</p><pre class="plan">pairs stored: 6 once, 12 both ways
+friends of 3:             1, 2, 4
+mutual friends of 1 and 4: 3</pre></div>
 
 <div class="prose reveal">
 <p>The plain join reports 250 of category revenue from 150 of sales; the weighted join reports 150. For friendships, storing each pair once uses 6 rows instead of 12, but every query must look on both sides (the UNION in "friends of 3"). Storing both directions doubles the rows and makes every query a single filter, and turns "mutual friends" into one self-join; most analytics tables choose both directions for that reason, while the app database stores one row with a CHECK constraint so a friendship cannot exist twice.</p>
@@ -840,46 +805,25 @@ mutual friends of 1 and 4: [3]</pre></div>
 
 <div class="prose reveal">
 <p>A <b>star schema</b> is a fact table with denormalized dimensions around it: one join per dimension. A <b>snowflake</b> normalizes the dimensions further (product points at brand, brand at category), which saves a little storage and keeps hierarchies tidy, at the cost of more joins and harder queries; in columnar storage the savings are small, so snowflaking is mostly chosen when a hierarchy is shared or maintained separately. <b>One big table</b> (OBT) pre-joins the facts with every dimension attribute into one wide table, so readers never join. A <b>wide view</b> gives readers the same columns as a query over the star, with no copy.</p>
-<p>The trade is between read cost and change cost. The demo builds 2 million orders over 2,000 products, then renames one category:</p>
+<p>The trade is between read cost and change cost. Take 2 million orders over 2,000 products in each shape, then rename one category:</p>
 </div>
 
-<pre class="reveal"><code><span class="ln"> 1</span>  <span class="c"># one category renamed: rows rewritten by a star, by one big table, by a view</span>
-<span class="ln"> 2</span>  <span class="k">import</span> os
-<span class="ln"> 3</span>  <span class="k">from</span> lab <span class="k">import</span> LAB, connect, orders
-<span class="ln"> 4</span>  
-<span class="ln"> 5</span>  con = connect()
-<span class="ln"> 6</span>  orders(con, 2_000_000)
-<span class="ln"> 7</span>  con.execute(<span class="g">"""CREATE TABLE dim_product AS</span>
-<span class="ln"> 8</span>  <span class="g">    SELECT i AS product_id, 'product ' || i AS name,</span>
-<span class="ln"> 9</span>  <span class="g">    ['books', 'games', 'music', 'toys'][1 + (hash(i) % 4)::INT] AS category</span>
-<span class="ln">10</span>  <span class="g">    FROM range(1, 2001) t(i)"""</span>)
-<span class="ln">11</span>  con.execute(<span class="g">"""CREATE TABLE fct_orders AS SELECT order_id, customer_id, created_at,</span>
-<span class="ln">12</span>  <span class="g">    amount, 1 + (hash(order_id * 17) % 2000)::INT AS product_id FROM orders"""</span>)
-<span class="ln">13</span>  con.execute(<span class="g">"""CREATE TABLE obt AS SELECT f.*, p.name, p.category</span>
-<span class="ln">14</span>  <span class="g">               FROM fct_orders f JOIN dim_product p USING (product_id)"""</span>)
-<span class="ln">15</span>  con.execute(<span class="g">"""CREATE VIEW orders_wide AS SELECT f.*, p.name, p.category</span>
-<span class="ln">16</span>  <span class="g">               FROM fct_orders f JOIN dim_product p USING (product_id)"""</span>)
-<span class="ln">17</span>  size = {}
-<span class="ln">18</span>  <span class="k">for</span> t <span class="k">in</span> (<span class="g">"fct_orders"</span>, <span class="g">"dim_product"</span>, <span class="g">"obt"</span>):
-<span class="ln">19</span>      con.execute(<span class="g">f"COPY </span>{t}<span class="g"> TO '</span>{LAB}<span class="g">/</span>{t}<span class="g">.parquet' (FORMAT parquet)"</span>)
-<span class="ln">20</span>      size[t] = os.path.getsize(<span class="g">f"</span>{LAB}<span class="g">/</span>{t}<span class="g">.parquet"</span>) / 1e6
-<span class="ln">21</span>  upd = <span class="g">"UPDATE {t} SET category = 'gaming' WHERE category = 'games'"</span>
-<span class="ln">22</span>  n = <span class="k">lambda</span> t: con.execute(upd.format(t=t)).fetchone()[0]
-<span class="ln">23</span>  print(<span class="g">"rows rewritten, star:"</span>, <span class="g">f"</span>{n(<span class="g">'dim_product'</span>):<span class="g">&gt;10,</span>}<span class="g">"</span>)
-<span class="ln">24</span>  print(<span class="g">"rows rewritten, OBT :"</span>, <span class="g">f"</span>{n(<span class="g">'obt'</span>):<span class="g">&gt;10,</span>}<span class="g">"</span>)
-<span class="ln">25</span>  print(<span class="g">"rows rewritten, view:"</span>, <span class="g">f"</span>{0:<span class="g">&gt;10,</span>}<span class="g">"</span>, <span class="g">" (a view is a query)"</span>)
-<span class="ln">26</span>  print(<span class="g">"view sees the change:"</span>, con.execute(<span class="g">"""SELECT count(*) FROM orders_wide</span>
-<span class="ln">27</span>  <span class="g">    WHERE category = 'gaming'"""</span>).fetchone()[0] &gt; 0)
-<span class="ln">28</span>  print(<span class="g">f"parquet: star </span>{size[<span class="g">'fct_orders'</span>] + size[<span class="g">'dim_product'</span>]:<span class="g">.1f</span>}<span class="g"> MB,"</span>
-<span class="ln">29</span>        <span class="g">f" OBT </span>{size[<span class="g">'obt'</span>]:<span class="g">.1f</span>}<span class="g"> MB"</span>)</code></pre>
-<div class="res reveal"><p class="cap">output · DuckDB 2.0 · real run</p><pre class="plan">rows rewritten, star:        506
-rows rewritten, OBT :    506,457
-rows rewritten, view:          0  (a view is a query)
-view sees the change: True
-parquet: star 42.1 MB, OBT 45.5 MB</pre></div>
+<p class="file reveal">models/gold/obt_orders.sql · dbt, a copy</p><pre class="reveal"><code><span class="ln">1</span>  &#123;&#123; config(materialized=<span class="g">'table'</span>) &#125;&#125;
+<span class="ln">2</span>  <span class="k">SELECT</span> f.*, p.name <span class="k">AS</span> product_name, p.category
+<span class="ln">3</span>  <span class="k">FROM</span> &#123;&#123; ref(<span class="g">'fct_orders'</span>) &#125;&#125; f
+<span class="ln">4</span>  <span class="k">JOIN</span> &#123;&#123; ref(<span class="g">'dim_product'</span>) &#125;&#125; p <span class="k">ON</span> p.product_id = f.product_id</code></pre><p class="file reveal">models/gold/orders_wide.sql · dbt, a view over the star</p><pre class="reveal"><code><span class="ln">1</span>  &#123;&#123; config(materialized=<span class="g">'view'</span>) &#125;&#125;
+<span class="ln">2</span>  <span class="k">SELECT</span> f.*, p.name <span class="k">AS</span> product_name, p.category
+<span class="ln">3</span>  <span class="k">FROM</span> &#123;&#123; ref(<span class="g">'fct_orders'</span>) &#125;&#125; f
+<span class="ln">4</span>  <span class="k">JOIN</span> &#123;&#123; ref(<span class="g">'dim_product'</span>) &#125;&#125; p <span class="k">ON</span> p.product_id = f.product_id</code></pre><p class="file reveal">the rename, applied to each shape</p><pre class="reveal"><code><span class="ln">1</span>  <span class="k">UPDATE</span> gold.dim_product <span class="k">SET</span> category = <span class="g">'gaming'</span> <span class="k">WHERE</span> category = <span class="g">'games'</span>;   <span class="c">-- star</span>
+<span class="ln">2</span>  <span class="k">UPDATE</span> gold.obt_orders  <span class="k">SET</span> category = <span class="g">'gaming'</span> <span class="k">WHERE</span> category = <span class="g">'games'</span>;   <span class="c">-- OBT</span>
+<span class="ln">3</span>  <span class="c">-- the view needs nothing: it is a query over dim_product</span></code></pre>
+<div class="res reveal"><p class="cap">example output</p><pre class="plan">shape          rows rewritten   storage (Parquet)
+star                      506   42.1 MB  (fct_orders + dim_product)
+one big table         506,457   45.5 MB
+wide view                   0   none, and it already shows 'gaming'</pre></div>
 
 <figure class="diagram reveal">
-<svg viewBox="0 0 880 222" role="img" aria-label="From the real run on 2 million orders: the star rewrites 506 product rows, one big table rewrites 506,457 order rows, and a wide view rewrites none because it is a query over the star." font-family="JetBrains Mono, ui-monospace, monospace">
+<svg viewBox="0 0 880 222" role="img" aria-label="From the example on 2 million orders: the star rewrites 506 product rows, one big table rewrites 506,457 order rows, and a wide view rewrites none because it is a query over the star." font-family="JetBrains Mono, ui-monospace, monospace">
   <defs><marker id="a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9AA0B4"/></marker><marker id="c6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28B9FF"/></marker><marker id="b6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5C78FF"/></marker><marker id="m6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#FFB454"/></marker></defs>
   <text x="440.0" y="26.0" font-size="11" fill="#E7E7EE" text-anchor="middle" letter-spacing="1.6">ONE CATEGORY RENAMED: ROWS EACH SHAPE MUST REWRITE</text>
   <text x="24.0" y="75.0" font-size="12.5" fill="#E7E7EE" text-anchor="start">star schema</text>
@@ -914,41 +858,29 @@ parquet: star 42.1 MB, OBT 45.5 MB</pre></div>
 <p class="sectionsub reveal">Structs, arrays and maps are first-class in every lakehouse engine; use them upstream, flatten for analysts</p>
 
 <div class="prose reveal">
-<p>Spark, Databricks, Snowflake, BigQuery, Trino and DuckDB all store <b>structs</b> (a fixed set of named fields), <b>arrays</b> (an ordered list) and <b>maps</b> (key to value) inside a column, and Parquet stores them natively. They let one row hold a whole small object: an order with its line items as an array of structs, an event with a map of properties, a user with an array of active days (§14). Nested types replace a join with a lookup inside the row, and they keep data that arrives together stored together.</p>
-<p>They also change how data compresses, because what sits next to what in a file decides how well it compresses. The demo writes the same 7.3 million user-days three ways:</p>
+<p>Spark, Databricks, Snowflake, BigQuery and Trino all store <b>structs</b> (a fixed set of named fields), <b>arrays</b> (an ordered list) and <b>maps</b> (key to value) inside a column, and Parquet stores them natively. They let one row hold a whole small object: an order with its line items as an array of structs, an event with a map of properties, a user with an array of active days (§14). Nested types replace a join with a lookup inside the row, and they keep data that arrives together stored together.</p>
+<p>They also change how data compresses, because what sits next to what in a file decides how well it compresses. Write the same 7.3 million user-days three ways and compare the files:</p>
 </div>
 
-<pre class="reveal"><code><span class="ln"> 1</span>  <span class="c"># one row per user per day: sorted, shuffled, and as one array per user</span>
-<span class="ln"> 2</span>  <span class="k">import</span> os
-<span class="ln"> 3</span>  <span class="k">from</span> lab <span class="k">import</span> LAB, connect
-<span class="ln"> 4</span>  
-<span class="ln"> 5</span>  con = connect()
-<span class="ln"> 6</span>  con.execute(<span class="g">"""CREATE TABLE daily AS</span>
-<span class="ln"> 7</span>  <span class="g">    SELECT u AS user_id, DATE '2026-01-01' + d::INT AS day,</span>
-<span class="ln"> 8</span>  <span class="g">           ['VN', 'DE', 'US', 'JP'][1 + (hash(u) % 4)::INT] AS country,</span>
-<span class="ln"> 9</span>  <span class="g">           ['free', 'pro'][1 + (hash(u * 3) % 2)::INT] AS plan,</span>
-<span class="ln">10</span>  <span class="g">           (hash(u * 7 + d) % 5)::INT AS sessions</span>
-<span class="ln">11</span>  <span class="g">    FROM range(1, 20001) a(u), range(365) b(d)"""</span>)
-<span class="ln">12</span>  con.execute(<span class="g">"""CREATE TABLE nested AS SELECT user_id, any_value(country) AS country,</span>
-<span class="ln">13</span>  <span class="g">    any_value(plan) AS plan,</span>
-<span class="ln">14</span>  <span class="g">    list({'day': day, 'sessions': sessions} ORDER BY day) AS days</span>
-<span class="ln">15</span>  <span class="g">    FROM daily GROUP BY user_id"""</span>)
-<span class="ln">16</span>  shapes = {
-<span class="ln">17</span>      <span class="g">"rows, sorted by user and day"</span>: <span class="g">"SELECT * FROM daily ORDER BY user_id, day"</span>,
-<span class="ln">18</span>      <span class="g">"rows, after a shuffle"</span>: <span class="g">"SELECT * FROM daily ORDER BY hash(user_id, day)"</span>,
-<span class="ln">19</span>      <span class="g">"one row per user, an array"</span>: <span class="g">"SELECT * FROM nested ORDER BY user_id"</span>}
-<span class="ln">20</span>  print(<span class="g">f"</span>{con.execute(<span class="g">'SELECT count(*) FROM daily'</span>).fetchone()[0]:<span class="g">,</span>}<span class="g"> user-days"</span>)
-<span class="ln">21</span>  <span class="k">for</span> label, sql <span class="k">in</span> shapes.items():
-<span class="ln">22</span>      path = <span class="g">f"</span>{LAB}<span class="g">/shape.parquet"</span>
-<span class="ln">23</span>      con.execute(<span class="g">f"COPY (</span>{sql}<span class="g">) TO '</span>{path}<span class="g">' (FORMAT parquet, COMPRESSION zstd)"</span>)
-<span class="ln">24</span>      print(<span class="g">f"</span>{label:<span class="g">30</span>}<span class="g"> </span>{os.path.getsize(path) / 1e6:<span class="g">6.1f</span>}<span class="g"> MB"</span>)</code></pre>
-<div class="res reveal"><p class="cap">output · DuckDB 2.0 · real run</p><pre class="plan">7,300,000 user-days
-rows, sorted by user and day      1.1 MB
-rows, after a shuffle            32.2 MB
-one row per user, an array        0.5 MB</pre></div>
+<p class="file reveal">models/gold/user_days.sql · dbt on Spark, sorted before writing</p><pre class="reveal"><code><span class="ln">1</span>  &#123;&#123; config(materialized=<span class="g">'table'</span>, file_format=<span class="g">'delta'</span>) &#125;&#125;
+<span class="ln">2</span>  <span class="c">-- one row per user per day; the sort decides how well the file compresses</span>
+<span class="ln">3</span>  <span class="k">SELECT</span> user_id, day, country, plan, sessions
+<span class="ln">4</span>  <span class="k">FROM</span> &#123;&#123; ref(<span class="g">'int_user_activity_daily'</span>) &#125;&#125;
+<span class="ln">5</span>  DISTRIBUTE <span class="k">BY</span> user_id
+<span class="ln">6</span>  SORT <span class="k">BY</span> user_id, day</code></pre><p class="file reveal">models/gold/user_activity.sql · one row per user, days as an array</p><pre class="reveal"><code><span class="ln">1</span>  &#123;&#123; config(materialized=<span class="g">'table'</span>, file_format=<span class="g">'delta'</span>) &#125;&#125;
+<span class="ln">2</span>  <span class="k">SELECT</span> user_id,
+<span class="ln">3</span>         any_value(country) <span class="k">AS</span> country,
+<span class="ln">4</span>         any_value(plan)    <span class="k">AS</span> plan,
+<span class="ln">5</span>         array_sort(collect_list(struct(day, sessions))) <span class="k">AS</span> days
+<span class="ln">6</span>  <span class="k">FROM</span> &#123;&#123; ref(<span class="g">'int_user_activity_daily'</span>) &#125;&#125;
+<span class="ln">7</span>  <span class="k">GROUP</span> <span class="k">BY</span> user_id</code></pre>
+<div class="res reveal"><p class="cap">example output</p><pre class="plan">the same 7,300,000 user-days, zstd Parquet
+  rows, sorted by user and day     1.1 MB
+  rows, after a shuffle           32.2 MB
+  one row per user, an array       0.5 MB</pre></div>
 
 <figure class="diagram reveal">
-<svg viewBox="0 0 880 222" role="img" aria-label="Bar chart from the real run: rows, sorted by user and day 1.1 MB; rows, after a shuffle 32.2 MB; one row per user, an array 0.5 MB." font-family="JetBrains Mono, ui-monospace, monospace">
+<svg viewBox="0 0 880 222" role="img" aria-label="Bar chart from the example: rows, sorted by user and day 1.1 MB; rows, after a shuffle 32.2 MB; one row per user, an array 0.5 MB." font-family="JetBrains Mono, ui-monospace, monospace">
   <defs><marker id="a7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9AA0B4"/></marker><marker id="c7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28B9FF"/></marker><marker id="b7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5C78FF"/></marker><marker id="m7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#FFB454"/></marker></defs>
   <text x="440.0" y="26.0" font-size="11" fill="#E7E7EE" text-anchor="middle" letter-spacing="1.6">THE SAME 7.3 MILLION USER-DAYS IN PARQUET, THREE WAYS</text>
   <text x="24.0" y="75.0" font-size="12.5" fill="#E7E7EE" text-anchor="start">rows, sorted by user and day</text>
@@ -1026,69 +958,61 @@ one row per user, an array        0.5 MB</pre></div>
 <li><b>Full rebuild</b>: over the whole snapshot history, flag rows where the attributes differ from the previous day's, take a running sum of the flags to number each streak (gaps and islands, drilled on the <a href="/sql-coding-interview/#s11">SQL page, §11</a>), and collapse each streak to one row with <code>min(day)</code> as valid_from and the next streak's start as valid_to. Simple, idempotent, and it reads all of history on every run.</li>
 <li><b>Incremental</b>: each day, compare today's snapshot to the open rows; close the open rows that changed (set valid_to) and insert new open rows for changed and new keys, in one transaction. It reads one day, and it is where the bugs live.</li>
 </ul>
-<p>The demo builds both from ten days of snapshots, with the two cases that break naive versions: customer 3 goes free, pro, free (A, B, A), and customer 4's region changes from EU to NULL. The incremental load then runs a second time, comparing with <code>!=</code>:</p>
+<p>Both, over ten days of snapshots with the two cases that break naive versions: customer 3 goes free, pro, free (A, B, A), and customer 4's region changes from EU to NULL. The output also counts the same incremental load written with <code>!=</code>:</p>
 </div>
 
-<pre class="reveal"><code><span class="ln"> 1</span>  <span class="c"># daily snapshots in, SCD type 2 out: a full rebuild and an incremental load</span>
-<span class="ln"> 2</span>  <span class="k">from</span> lab <span class="k">import</span> connect
-<span class="ln"> 3</span>  
-<span class="ln"> 4</span>  con = connect()
-<span class="ln"> 5</span>  con.execute(<span class="g">"""CREATE TABLE snap AS</span>
-<span class="ln"> 6</span>  <span class="g">    SELECT DATE '2026-12-01' + d::INT AS day, c AS cid,</span>
-<span class="ln"> 7</span>  <span class="g">    CASE WHEN c = 2 AND d &gt;= 3 THEN 'pro'                   -- free, then pro</span>
-<span class="ln"> 8</span>  <span class="g">         WHEN c = 3 AND d BETWEEN 3 AND 5 THEN 'pro'       -- free, pro, free again</span>
-<span class="ln"> 9</span>  <span class="g">         ELSE 'free' END AS plan,</span>
-<span class="ln">10</span>  <span class="g">    CASE WHEN c = 4 AND d &gt;= 5 THEN NULL ELSE 'EU' END AS region   -- EU, then NULL</span>
-<span class="ln">11</span>  <span class="g">    FROM range(1, 5) a(c), range(10) b(d)"""</span>)
-<span class="ln">12</span>  
-<span class="ln">13</span>  <span class="c"># full rebuild: gaps and islands over every snapshot, every run</span>
-<span class="ln">14</span>  full = con.execute(<span class="g">"""WITH f AS (SELECT *, CASE WHEN (plan, region) IS DISTINCT FROM</span>
-<span class="ln">15</span>  <span class="g">        (lag(plan) OVER w, lag(region) OVER w) THEN 1 ELSE 0 END AS chg</span>
-<span class="ln">16</span>  <span class="g">        FROM snap WINDOW w AS (PARTITION BY cid ORDER BY day)),</span>
-<span class="ln">17</span>  <span class="g">    g AS (SELECT *, sum(chg) OVER (PARTITION BY cid ORDER BY day) AS grp FROM f)</span>
-<span class="ln">18</span>  <span class="g">    SELECT cid, any_value(plan), any_value(region), min(day) AS valid_from,</span>
-<span class="ln">19</span>  <span class="g">           lead(min(day)) OVER (PARTITION BY cid ORDER BY min(day)) AS valid_to</span>
-<span class="ln">20</span>  <span class="g">    FROM g GROUP BY cid, grp ORDER BY cid, valid_from"""</span>).fetchall()
-<span class="ln">21</span>  
-<span class="ln">22</span>  <span class="k">def</span> incremental(differs):              <span class="c"># each day: close changed rows, open new ones</span>
-<span class="ln">23</span>      con.execute(<span class="g">"""CREATE OR REPLACE TABLE dim (cid INT, plan VARCHAR,</span>
-<span class="ln">24</span>  <span class="g">                   region VARCHAR, valid_from DATE, valid_to DATE)"""</span>)
-<span class="ln">25</span>      days = con.execute(<span class="g">"SELECT DISTINCT day FROM snap ORDER BY 1"</span>).fetchall()
-<span class="ln">26</span>      <span class="k">for</span> (day,) <span class="k">in</span> days:
-<span class="ln">27</span>          con.execute(<span class="g">"BEGIN"</span>)
-<span class="ln">28</span>          con.execute(<span class="g">f"""CREATE OR REPLACE TEMP TABLE chg AS SELECT s.* FROM snap s</span>
-<span class="ln">29</span>  <span class="g">            LEFT JOIN dim d ON d.cid = s.cid AND d.valid_to IS NULL</span>
-<span class="ln">30</span>  <span class="g">            WHERE s.day = ? AND (d.cid IS NULL OR </span>{differs}<span class="g">)"""</span>, [day])
-<span class="ln">31</span>          con.execute(<span class="g">"""UPDATE dim SET valid_to = ? WHERE valid_to IS NULL</span>
-<span class="ln">32</span>  <span class="g">                       AND cid IN (SELECT cid FROM chg)"""</span>, [day])
-<span class="ln">33</span>          con.execute(<span class="g">"INSERT INTO dim SELECT cid, plan, region, day, NULL FROM chg"</span>)
-<span class="ln">34</span>          con.execute(<span class="g">"COMMIT"</span>)
-<span class="ln">35</span>      <span class="k">return</span> con.execute(<span class="g">"SELECT * FROM dim ORDER BY cid, valid_from"</span>).fetchall()
-<span class="ln">36</span>  
-<span class="ln">37</span>  good = incremental(<span class="g">"(s.plan, s.region) IS DISTINCT FROM (d.plan, d.region)"</span>)
-<span class="ln">38</span>  bad = incremental(<span class="g">"s.plan != d.plan OR s.region != d.region"</span>)
-<span class="ln">39</span>  print(<span class="g">"versions: full rebuild"</span>, len(full), <span class="g">" incremental"</span>, len(good),
-<span class="ln">40</span>        <span class="g">" incremental with !="</span>, len(bad))
-<span class="ln">41</span>  print(<span class="g">"incremental equals the full rebuild:"</span>, good == full)
-<span class="ln">42</span>  show = <span class="k">lambda</span> r: (<span class="g">f"  </span>{r[0]}<span class="g">  </span>{r[1]:<span class="g">4</span>}<span class="g">  </span>{r[2] <span class="k">or</span> <span class="g">'NULL'</span>:<span class="g">4</span>}<span class="g">  "</span>
-<span class="ln">43</span>                    <span class="g">f"</span>{r[3]}<span class="g"> -&gt; </span>{r[4] <span class="k">or</span> <span class="g">'current'</span>}<span class="g">"</span>)
-<span class="ln">44</span>  print(<span class="g">"customers 3 and 4, correct:"</span>)
-<span class="ln">45</span>  print(<span class="g">"\n"</span>.join(show(r) <span class="k">for</span> r <span class="k">in</span> good <span class="k">if</span> r[0] <span class="k">in</span> (3, 4)))
-<span class="ln">46</span>  print(<span class="g">"customer 4 with !=, the switch to NULL never happened:"</span>)
-<span class="ln">47</span>  print(<span class="g">"\n"</span>.join(show(r) <span class="k">for</span> r <span class="k">in</span> bad <span class="k">if</span> r[0] == 4))</code></pre>
-<div class="res reveal"><p class="cap">output · DuckDB 2.0 · real run</p><pre class="plan">versions: full rebuild 8  incremental 8  incremental with != 7
-incremental equals the full rebuild: True
-customers 3 and 4, correct:
-  3  free  EU    2026-12-01 -&gt; 2026-12-04
-  3  pro   EU    2026-12-04 -&gt; 2026-12-07
-  3  free  EU    2026-12-07 -&gt; current
-  4  free  EU    2026-12-01 -&gt; 2026-12-06
-  4  free  NULL  2026-12-06 -&gt; current
+<p class="file reveal">models/gold/dim_customer_scd2.sql · dbt, full rebuild from daily snapshots</p><pre class="reveal"><code><span class="ln"> 1</span>  <span class="c">-- gaps and islands: number each streak of unchanged attributes, collapse it to one row</span>
+<span class="ln"> 2</span>  <span class="k">WITH</span> flagged <span class="k">AS</span> (
+<span class="ln"> 3</span>      <span class="k">SELECT</span> *,
+<span class="ln"> 4</span>             <span class="k">CASE</span> <span class="k">WHEN</span> (plan, region) <span class="k">IS</span> <span class="k">DISTINCT</span> <span class="k">FROM</span>
+<span class="ln"> 5</span>                       (lag(plan) <span class="k">OVER</span> w, lag(region) <span class="k">OVER</span> w) <span class="k">THEN</span> 1 <span class="k">ELSE</span> 0 <span class="k">END</span> <span class="k">AS</span> changed
+<span class="ln"> 6</span>      <span class="k">FROM</span> &#123;&#123; ref(<span class="g">'stg_customer_snapshots'</span>) &#125;&#125;
+<span class="ln"> 7</span>      WINDOW w <span class="k">AS</span> (<span class="k">PARTITION</span> <span class="k">BY</span> customer_id <span class="k">ORDER</span> <span class="k">BY</span> snapshot_date)
+<span class="ln"> 8</span>  ),
+<span class="ln"> 9</span>  streaks <span class="k">AS</span> (
+<span class="ln">10</span>      <span class="k">SELECT</span> *,
+<span class="ln">11</span>             sum(changed) <span class="k">OVER</span> (<span class="k">PARTITION</span> <span class="k">BY</span> customer_id <span class="k">ORDER</span> <span class="k">BY</span> snapshot_date) <span class="k">AS</span> streak
+<span class="ln">12</span>      <span class="k">FROM</span> flagged
+<span class="ln">13</span>  )
+<span class="ln">14</span>  <span class="k">SELECT</span> customer_id, any_value(plan) <span class="k">AS</span> plan, any_value(region) <span class="k">AS</span> region,
+<span class="ln">15</span>         min(snapshot_date) <span class="k">AS</span> valid_from,
+<span class="ln">16</span>         lead(min(snapshot_date)) <span class="k">OVER</span> (<span class="k">PARTITION</span> <span class="k">BY</span> customer_id
+<span class="ln">17</span>                                        <span class="k">ORDER</span> <span class="k">BY</span> min(snapshot_date)) <span class="k">AS</span> valid_to
+<span class="ln">18</span>  <span class="k">FROM</span> streaks
+<span class="ln">19</span>  <span class="k">GROUP</span> <span class="k">BY</span> customer_id, streak</code></pre><p class="file reveal">jobs/scd2_daily.sql · incremental, one transaction per day</p><pre class="reveal"><code><span class="ln"> 1</span>  <span class="c">-- :run_date is today's snapshot; close the open rows that changed, open new ones</span>
+<span class="ln"> 2</span>  BEGIN;
+<span class="ln"> 3</span>  <span class="k">CREATE</span> TEMP <span class="k">TABLE</span> changed <span class="k">AS</span>
+<span class="ln"> 4</span>  <span class="k">SELECT</span> s.*
+<span class="ln"> 5</span>  <span class="k">FROM</span> stg.customer_snapshots s
+<span class="ln"> 6</span>  <span class="k">LEFT</span> <span class="k">JOIN</span> gold.dim_customer_scd2 d
+<span class="ln"> 7</span>         <span class="k">ON</span> d.customer_id = s.customer_id <span class="k">AND</span> d.valid_to <span class="k">IS</span> <span class="k">NULL</span>
+<span class="ln"> 8</span>  <span class="k">WHERE</span> s.snapshot_date = :<span class="g">'run_date'</span>
+<span class="ln"> 9</span>    <span class="k">AND</span> (d.customer_id <span class="k">IS</span> <span class="k">NULL</span>
+<span class="ln">10</span>         <span class="k">OR</span> (s.plan, s.region) <span class="k">IS</span> <span class="k">DISTINCT</span> <span class="k">FROM</span> (d.plan, d.region));   <span class="c">-- not !=</span>
+<span class="ln">11</span>  
+<span class="ln">12</span>  <span class="k">UPDATE</span> gold.dim_customer_scd2 d
+<span class="ln">13</span>  <span class="k">SET</span> valid_to = :<span class="g">'run_date'</span>
+<span class="ln">14</span>  <span class="k">WHERE</span> d.valid_to <span class="k">IS</span> <span class="k">NULL</span>
+<span class="ln">15</span>    <span class="k">AND</span> d.customer_id <span class="k">IN</span> (<span class="k">SELECT</span> customer_id <span class="k">FROM</span> changed);
+<span class="ln">16</span>  
+<span class="ln">17</span>  <span class="k">INSERT</span> <span class="k">INTO</span> gold.dim_customer_scd2 (customer_id, plan, region, valid_from, valid_to)
+<span class="ln">18</span>  <span class="k">SELECT</span> customer_id, plan, region, snapshot_date, <span class="k">NULL</span> <span class="k">FROM</span> changed;
+<span class="ln">19</span>  COMMIT;</code></pre>
+<div class="res reveal"><p class="cap">example output</p><pre class="plan">versions: full rebuild 8, incremental 8, incremental written with != 7
+
+customer_id | plan | region | valid_from | valid_to
+------------+------+--------+------------+-----------
+          3 | free | EU     | 2026-12-01 | 2026-12-04
+          3 | pro  | EU     | 2026-12-04 | 2026-12-07
+          3 | free | EU     | 2026-12-07 | (current)
+          4 | free | EU     | 2026-12-01 | 2026-12-06
+          4 | free | NULL   | 2026-12-06 | (current)
+
 customer 4 with !=, the switch to NULL never happened:
-  4  free  EU    2026-12-01 -&gt; current</pre></div>
+          4 | free | EU     | 2026-12-01 | (current)</pre></div>
 
 <figure class="diagram reveal">
-<svg viewBox="0 0 880 250" role="img" aria-label="Timeline of the demo&#x27;s versions. Customer 3 is free from Dec 1, pro from Dec 4, and free again from Dec 7: three rows, the last one current. Customer 4 is EU, then its region becomes NULL on Dec 6: two rows, which a != comparison never creates." font-family="JetBrains Mono, ui-monospace, monospace">
+<svg viewBox="0 0 880 250" role="img" aria-label="Timeline of the example&#x27;s versions. Customer 3 is free from Dec 1, pro from Dec 4, and free again from Dec 7: three rows, the last one current. Customer 4 is EU, then its region becomes NULL on Dec 6: two rows, which a != comparison never creates." font-family="JetBrains Mono, ui-monospace, monospace">
   <defs><marker id="a8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9AA0B4"/></marker><marker id="c8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28B9FF"/></marker><marker id="b8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5C78FF"/></marker><marker id="m8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#FFB454"/></marker></defs>
   <text x="440.0" y="26.0" font-size="11" fill="#E7E7EE" text-anchor="middle" letter-spacing="1.6">SCD TYPE 2: EVERY CHANGE CLOSES ONE ROW AND OPENS ANOTHER</text>
   <rect x="172.0" y="66.0" width="197.0" height="40.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
@@ -1122,36 +1046,26 @@ customer 4 with !=, the switch to NULL never happened:
 <div class="prose reveal">
 <p>The incremental load produces exactly the rebuild's 8 versions, including the A, B, A history: grouping only by the attribute values (instead of numbering streaks) would merge customer 3's two "free" periods into one row spanning the "pro" one. With <code>!=</code>, the load produces 7: <code style="white-space:nowrap">'EU' != NULL</code> is NULL, not true, so the change to NULL is never seen and customer 4 stays in EU forever, silently. <code style="white-space:nowrap">IS DISTINCT FROM</code> treats NULLs as comparable values; where an engine lacks it, compare a hash of the attributes with NULLs coalesced (the <code>hashdiff</code> of §16).</p>
 <p>On a lakehouse, the close-and-open is usually one MERGE. Because a single MERGE cannot both update the open row and insert the new one for the same matched key, the standard trick is to stage each changed key twice: once with its real key (matches, closes the old row) and once with a NULL merge key (never matches, inserts the new row). dbt's <code>snapshot</code> does all of this for you with a <code>check</code> or <code>timestamp</code> strategy; see the <a href="/airflow-dbt-aws/#s14">Airflow, dbt and AWS page, §14</a>.</p>
-<p>Querying it is the other half. An <b>as-of join</b> picks the version valid at the event's time: <code>f.order_date &gt;= d.valid_from AND (f.order_date &lt; d.valid_to OR d.valid_to IS NULL)</code>, with valid_from inclusive and valid_to exclusive so that a boundary day matches exactly one version. When facts store the surrogate key resolved at load time, the plain join already does this. The demo splits the same revenue both ways for customers who moved:</p>
+<p>Querying it is the other half. An <b>as-of join</b> picks the version valid at the event's time: <code>f.order_date &gt;= d.valid_from AND (f.order_date &lt; d.valid_to OR d.valid_to IS NULL)</code>, with valid_from inclusive and valid_to exclusive so that a boundary day matches exactly one version. When facts store the surrogate key resolved at load time, the plain join already does this. Two customers moved in December; the same revenue, split both ways:</p>
 </div>
 
-<pre class="reveal"><code><span class="ln"> 1</span>  <span class="c"># revenue by the customer's region at the time of the order, and as of today</span>
-<span class="ln"> 2</span>  <span class="k">from</span> lab <span class="k">import</span> connect
-<span class="ln"> 3</span>  
-<span class="ln"> 4</span>  con = connect()
-<span class="ln"> 5</span>  con.execute(<span class="g">"""CREATE TABLE dim_customer AS SELECT * FROM (VALUES</span>
-<span class="ln"> 6</span>  <span class="g">    (1, 1, 'EU', DATE '2026-01-01', DATE '2026-12-15'),   -- moved on Dec 15</span>
-<span class="ln"> 7</span>  <span class="g">    (2, 1, 'US', DATE '2026-12-15', NULL),</span>
-<span class="ln"> 8</span>  <span class="g">    (3, 2, 'EU', DATE '2026-01-01', NULL),</span>
-<span class="ln"> 9</span>  <span class="g">    (4, 3, 'APAC', DATE '2026-01-01', DATE '2026-12-10'), -- moved on Dec 10</span>
-<span class="ln">10</span>  <span class="g">    (5, 3, 'EU', DATE '2026-12-10', NULL)</span>
-<span class="ln">11</span>  <span class="g">    ) t(customer_sk, customer_id, region, valid_from, valid_to)"""</span>)
-<span class="ln">12</span>  con.execute(<span class="g">"""CREATE TABLE fct_orders AS SELECT i AS order_id,</span>
-<span class="ln">13</span>  <span class="g">    1 + (i % 3) AS customer_id, DATE '2026-12-01' + (i % 31)::INT AS order_date,</span>
-<span class="ln">14</span>  <span class="g">    10.0 AS amount FROM range(300) t(i)"""</span>)
-<span class="ln">15</span>  at_the_time = <span class="g">"""SELECT region, sum(amount) FROM fct_orders f JOIN dim_customer d</span>
-<span class="ln">16</span>  <span class="g">    ON d.customer_id = f.customer_id AND f.order_date &gt;= d.valid_from</span>
-<span class="ln">17</span>  <span class="g">    AND (f.order_date &lt; d.valid_to OR d.valid_to IS NULL)</span>
-<span class="ln">18</span>  <span class="g">    GROUP BY region ORDER BY region"""</span>
-<span class="ln">19</span>  as_of_today = <span class="g">"""SELECT region, sum(amount) FROM fct_orders f JOIN dim_customer d</span>
-<span class="ln">20</span>  <span class="g">    ON d.customer_id = f.customer_id AND d.valid_to IS NULL</span>
-<span class="ln">21</span>  <span class="g">    GROUP BY region ORDER BY region"""</span>
-<span class="ln">22</span>  <span class="k">for</span> label, sql <span class="k">in</span> ((<span class="g">"at the time"</span>, at_the_time), (<span class="g">"as of today"</span>, as_of_today)):
-<span class="ln">23</span>      rows = con.execute(sql).fetchall()
-<span class="ln">24</span>      print(<span class="g">f"</span>{label:<span class="g">12</span>}<span class="g">"</span>, <span class="g">", "</span>.join(<span class="g">f"</span>{r}<span class="g"> </span>{float(v):<span class="g">g</span>}<span class="g">"</span> <span class="k">for</span> r, v <span class="k">in</span> rows),
-<span class="ln">25</span>            <span class="g">"| total"</span>, <span class="g">f"</span>{float(sum(v <span class="k">for</span> _, v <span class="k">in</span> rows)):<span class="g">g</span>}<span class="g">"</span>)</code></pre>
-<div class="res reveal"><p class="cap">output · DuckDB 2.0 · real run</p><pre class="plan">at the time  APAC 300, EU 2170, US 530 | total 3000
-as of today  EU 2000, US 1000 | total 3000</pre></div>
+<p class="file reveal">analyses/revenue_by_region.sql · at the time, and as of today</p><pre class="reveal"><code><span class="ln"> 1</span>  <span class="c">-- at the time of the order: the version valid on the order date</span>
+<span class="ln"> 2</span>  <span class="k">SELECT</span> d.region, sum(f.amount) <span class="k">AS</span> revenue
+<span class="ln"> 3</span>  <span class="k">FROM</span> gold.fct_orders f
+<span class="ln"> 4</span>  <span class="k">JOIN</span> gold.dim_customer_scd2 d
+<span class="ln"> 5</span>    <span class="k">ON</span> d.customer_id = f.customer_id
+<span class="ln"> 6</span>   <span class="k">AND</span> f.order_date &gt;= d.valid_from
+<span class="ln"> 7</span>   <span class="k">AND</span> (f.order_date &lt; d.valid_to <span class="k">OR</span> d.valid_to <span class="k">IS</span> <span class="k">NULL</span>)
+<span class="ln"> 8</span>  <span class="k">GROUP</span> <span class="k">BY</span> d.region;
+<span class="ln"> 9</span>  
+<span class="ln">10</span>  <span class="c">-- as of today: every order under the customer's current version</span>
+<span class="ln">11</span>  <span class="k">SELECT</span> d.region, sum(f.amount) <span class="k">AS</span> revenue
+<span class="ln">12</span>  <span class="k">FROM</span> gold.fct_orders f
+<span class="ln">13</span>  <span class="k">JOIN</span> gold.dim_customer_scd2 d
+<span class="ln">14</span>    <span class="k">ON</span> d.customer_id = f.customer_id <span class="k">AND</span> d.valid_to <span class="k">IS</span> <span class="k">NULL</span>
+<span class="ln">15</span>  <span class="k">GROUP</span> <span class="k">BY</span> d.region;</code></pre>
+<div class="res reveal"><p class="cap">example output</p><pre class="plan">at the time:  APAC 300 | EU 2,170 | US 530    total 3,000
+as of today:             EU 2,000 | US 1,000  total 3,000</pre></div>
 
 <figure class="diagram reveal">
 <svg viewBox="0 0 880 206" role="img" aria-label="Joined to the customer version valid at the order date: APAC 300, EU 2170, US 530. Joined to the current version: EU 2000, US 1000." font-family="JetBrains Mono, ui-monospace, monospace">
@@ -1224,61 +1138,53 @@ as of today  EU 2000, US 1000 | total 3000</pre></div>
 <p>The details are where versions found online go wrong. Pass the date in as a parameter rather than using <code>CURRENT_DATE</code>, or a rerun of last Tuesday writes today's data. Filter each side <em>before</em> the join (yesterday's snapshot in one subquery, today's activity in another): a WHERE on yesterday's snapshot date after a FULL OUTER JOIN removes exactly the new users, whose yesterday side is NULL. And make the write replace that day's snapshot, so a rerun does not duplicate it.</p>
 </div>
 
-<pre class="reveal"><code><span class="ln"> 1</span>  <span class="c"># a cumulative users table, built one day at a time, and growth accounting</span>
-<span class="ln"> 2</span>  <span class="k">from</span> lab <span class="k">import</span> connect
-<span class="ln"> 3</span>  
-<span class="ln"> 4</span>  con = connect()
-<span class="ln"> 5</span>  con.execute(<span class="g">"""CREATE TABLE activity AS SELECT DISTINCT user_id, day FROM (</span>
-<span class="ln"> 6</span>  <span class="g">    SELECT 1 + (hash(i) % 3000)::INT AS user_id,</span>
-<span class="ln"> 7</span>  <span class="g">           DATE '2026-12-01' + (hash(i * 7) % 30)::INT AS day</span>
-<span class="ln"> 8</span>  <span class="g">    FROM range(40000) t(i))</span>
-<span class="ln"> 9</span>  <span class="g">    -- users start on staggered days</span>
-<span class="ln">10</span>  <span class="g">    WHERE day &gt;= DATE '2026-12-01' + ((user_id - 1) % 25)::INT"""</span>)
-<span class="ln">11</span>  con.execute(<span class="g">"""CREATE TABLE users_cumulated (user_id INT, first_active DATE,</span>
-<span class="ln">12</span>  <span class="g">    last_active DATE, active_days DATE[], snapshot DATE)"""</span>)
-<span class="ln">13</span>  step = <span class="g">"""INSERT INTO users_cumulated</span>
-<span class="ln">14</span>  <span class="g">    WITH y AS (SELECT * FROM users_cumulated WHERE snapshot = $d::DATE - 1),</span>
-<span class="ln">15</span>  <span class="g">         t AS (SELECT user_id FROM activity WHERE day = $d::DATE)</span>
-<span class="ln">16</span>  <span class="g">    SELECT coalesce(y.user_id, t.user_id), coalesce(y.first_active, $d::DATE),</span>
-<span class="ln">17</span>  <span class="g">           CASE WHEN t.user_id IS NULL THEN y.last_active ELSE $d::DATE END,</span>
-<span class="ln">18</span>  <span class="g">           CASE WHEN t.user_id IS NULL THEN y.active_days</span>
-<span class="ln">19</span>  <span class="g">                ELSE list_append(coalesce(y.active_days, []), $d::DATE) END,</span>
-<span class="ln">20</span>  <span class="g">           $d::DATE</span>
-<span class="ln">21</span>  <span class="g">    FROM y FULL OUTER JOIN t ON y.user_id = t.user_id"""</span>
-<span class="ln">22</span>  days = [r[0] <span class="k">for</span> r <span class="k">in</span> con.execute(
-<span class="ln">23</span>      <span class="g">"SELECT DISTINCT day FROM activity ORDER BY 1"</span>).fetchall()]
-<span class="ln">24</span>  <span class="k">for</span> d <span class="k">in</span> days:                  <span class="c"># each day reads the day before: run them in order</span>
-<span class="ln">25</span>      con.execute(<span class="g">"DELETE FROM users_cumulated WHERE snapshot = $d"</span>, {<span class="g">"d"</span>: d})
-<span class="ln">26</span>      con.execute(step, {<span class="g">"d"</span>: d})
-<span class="ln">27</span>  growth = <span class="g">"""SELECT snapshot, count(*) FILTER (first_active = snapshot) AS new,</span>
-<span class="ln">28</span>  <span class="g">    count(*) FILTER (last_active = snapshot</span>
-<span class="ln">29</span>  <span class="g">        AND list_contains(active_days, snapshot - 1)) AS retained,</span>
-<span class="ln">30</span>  <span class="g">    count(*) FILTER (last_active = snapshot AND first_active &lt; snapshot</span>
-<span class="ln">31</span>  <span class="g">        AND NOT list_contains(active_days, snapshot - 1)) AS resurrected,</span>
-<span class="ln">32</span>  <span class="g">    count(*) FILTER (last_active = snapshot - 1) AS churned</span>
-<span class="ln">33</span>  <span class="g">    FROM users_cumulated GROUP BY snapshot ORDER BY snapshot DESC LIMIT 4"""</span>
-<span class="ln">34</span>  print(<span class="g">"day          new  retained  resurrected  churned"</span>)
-<span class="ln">35</span>  <span class="k">for</span> r <span class="k">in</span> reversed(con.execute(growth).fetchall()):
-<span class="ln">36</span>      print(r[0], <span class="g">""</span>.join(<span class="g">f"</span>{v:<span class="g">&gt;</span>{w}}<span class="g">"</span> <span class="k">for</span> v, w <span class="k">in</span> zip(r[1:], (6, 10, 13, 9))))
-<span class="ln">37</span>  before = con.execute(<span class="g">"SELECT count(*) FROM users_cumulated"</span>).fetchone()[0]
-<span class="ln">38</span>  con.execute(<span class="g">"DELETE FROM users_cumulated WHERE snapshot = $d"</span>, {<span class="g">"d"</span>: days[-1]})
-<span class="ln">39</span>  con.execute(step, {<span class="g">"d"</span>: days[-1]})                    <span class="c"># rerun the last day</span>
-<span class="ln">40</span>  after = con.execute(<span class="g">"SELECT count(*) FROM users_cumulated"</span>).fetchone()[0]
-<span class="ln">41</span>  print(<span class="g">"rows before and after rerunning the last day:"</span>, before, after)
-<span class="ln">42</span>  print(<span class="g">"active in the last 7 days, from one row per user:"</span>, con.execute(<span class="g">"""</span>
-<span class="ln">43</span>  <span class="g">    SELECT count(*) FROM users_cumulated WHERE snapshot = $d</span>
-<span class="ln">44</span>  <span class="g">    AND len(list_filter(active_days, lambda x: x &gt; $d::DATE - 7)) &gt; 0"""</span>,
-<span class="ln">45</span>      {<span class="g">"d"</span>: days[-1]}).fetchone()[0])</code></pre>
-<div class="res reveal"><p class="cap">output · DuckDB 2.0 · real run</p><pre class="plan">day          new  retained  resurrected  churned
-2026-12-27     55       394          657      682
-2026-12-28     22       372          648      734
-2026-12-29     22       383          690      659
-2026-12-30     10       380          681      715
-rows before and after rerunning the last day: 48603 48603
-active in the last 7 days, from one row per user: 2868</pre></div>
+<p class="file reveal">models/gold/users_cumulated.sql · dbt, one partition per day</p><pre class="reveal"><code><span class="ln"> 1</span>  &#123;&#123; config(materialized=<span class="g">'incremental'</span>, incremental_strategy=<span class="g">'insert_overwrite'</span>,
+<span class="ln"> 2</span>            partition_by=[<span class="g">'snapshot'</span>]) &#125;&#125;
+<span class="ln"> 3</span>  <span class="c">-- run with --vars '&#123;run_date: 2026-12-30&#125;'; reruns overwrite the same partition</span>
+<span class="ln"> 4</span>  &#123;% <span class="k">set</span> d = <span class="g">"DATE'"</span> ~ var(<span class="g">'run_date'</span>) ~ <span class="g">"'"</span> %&#125;
+<span class="ln"> 5</span>  
+<span class="ln"> 6</span>  <span class="k">WITH</span> yesterday <span class="k">AS</span> (
+<span class="ln"> 7</span>      &#123;% <span class="k">if</span> is_incremental() %&#125;
+<span class="ln"> 8</span>      <span class="k">SELECT</span> * <span class="k">FROM</span> &#123;&#123; this &#125;&#125; <span class="k">WHERE</span> snapshot = &#123;&#123; d &#125;&#125; - <span class="k">INTERVAL</span> 1 DAY
+<span class="ln"> 9</span>      &#123;% <span class="k">else</span> %&#125;
+<span class="ln">10</span>      <span class="k">SELECT</span> * <span class="k">FROM</span> &#123;&#123; this.schema &#125;&#125;.empty_users_cumulated   <span class="c">-- first day: nothing</span>
+<span class="ln">11</span>      &#123;% endif %&#125;
+<span class="ln">12</span>  ),
+<span class="ln">13</span>  today <span class="k">AS</span> (
+<span class="ln">14</span>      <span class="k">SELECT</span> <span class="k">DISTINCT</span> user_id <span class="k">FROM</span> &#123;&#123; ref(<span class="g">'stg_activity'</span>) &#125;&#125; <span class="k">WHERE</span> day = &#123;&#123; d &#125;&#125;
+<span class="ln">15</span>  )
+<span class="ln">16</span>  <span class="k">SELECT</span> coalesce(y.user_id, t.user_id)                               <span class="k">AS</span> user_id,
+<span class="ln">17</span>         coalesce(y.first_active, &#123;&#123; d &#125;&#125;)                            <span class="k">AS</span> first_active,
+<span class="ln">18</span>         <span class="k">CASE</span> <span class="k">WHEN</span> t.user_id <span class="k">IS</span> <span class="k">NULL</span> <span class="k">THEN</span> y.last_active <span class="k">ELSE</span> &#123;&#123; d &#125;&#125; <span class="k">END</span> <span class="k">AS</span> last_active,
+<span class="ln">19</span>         <span class="k">CASE</span> <span class="k">WHEN</span> t.user_id <span class="k">IS</span> <span class="k">NULL</span> <span class="k">THEN</span> y.active_days
+<span class="ln">20</span>              <span class="k">ELSE</span> array_append(coalesce(y.active_days, array()), &#123;&#123; d &#125;&#125;)
+<span class="ln">21</span>         <span class="k">END</span>                                                          <span class="k">AS</span> active_days,
+<span class="ln">22</span>         &#123;&#123; d &#125;&#125;                                                      <span class="k">AS</span> snapshot
+<span class="ln">23</span>  <span class="k">FROM</span> yesterday y
+<span class="ln">24</span>  <span class="k">FULL</span> <span class="k">OUTER</span> <span class="k">JOIN</span> today t <span class="k">ON</span> t.user_id = y.user_id</code></pre><p class="file reveal">analyses/growth_accounting.sql</p><pre class="reveal"><code><span class="ln"> 1</span>  <span class="k">SELECT</span> snapshot,
+<span class="ln"> 2</span>         count_if(first_active = snapshot)              <span class="k">AS</span> new,
+<span class="ln"> 3</span>         count_if(last_active = snapshot
+<span class="ln"> 4</span>                  <span class="k">AND</span> array_contains(active_days,
+<span class="ln"> 5</span>                                     date_sub(snapshot, 1)))     <span class="k">AS</span> retained,
+<span class="ln"> 6</span>         count_if(last_active = snapshot <span class="k">AND</span> first_active &lt; snapshot
+<span class="ln"> 7</span>                  <span class="k">AND</span> <span class="k">NOT</span> array_contains(active_days,
+<span class="ln"> 8</span>                                         date_sub(snapshot, 1))) <span class="k">AS</span> resurrected,
+<span class="ln"> 9</span>         count_if(last_active = date_sub(snapshot, 1))  <span class="k">AS</span> churned
+<span class="ln">10</span>  <span class="k">FROM</span> gold.users_cumulated
+<span class="ln">11</span>  <span class="k">WHERE</span> snapshot <span class="k">BETWEEN</span> <span class="k">DATE</span><span class="g">'2026-12-27'</span> <span class="k">AND</span> <span class="k">DATE</span><span class="g">'2026-12-30'</span>
+<span class="ln">12</span>  <span class="k">GROUP</span> <span class="k">BY</span> snapshot <span class="k">ORDER</span> <span class="k">BY</span> snapshot;</code></pre>
+<div class="res reveal"><p class="cap">example output</p><pre class="plan">snapshot   | new | retained | resurrected | churned
+-----------+-----+----------+-------------+--------
+2026-12-27 |  55 |      394 |         657 |     682
+2026-12-28 |  22 |      372 |         648 |     734
+2026-12-29 |  22 |      383 |         690 |     659
+2026-12-30 |  10 |      380 |         681 |     715
+
+rows before and after rerunning 2026-12-30: 48,603 and 48,603
+active in the last 7 days (one row per user):  2,868</pre></div>
 
 <div class="prose reveal">
-<p>The step runs once per day, in order, for 30 days. The growth states come from the arrays with no further scan: <b>new</b> (first active today), <b>retained</b> (active today and yesterday), <b>resurrected</b> (active today, not yesterday, but before), <b>churned</b> (active yesterday, not today). The generator draws activity at random, so most users skip days and come back; on real products the mix is very different, and the four states are what growth teams chart. Rerunning the last day leaves 48,603 rows, the same as before, and the 7-day active count, 2,868, is a filter on one row per user.</p>
+<p>The step runs once per day, in order, for 30 days. The growth states come from the arrays with no further scan: <b>new</b> (first active today), <b>retained</b> (active today and yesterday), <b>resurrected</b> (active today, not yesterday, but before), <b>churned</b> (active yesterday, not today). The four states are what growth teams chart; their mix differs a lot from product to product. Rerunning the last day leaves 48,603 rows, the same as before, and the 7-day active count, 2,868, is a filter on one row per user.</p>
 <p>The price is a <b>sequential dependency</b>: day d reads day d - 1, so a backfill of a year is 365 runs in order, and a bug fixed on day 200 means rebuilding everything after it. The arrays also grow without bound; keep a fixed window (the last 30 or 365 days, or a bitmask of 32 bits for the last month) rather than all of history. Idempotent daily runs and backfills in general are on the <a href="/data-engineering-fundamentals/#s10">Fundamentals page, §10</a>.</p>
 </div>
 
@@ -1302,57 +1208,47 @@ active in the last 7 days, from one row per user: 2868</pre></div>
 <li><b>One table per event</b> (<code>checkout_started</code>, <code>order_completed</code>): typed columns, clear ownership, easy contracts. The cost is a UNION across tables for every cross-event question, and a migration for every new event.</li>
 </ul>
 <p>Most teams land on the wide table as the raw landing zone, with typed per-event tables or views in silver for the few events that matter most. Either way the model is only as good as the <b>tracking plan</b>: the agreed list of event names, when each fires, and its properties with types. Without one, the same action arrives as <code style="white-space:nowrap">Checkout Started</code>, <code>checkout_start</code> and <code>begin_checkout</code> from three clients, and no model fixes that downstream. Treat the plan as a data contract with the app teams (the <a href="/data-engineering-fundamentals/#s11">Fundamentals page, §11</a>).</p>
-<p>Events are a transaction fact at the finest grain, and most questions want a coarser one. A <b>sessions fact</b> (one row per user session, with start, end, event count and funnel flags) is the most common derived table; sessionization itself is drilled on the <a href="/sql-coding-interview/#s12">SQL page, §12</a>. The demo builds one with a 30-minute idle gap, then asks for "the purchase rate":</p>
+<p>Events are a transaction fact at the finest grain, and most questions want a coarser one. A <b>sessions fact</b> (one row per user session, with start, end, event count and funnel flags) is the most common derived table; sessionization itself is drilled on the <a href="/sql-coding-interview/#s12">SQL page, §12</a>. A sessions model with a 30-minute idle gap, then "the purchase rate" asked three ways:</p>
 </div>
 
-<pre class="reveal"><code><span class="ln"> 1</span>  <span class="c"># raw events in, a sessions fact out: the same funnel at three grains</span>
-<span class="ln"> 2</span>  <span class="k">from</span> lab <span class="k">import</span> connect
-<span class="ln"> 3</span>  
-<span class="ln"> 4</span>  con = connect()
-<span class="ln"> 5</span>  con.execute(<span class="g">"""CREATE TABLE events AS</span>
-<span class="ln"> 6</span>  <span class="g">    WITH v AS (SELECT i, 1 + (hash(i) % 800)::INT AS user_id,</span>
-<span class="ln"> 7</span>  <span class="g">        TIMESTAMP '2026-12-01' + to_seconds((hash(i * 3) % 86400)::BIGINT) AS ts</span>
-<span class="ln"> 8</span>  <span class="g">        FROM range(6000) t(i))</span>
-<span class="ln"> 9</span>  <span class="g">    SELECT user_id, ts + to_seconds(k * 40) AS ts,</span>
-<span class="ln">10</span>  <span class="g">           ['view', 'cart', 'checkout', 'purchase'][k + 1] AS event,</span>
-<span class="ln">11</span>  <span class="g">           {'page': '/p/' || (i % 50), 'app_version': '7.2'} AS props</span>
-<span class="ln">12</span>  <span class="g">    FROM v, range(4) s(k)</span>
-<span class="ln">13</span>  <span class="g">    WHERE k &lt;= CASE WHEN hash(i * 5) % 10 &lt; 6 THEN 0</span>
-<span class="ln">14</span>  <span class="g">                    WHEN hash(i * 5) % 10 &lt; 8 THEN 1</span>
-<span class="ln">15</span>  <span class="g">                    WHEN hash(i * 5) % 10 &lt; 9 THEN 2 ELSE 3 END"""</span>)
-<span class="ln">16</span>  con.execute(<span class="g">"""CREATE TABLE fct_sessions AS</span>
-<span class="ln">17</span>  <span class="g">    WITH g AS (SELECT *, CASE WHEN ts - lag(ts) OVER w &lt;= INTERVAL 30 MINUTE</span>
-<span class="ln">18</span>  <span class="g">                              THEN 0 ELSE 1 END AS new_session</span>
-<span class="ln">19</span>  <span class="g">               FROM events WINDOW w AS (PARTITION BY user_id ORDER BY ts)),</span>
-<span class="ln">20</span>  <span class="g">         s AS (SELECT *, sum(new_session) OVER (PARTITION BY user_id ORDER BY ts)</span>
-<span class="ln">21</span>  <span class="g">                         AS session_no FROM g)</span>
-<span class="ln">22</span>  <span class="g">    SELECT user_id, session_no, min(ts) AS started_at, max(ts) AS ended_at,</span>
-<span class="ln">23</span>  <span class="g">           count(*) AS events, bool_or(event = 'cart') AS carted,</span>
-<span class="ln">24</span>  <span class="g">           bool_or(event = 'checkout') AS checked_out,</span>
-<span class="ln">25</span>  <span class="g">           bool_or(event = 'purchase') AS purchased</span>
-<span class="ln">26</span>  <span class="g">    FROM s GROUP BY user_id, session_no"""</span>)
-<span class="ln">27</span>  q = <span class="k">lambda</span> sql: con.execute(sql).fetchone()
-<span class="ln">28</span>  print(<span class="g">"events  :"</span>, <span class="g">", "</span>.join(<span class="g">f"</span>{e}<span class="g"> </span>{n}<span class="g">"</span> <span class="k">for</span> e, n <span class="k">in</span> con.execute(<span class="g">"""SELECT event,</span>
-<span class="ln">29</span>  <span class="g">    count(*) FROM events GROUP BY event ORDER BY count(*) DESC"""</span>).fetchall()))
-<span class="ln">30</span>  print(<span class="g">"sessions: %d, carted %d, checked out %d, purchased %d"</span> % q(<span class="g">"""</span>
-<span class="ln">31</span>  <span class="g">    SELECT count(*),</span>
-<span class="ln">32</span>  <span class="g">    count(*) FILTER (carted), count(*) FILTER (checked_out),</span>
-<span class="ln">33</span>  <span class="g">    count(*) FILTER (purchased) FROM fct_sessions"""</span>))
-<span class="ln">34</span>  print(<span class="g">"users   : %d, purchased %d"</span> % q(<span class="g">"""SELECT count(DISTINCT user_id),</span>
-<span class="ln">35</span>  <span class="g">    count(DISTINCT user_id) FILTER (purchased) FROM fct_sessions"""</span>))
-<span class="ln">36</span>  print(<span class="g">"purchase rate per view event %.1f%%, per session %.1f%%, per user %.1f%%"</span>
-<span class="ln">37</span>        % q(<span class="g">"""</span>
-<span class="ln">38</span>  <span class="g">    SELECT 100.0 * count(*) FILTER (event = 'purchase') / count(*) FILTER</span>
-<span class="ln">39</span>  <span class="g">        (event = 'view'), (SELECT 100.0 * avg(purchased::INT) FROM fct_sessions),</span>
-<span class="ln">40</span>  <span class="g">        (SELECT 100.0 * count(DISTINCT user_id) FILTER (purchased)</span>
-<span class="ln">41</span>  <span class="g">                / count(DISTINCT user_id) FROM fct_sessions) FROM events"""</span>))</code></pre>
-<div class="res reveal"><p class="cap">output · DuckDB 2.0 · real run</p><pre class="plan">events  : view 6000, cart 2434, checkout 1173, purchase 574
-sessions: 5104, carted 2277, checked out 1126, purchased 561
-users   : 799, purchased 406
-purchase rate per view event 9.6%, per session 11.0%, per user 50.8%</pre></div>
+<p class="file reveal">models/gold/fct_sessions.sql · dbt, a 30-minute idle gap</p><pre class="reveal"><code><span class="ln"> 1</span>  <span class="k">WITH</span> gaps <span class="k">AS</span> (
+<span class="ln"> 2</span>      <span class="k">SELECT</span> *,
+<span class="ln"> 3</span>             <span class="k">CASE</span> <span class="k">WHEN</span> ts - lag(ts) <span class="k">OVER</span> w &lt;= <span class="k">INTERVAL</span> 30 MINUTES <span class="k">THEN</span> 0 <span class="k">ELSE</span> 1 <span class="k">END</span>
+<span class="ln"> 4</span>               <span class="k">AS</span> new_session
+<span class="ln"> 5</span>      <span class="k">FROM</span> &#123;&#123; ref(<span class="g">'stg_events'</span>) &#125;&#125;
+<span class="ln"> 6</span>      WINDOW w <span class="k">AS</span> (<span class="k">PARTITION</span> <span class="k">BY</span> user_id <span class="k">ORDER</span> <span class="k">BY</span> ts)
+<span class="ln"> 7</span>  ),
+<span class="ln"> 8</span>  numbered <span class="k">AS</span> (
+<span class="ln"> 9</span>      <span class="k">SELECT</span> *, sum(new_session) <span class="k">OVER</span> (<span class="k">PARTITION</span> <span class="k">BY</span> user_id <span class="k">ORDER</span> <span class="k">BY</span> ts) <span class="k">AS</span> session_no
+<span class="ln">10</span>      <span class="k">FROM</span> gaps
+<span class="ln">11</span>  )
+<span class="ln">12</span>  <span class="k">SELECT</span> &#123;&#123; dbt_utils.generate_surrogate_key([<span class="g">'user_id'</span>, <span class="g">'session_no'</span>]) &#125;&#125; <span class="k">AS</span> session_id,
+<span class="ln">13</span>         user_id, session_no,
+<span class="ln">14</span>         min(ts) <span class="k">AS</span> started_at, max(ts) <span class="k">AS</span> ended_at, count(*) <span class="k">AS</span> events,
+<span class="ln">15</span>         bool_or(event_name = <span class="g">'cart'</span>)     <span class="k">AS</span> carted,
+<span class="ln">16</span>         bool_or(event_name = <span class="g">'checkout'</span>) <span class="k">AS</span> checked_out,
+<span class="ln">17</span>         bool_or(event_name = <span class="g">'purchase'</span>) <span class="k">AS</span> purchased
+<span class="ln">18</span>  <span class="k">FROM</span> numbered
+<span class="ln">19</span>  <span class="k">GROUP</span> <span class="k">BY</span> user_id, session_no</code></pre><p class="file reveal">analyses/purchase_rate.sql · one metric, three grains</p><pre class="reveal"><code><span class="ln"> 1</span>  <span class="k">WITH</span> s <span class="k">AS</span> (
+<span class="ln"> 2</span>      <span class="k">SELECT</span> avg(CAST(purchased <span class="k">AS</span> int))                         <span class="k">AS</span> per_session,
+<span class="ln"> 3</span>             count(<span class="k">DISTINCT</span> <span class="k">CASE</span> <span class="k">WHEN</span> purchased <span class="k">THEN</span> user_id <span class="k">END</span>)
+<span class="ln"> 4</span>               / count(<span class="k">DISTINCT</span> user_id)                         <span class="k">AS</span> per_user
+<span class="ln"> 5</span>      <span class="k">FROM</span> gold.fct_sessions
+<span class="ln"> 6</span>  )
+<span class="ln"> 7</span>  <span class="k">SELECT</span> 100.0 * count_if(e.event_name = <span class="g">'purchase'</span>)
+<span class="ln"> 8</span>               / count_if(e.event_name = <span class="g">'view'</span>) <span class="k">AS</span> per_view_event,
+<span class="ln"> 9</span>         100.0 * any_value(s.per_session)        <span class="k">AS</span> per_session,
+<span class="ln">10</span>         100.0 * any_value(s.per_user)           <span class="k">AS</span> per_user
+<span class="ln">11</span>  <span class="k">FROM</span> silver.events e <span class="k">CROSS</span> <span class="k">JOIN</span> s;</code></pre>
+<div class="res reveal"><p class="cap">example output</p><pre class="plan">events  : view 6,000 | cart 2,434 | checkout 1,173 | purchase 574
+sessions: 5,104      | carted 2,277 | checked out 1,126 | purchased 561
+users   : 799        | purchased 406
+
+per_view_event | per_session | per_user
+           9.6 |        11.0 |     50.8</pre></div>
 
 <figure class="diagram reveal">
-<svg viewBox="0 0 880 222" role="img" aria-label="From the real run on the same events: per view event 9.6%; per session 11.0%; per user 50.8%." font-family="JetBrains Mono, ui-monospace, monospace">
+<svg viewBox="0 0 880 222" role="img" aria-label="From the example on the same events: per view event 9.6%; per session 11.0%; per user 50.8%." font-family="JetBrains Mono, ui-monospace, monospace">
   <defs><marker id="a11" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9AA0B4"/></marker><marker id="c11" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28B9FF"/></marker><marker id="b11" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5C78FF"/></marker><marker id="m11" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#FFB454"/></marker></defs>
   <text x="440.0" y="26.0" font-size="11" fill="#E7E7EE" text-anchor="middle" letter-spacing="1.6">ONE FUNNEL, THREE DENOMINATORS: THE PURCHASE RATE</text>
   <text x="24.0" y="75.0" font-size="12.5" fill="#E7E7EE" text-anchor="start">per view event</text>
@@ -1425,61 +1321,56 @@ purchase rate per view event 9.6%, per session 11.0%, per user 50.8%</pre></div>
 <li><b>Links</b> hold relationships between hubs: <code>link_order_customer(hk, hk_order, hk_customer, ...)</code>. Every relationship is a link, so a one-to-many that later becomes many-to-many needs no redesign.</li>
 <li><b>Satellites</b> hold descriptive attributes and their history, one satellite per source and change rate: <code>sat_customer_crm(hk, load_date, hashdiff, email, ...)</code>. A new row is inserted only when the attributes' hash (the <b>hashdiff</b>) changes.</li>
 </ul>
-<p>Version 2.0 keys everything with hashes of the business key (§07), so hubs, links and satellites load in parallel without lookups, and everything is <b>insert-only</b>: nothing is updated, so every load is auditable and replayable. The demo loads a customer from a CRM and a billing system over three days:</p>
+<p>Version 2.0 keys everything with hashes of the business key (§07), so hubs, links and satellites load in parallel without lookups, and everything is <b>insert-only</b>: nothing is updated, so every load is auditable and replayable. A customer arrives from a CRM and a billing system over three days; the hub and the CRM satellite as dbt models (the billing satellite is the same with its own columns):</p>
 </div>
 
-<pre class="reveal"><code><span class="ln"> 1</span>  <span class="c"># two sources describe one customer: a Data Vault loads both, insert only</span>
-<span class="ln"> 2</span>  <span class="k">from</span> lab <span class="k">import</span> connect
-<span class="ln"> 3</span>  
-<span class="ln"> 4</span>  con = connect()
-<span class="ln"> 5</span>  con.execute(<span class="g">"""CREATE TABLE hub_customer (hk VARCHAR, customer_id VARCHAR,</span>
-<span class="ln"> 6</span>  <span class="g">                                          load_date DATE, source VARCHAR)"""</span>)
-<span class="ln"> 7</span>  <span class="k">for</span> sat, cols <span class="k">in</span> ((<span class="g">"sat_crm"</span>, <span class="g">"email VARCHAR"</span>), (<span class="g">"sat_billing"</span>, <span class="g">"country VARCHAR"</span>)):
-<span class="ln"> 8</span>      con.execute(<span class="g">f"""CREATE TABLE </span>{sat}<span class="g"> (hk VARCHAR, load_date DATE,</span>
-<span class="ln"> 9</span>  <span class="g">                                       hashdiff VARCHAR, </span>{cols}<span class="g">)"""</span>)
-<span class="ln">10</span>  
-<span class="ln">11</span>  <span class="k">def</span> load(day, source, sat, col, rows):          <span class="c"># rows: (customer_id, attribute)</span>
-<span class="ln">12</span>      con.execute(<span class="g">"""CREATE OR REPLACE TEMP TABLE stg</span>
-<span class="ln">13</span>  <span class="g">                   (customer_id VARCHAR, val VARCHAR)"""</span>)
-<span class="ln">14</span>      con.executemany(<span class="g">"INSERT INTO stg VALUES (?, ?)"</span>, rows)
-<span class="ln">15</span>      con.execute(<span class="g">"""INSERT INTO hub_customer SELECT DISTINCT md5(customer_id),</span>
-<span class="ln">16</span>  <span class="g">        customer_id, ?, ? FROM stg WHERE md5(customer_id) NOT IN</span>
-<span class="ln">17</span>  <span class="g">        (SELECT hk FROM hub_customer)"""</span>, [day, source])
-<span class="ln">18</span>      con.execute(<span class="g">f"""INSERT INTO </span>{sat}
-<span class="ln">19</span>  <span class="g">        SELECT md5(s.customer_id), ?, md5(s.val), s.val</span>
-<span class="ln">20</span>  <span class="g">        FROM stg s LEFT JOIN (SELECT hk, hashdiff FROM </span>{sat}
-<span class="ln">21</span>  <span class="g">            QUALIFY row_number() OVER (PARTITION BY hk ORDER BY load_date DESC) = 1</span>
-<span class="ln">22</span>  <span class="g">        ) cur ON cur.hk = md5(s.customer_id)</span>
-<span class="ln">23</span>  <span class="g">        WHERE cur.hashdiff IS DISTINCT FROM md5(s.val)"""</span>, [day])
-<span class="ln">24</span>      n = [con.execute(<span class="g">f"SELECT count(*) FROM </span>{t}<span class="g">"</span>).fetchone()[0]
-<span class="ln">25</span>           <span class="k">for</span> t <span class="k">in</span> (<span class="g">"hub_customer"</span>, <span class="g">"sat_crm"</span>, <span class="g">"sat_billing"</span>)]
-<span class="ln">26</span>      print(<span class="g">f"</span>{day}<span class="g"> </span>{source:<span class="g">7</span>}<span class="g"> hub </span>{n[0]}<span class="g">  sat_crm </span>{n[1]}<span class="g">  sat_billing </span>{n[2]}<span class="g">"</span>)
-<span class="ln">27</span>  
-<span class="ln">28</span>  load(<span class="g">"2026-12-01"</span>, <span class="g">"crm"</span>, <span class="g">"sat_crm"</span>, <span class="g">"email"</span>, [(<span class="g">"C42"</span>, <span class="g">"ana@old.com"</span>)])
-<span class="ln">29</span>  load(<span class="g">"2026-12-01"</span>, <span class="g">"billing"</span>, <span class="g">"sat_billing"</span>, <span class="g">"country"</span>, [(<span class="g">"C42"</span>, <span class="g">"VN"</span>)])
-<span class="ln">30</span>  load(<span class="g">"2026-12-02"</span>, <span class="g">"crm"</span>, <span class="g">"sat_crm"</span>, <span class="g">"email"</span>, [(<span class="g">"C42"</span>, <span class="g">"ana@new.com"</span>)])  <span class="c"># changed</span>
-<span class="ln">31</span>  load(<span class="g">"2026-12-02"</span>, <span class="g">"billing"</span>, <span class="g">"sat_billing"</span>, <span class="g">"country"</span>, [(<span class="g">"C42"</span>, <span class="g">"VN"</span>)])  <span class="c"># same</span>
-<span class="ln">32</span>  load(<span class="g">"2026-12-03"</span>, <span class="g">"billing"</span>, <span class="g">"sat_billing"</span>, <span class="g">"country"</span>,
-<span class="ln">33</span>       [(<span class="g">"C7"</span>, <span class="g">"DE"</span>)])                                  <span class="c"># a new customer, no CRM row</span>
-<span class="ln">34</span>  
-<span class="ln">35</span>  <span class="c"># gold: a dimension as of any date, from the hub and the latest satellite rows</span>
-<span class="ln">36</span>  dim_as_of = <span class="g">"""SELECT h.customer_id, c.email, b.country FROM hub_customer h</span>
-<span class="ln">37</span>  <span class="g">    LEFT JOIN (SELECT * FROM sat_crm WHERE load_date &lt;= $d QUALIFY row_number()</span>
-<span class="ln">38</span>  <span class="g">        OVER (PARTITION BY hk ORDER BY load_date DESC) = 1) c USING (hk)</span>
-<span class="ln">39</span>  <span class="g">    LEFT JOIN (SELECT * FROM sat_billing WHERE load_date &lt;= $d QUALIFY row_number()</span>
-<span class="ln">40</span>  <span class="g">        OVER (PARTITION BY hk ORDER BY load_date DESC) = 1) b USING (hk)</span>
-<span class="ln">41</span>  <span class="g">    WHERE h.load_date &lt;= $d ORDER BY h.customer_id"""</span>
-<span class="ln">42</span>  <span class="k">for</span> d <span class="k">in</span> (<span class="g">"2026-12-01"</span>, <span class="g">"2026-12-03"</span>):
-<span class="ln">43</span>      rows = con.execute(dim_as_of, {<span class="g">"d"</span>: d}).fetchall()
-<span class="ln">44</span>      print(<span class="g">"dim_customer as of"</span>, d, <span class="g">"|"</span>, <span class="g">"; "</span>.join(
-<span class="ln">45</span>          <span class="g">", "</span>.join(str(v) <span class="k">if</span> v <span class="k">is</span> <span class="k">not</span> <span class="k">None</span> <span class="k">else</span> <span class="g">"NULL"</span> <span class="k">for</span> v <span class="k">in</span> r) <span class="k">for</span> r <span class="k">in</span> rows))</code></pre>
-<div class="res reveal"><p class="cap">output · DuckDB 2.0 · real run</p><pre class="plan">2026-12-01 crm     hub 1  sat_crm 1  sat_billing 0
-2026-12-01 billing hub 1  sat_crm 1  sat_billing 1
-2026-12-02 crm     hub 1  sat_crm 2  sat_billing 1
-2026-12-02 billing hub 1  sat_crm 2  sat_billing 1
-2026-12-03 billing hub 2  sat_crm 2  sat_billing 2
-dim_customer as of 2026-12-01 | C42, ana@old.com, VN
-dim_customer as of 2026-12-03 | C42, ana@new.com, VN; C7, NULL, DE</pre></div>
+<p class="file reveal">models/raw_vault/hub_customer.sql · dbt, insert only</p><pre class="reveal"><code><span class="ln"> 1</span>  &#123;&#123; config(materialized=<span class="g">'incremental'</span>, unique_key=<span class="g">'hk_customer'</span>) &#125;&#125;
+<span class="ln"> 2</span>  <span class="k">SELECT</span> <span class="k">DISTINCT</span>
+<span class="ln"> 3</span>         md5(upper(trim(customer_id)))  <span class="k">AS</span> hk_customer,
+<span class="ln"> 4</span>         customer_id,
+<span class="ln"> 5</span>         _load_date                     <span class="k">AS</span> load_date,
+<span class="ln"> 6</span>         _record_source                 <span class="k">AS</span> record_source
+<span class="ln"> 7</span>  <span class="k">FROM</span> &#123;&#123; ref(<span class="g">'stg_customer_keys'</span>) &#125;&#125;      <span class="c">-- business keys from every source</span>
+<span class="ln"> 8</span>  &#123;% <span class="k">if</span> is_incremental() %&#125;
+<span class="ln"> 9</span>  <span class="k">WHERE</span> md5(upper(trim(customer_id))) <span class="k">NOT</span> <span class="k">IN</span> (<span class="k">SELECT</span> hk_customer <span class="k">FROM</span> &#123;&#123; this &#125;&#125;)
+<span class="ln">10</span>  &#123;% endif %&#125;</code></pre><p class="file reveal">models/raw_vault/sat_customer_crm.sql · dbt, a row only when the hashdiff changes</p><pre class="reveal"><code><span class="ln"> 1</span>  &#123;&#123; config(materialized=<span class="g">'incremental'</span>, incremental_strategy=<span class="g">'append'</span>) &#125;&#125;
+<span class="ln"> 2</span>  <span class="k">WITH</span> src <span class="k">AS</span> (
+<span class="ln"> 3</span>      <span class="k">SELECT</span> md5(upper(trim(customer_id)))       <span class="k">AS</span> hk_customer,
+<span class="ln"> 4</span>             _load_date                          <span class="k">AS</span> load_date,
+<span class="ln"> 5</span>             md5(coalesce(lower(email), <span class="g">'^^'</span>))   <span class="k">AS</span> hashdiff,
+<span class="ln"> 6</span>             email
+<span class="ln"> 7</span>      <span class="k">FROM</span> &#123;&#123; ref(<span class="g">'stg_crm_customers'</span>) &#125;&#125;
+<span class="ln"> 8</span>  )
+<span class="ln"> 9</span>  <span class="k">SELECT</span> s.*
+<span class="ln">10</span>  <span class="k">FROM</span> src s
+<span class="ln">11</span>  &#123;% <span class="k">if</span> is_incremental() %&#125;
+<span class="ln">12</span>  <span class="k">LEFT</span> <span class="k">JOIN</span> (
+<span class="ln">13</span>      <span class="k">SELECT</span> hk_customer, hashdiff <span class="k">FROM</span> &#123;&#123; this &#125;&#125;
+<span class="ln">14</span>      <span class="k">QUALIFY</span> row_number() <span class="k">OVER</span> (<span class="k">PARTITION</span> <span class="k">BY</span> hk_customer <span class="k">ORDER</span> <span class="k">BY</span> load_date <span class="k">DESC</span>) = 1
+<span class="ln">15</span>  ) cur <span class="k">ON</span> cur.hk_customer = s.hk_customer
+<span class="ln">16</span>  <span class="k">WHERE</span> cur.hashdiff <span class="k">IS</span> <span class="k">DISTINCT</span> <span class="k">FROM</span> s.hashdiff
+<span class="ln">17</span>  &#123;% endif %&#125;</code></pre><p class="file reveal">models/gold/dim_customer_as_of.sql · the latest satellite row at a date</p><pre class="reveal"><code><span class="ln"> 1</span>  &#123;% <span class="k">set</span> as_of = <span class="g">"DATE'"</span> ~ var(<span class="g">'as_of'</span>) ~ <span class="g">"'"</span> %&#125;
+<span class="ln"> 2</span>  <span class="k">SELECT</span> h.customer_id, c.email, b.country
+<span class="ln"> 3</span>  <span class="k">FROM</span> &#123;&#123; ref(<span class="g">'hub_customer'</span>) &#125;&#125; h
+<span class="ln"> 4</span>  <span class="k">LEFT</span> <span class="k">JOIN</span> (<span class="k">SELECT</span> * <span class="k">FROM</span> &#123;&#123; ref(<span class="g">'sat_customer_crm'</span>) &#125;&#125; <span class="k">WHERE</span> load_date &lt;= &#123;&#123; as_of &#125;&#125;
+<span class="ln"> 5</span>             <span class="k">QUALIFY</span> row_number() <span class="k">OVER</span> (<span class="k">PARTITION</span> <span class="k">BY</span> hk_customer
+<span class="ln"> 6</span>                                        <span class="k">ORDER</span> <span class="k">BY</span> load_date <span class="k">DESC</span>) = 1
+<span class="ln"> 7</span>            ) c <span class="k">ON</span> c.hk_customer = h.hk_customer
+<span class="ln"> 8</span>  <span class="k">LEFT</span> <span class="k">JOIN</span> (<span class="k">SELECT</span> * <span class="k">FROM</span> &#123;&#123; ref(<span class="g">'sat_customer_billing'</span>) &#125;&#125; <span class="k">WHERE</span> load_date &lt;= &#123;&#123; as_of &#125;&#125;
+<span class="ln"> 9</span>             <span class="k">QUALIFY</span> row_number() <span class="k">OVER</span> (<span class="k">PARTITION</span> <span class="k">BY</span> hk_customer
+<span class="ln">10</span>                                        <span class="k">ORDER</span> <span class="k">BY</span> load_date <span class="k">DESC</span>) = 1
+<span class="ln">11</span>            ) b <span class="k">ON</span> b.hk_customer = h.hk_customer
+<span class="ln">12</span>  <span class="k">WHERE</span> h.load_date &lt;= &#123;&#123; as_of &#125;&#125;</code></pre>
+<div class="res reveal"><p class="cap">example output</p><pre class="plan">load                 hub  sat_crm  sat_billing
+2026-12-01 crm         1        1            0
+2026-12-01 billing     1        1            1
+2026-12-02 crm         1        2            1     email changed
+2026-12-02 billing     1        2            1     same country: no row
+2026-12-03 billing     2        2            2     new customer, billing only
+
+dim_customer as of 2026-12-01:  C42 | ana@old.com | VN
+dim_customer as of 2026-12-03:  C42 | ana@new.com | VN
+                                C7  | NULL        | DE</pre></div>
 
 <div class="prose reveal">
 <p>The CRM's email change adds a satellite row; the billing system resending the same country adds nothing, because the hashdiff matches; a customer known only to billing gets a hub row and a billing satellite, and no CRM row at all, without anyone deciding in advance which source is the master. The last step is the gold layer's job: a dimension as of any date, rebuilt from the hub and the latest satellite rows at that date. On real vaults that query is precomputed as a <b>point-in-time (PIT) table</b> (for each hub key and date, the satellite load dates in effect) and <b>bridge tables</b> over common link paths, because the joins are otherwise heavy.</p>
@@ -1598,64 +1489,57 @@ dim_customer as of 2026-12-03 | C42, ana@new.com, VN; C7, NULL, DE</pre></div>
   <line x1="656.0" y1="192.0" x2="570.0" y2="172.0" stroke="#C9CBD6" stroke-width="1.5"/>
   <text x="440.0" y="248.0" font-size="12" fill="#5AC8FF" text-anchor="middle">grain: one row per trip request, updated at each milestone</text>
 </svg>
-<figcaption>One row per request, so cancelled trips stay countable. Driver is SCD2 because "revenue by vehicle type" has two answers, and the demo returns both.</figcaption>
+<figcaption>One row per request, so cancelled trips stay countable. Driver is SCD2 because "revenue by vehicle type" has two answers, and the model returns both.</figcaption>
 </figure>
 
 <div class="prose reveal">
-<p><b>Change.</b> Drivers are SCD type 2 on vehicle type, because "revenue by vehicle type" for last month must not move when a driver upgrades. Riders are mostly type 1. Fare adjustments arrive later as their own transaction fact (<code>fct_fare_adjustment</code>), added to the trip's fare in gold rather than updating history. <b>Queries.</b> The demo builds the model on 20,000 generated trips and runs three of the metrics:</p>
+<p><b>Change.</b> Drivers are SCD type 2 on vehicle type, because "revenue by vehicle type" for last month must not move when a driver upgrades. Riders are mostly type 1. Fare adjustments arrive later as their own transaction fact (<code>fct_fare_adjustment</code>), added to the trip's fare in gold rather than updating history. <b>Queries.</b> The fact as a dbt model, and three of the metrics over a month of 20,000 trips:</p>
 </div>
 
-<pre class="reveal"><code><span class="ln"> 1</span>  <span class="c"># the ride-hailing model, built on generated trips and asked three questions</span>
-<span class="ln"> 2</span>  <span class="k">from</span> lab <span class="k">import</span> connect
-<span class="ln"> 3</span>  
-<span class="ln"> 4</span>  con = connect()
-<span class="ln"> 5</span>  con.execute(<span class="g">"""CREATE TABLE dim_driver AS SELECT * FROM (VALUES</span>
-<span class="ln"> 6</span>  <span class="g">    (1, 1, 'economy', DATE '2026-01-01', DATE '2026-12-16'),  -- upgraded mid-month</span>
-<span class="ln"> 7</span>  <span class="g">    (2, 1, 'premium', DATE '2026-12-16', NULL),</span>
-<span class="ln"> 8</span>  <span class="g">    (3, 2, 'economy', DATE '2026-01-01', NULL),</span>
-<span class="ln"> 9</span>  <span class="g">    (4, 3, 'premium', DATE '2026-01-01', NULL)</span>
-<span class="ln">10</span>  <span class="g">    ) t(driver_sk, driver_id, vehicle_type, valid_from, valid_to)"""</span>)
-<span class="ln">11</span>  con.execute(<span class="g">"""CREATE TABLE fct_trip AS</span>
-<span class="ln">12</span>  <span class="g">    WITH r AS (SELECT i AS trip_id,</span>
-<span class="ln">13</span>  <span class="g">        ['HCM', 'Hanoi'][1 + (hash(i) % 2)::INT] AS city,</span>
-<span class="ln">14</span>  <span class="g">        1 + (hash(i * 3) % 3)::INT AS driver_id, TIMESTAMP '2026-12-01'</span>
-<span class="ln">15</span>  <span class="g">        + to_seconds((hash(i * 5) % (30 * 86400))::BIGINT) AS requested_at,</span>
-<span class="ln">16</span>  <span class="g">        hash(i * 7) % 100 &lt; 12 AS cancelled,</span>
-<span class="ln">17</span>  <span class="g">        60 + (hash(i * 11) % 600)::INT AS wait_s,</span>
-<span class="ln">18</span>  <span class="g">        round(2 + (hash(i * 13) % 1500) / 100, 2) AS fare FROM range(20000) t(i))</span>
-<span class="ln">19</span>  <span class="g">    SELECT trip_id, city, d.driver_sk, requested_at,     -- one row per trip request</span>
-<span class="ln">20</span>  <span class="g">        CASE WHEN NOT cancelled THEN requested_at + to_seconds(wait_s) END</span>
-<span class="ln">21</span>  <span class="g">            AS picked_up_at,</span>
-<span class="ln">22</span>  <span class="g">        CASE WHEN cancelled THEN requested_at + INTERVAL 2 MINUTE END</span>
-<span class="ln">23</span>  <span class="g">            AS cancelled_at,</span>
-<span class="ln">24</span>  <span class="g">        CASE WHEN NOT cancelled THEN fare END AS fare</span>
-<span class="ln">25</span>  <span class="g">    FROM r JOIN dim_driver d ON d.driver_id = r.driver_id</span>
-<span class="ln">26</span>  <span class="g">        AND requested_at::DATE &gt;= d.valid_from</span>
-<span class="ln">27</span>  <span class="g">        AND (requested_at::DATE &lt; d.valid_to OR d.valid_to IS NULL)"""</span>)
-<span class="ln">28</span>  rows = <span class="k">lambda</span> sql: con.execute(sql).fetchall()
-<span class="ln">29</span>  print(<span class="g">"requests and cancellation rate by city:"</span>)
-<span class="ln">30</span>  <span class="k">for</span> r <span class="k">in</span> rows(<span class="g">"""SELECT city, count(*),</span>
-<span class="ln">31</span>  <span class="g">                 round(100.0 * count(cancelled_at) / count(*), 1)</span>
-<span class="ln">32</span>  <span class="g">                 FROM fct_trip GROUP BY city ORDER BY city"""</span>):
-<span class="ln">33</span>      print(<span class="g">f"  </span>{r[0]:<span class="g">6</span>}<span class="g"> </span>{r[1]:<span class="g">&gt;6,</span>}<span class="g"> requests  </span>{r[2]}<span class="g">% cancelled"</span>)
-<span class="ln">34</span>  print(<span class="g">"median wait to pickup, minutes:"</span>, <span class="g">", "</span>.join(<span class="g">f"</span>{c}<span class="g"> </span>{m}<span class="g">"</span> <span class="k">for</span> c, m <span class="k">in</span> rows(<span class="g">"""</span>
-<span class="ln">35</span>  <span class="g">    SELECT city,</span>
-<span class="ln">36</span>  <span class="g">    round(median(epoch(picked_up_at - requested_at)) / 60, 1)</span>
-<span class="ln">37</span>  <span class="g">    FROM fct_trip GROUP BY city ORDER BY city"""</span>)))
-<span class="ln">38</span>  print(<span class="g">"revenue by vehicle type: at the time of the trip, and the driver's current"</span>)
-<span class="ln">39</span>  <span class="k">for</span> label, on <span class="k">in</span> ((<span class="g">"trip time"</span>, <span class="g">"d.driver_sk = f.driver_sk"</span>),
-<span class="ln">40</span>                    (<span class="g">"current"</span>, <span class="g">"""d.driver_id = (SELECT driver_id FROM dim_driver</span>
-<span class="ln">41</span>  <span class="g">                       WHERE driver_sk = f.driver_sk) AND d.valid_to IS NULL"""</span>)):
-<span class="ln">42</span>      r = rows(<span class="g">f"""SELECT vehicle_type, round(sum(fare)) FROM fct_trip f</span>
-<span class="ln">43</span>  <span class="g">                 JOIN dim_driver d ON </span>{on}<span class="g"> GROUP BY 1 ORDER BY 1"""</span>)
-<span class="ln">44</span>      print(<span class="g">f"  </span>{label:<span class="g">11</span>}<span class="g">"</span>, <span class="g">", "</span>.join(<span class="g">f"</span>{t}<span class="g"> </span>{float(v):<span class="g">,.0f</span>}<span class="g">"</span> <span class="k">for</span> t, v <span class="k">in</span> r))</code></pre>
-<div class="res reveal"><p class="cap">output · DuckDB 2.0 · real run</p><pre class="plan">requests and cancellation rate by city:
-  HCM    10,129 requests  12.2% cancelled
-  Hanoi   9,871 requests  12.1% cancelled
-median wait to pickup, minutes: HCM 5.9, Hanoi 6.0
-revenue by vehicle type: at the time of the trip, and the driver&#x27;s current
-  trip time   economy 82,286, premium 84,498
-  current     economy 54,796, premium 111,988</pre></div>
+<p class="file reveal">models/gold/fct_trip.sql · dbt, one row per trip request</p><pre class="reveal"><code><span class="ln"> 1</span>  &#123;&#123; config(materialized=<span class="g">'incremental'</span>, unique_key=<span class="g">'trip_id'</span>,
+<span class="ln"> 2</span>            partition_by=[<span class="g">'request_date'</span>]) &#125;&#125;
+<span class="ln"> 3</span>  <span class="k">SELECT</span> r.trip_id,
+<span class="ln"> 4</span>         r.city,
+<span class="ln"> 5</span>         d.driver_sk,                         <span class="c">-- the driver version at request time</span>
+<span class="ln"> 6</span>         r.requested_at,
+<span class="ln"> 7</span>         CAST(r.requested_at <span class="k">AS</span> <span class="k">date</span>)        <span class="k">AS</span> request_date,
+<span class="ln"> 8</span>         r.picked_up_at,
+<span class="ln"> 9</span>         r.cancelled_at,
+<span class="ln">10</span>         r.fare
+<span class="ln">11</span>  <span class="k">FROM</span> &#123;&#123; ref(<span class="g">'stg_trip_requests'</span>) &#125;&#125; r
+<span class="ln">12</span>  <span class="k">LEFT</span> <span class="k">JOIN</span> &#123;&#123; ref(<span class="g">'dim_driver'</span>) &#125;&#125; d
+<span class="ln">13</span>         <span class="k">ON</span> d.driver_id = r.driver_id
+<span class="ln">14</span>        <span class="k">AND</span> r.requested_at &gt;= d.valid_from
+<span class="ln">15</span>        <span class="k">AND</span> (r.requested_at &lt; d.valid_to <span class="k">OR</span> d.valid_to <span class="k">IS</span> <span class="k">NULL</span>)
+<span class="ln">16</span>  &#123;% <span class="k">if</span> is_incremental() %&#125;
+<span class="ln">17</span>  <span class="k">WHERE</span> r._loaded_at &gt; (<span class="k">SELECT</span> max(_loaded_at) <span class="k">FROM</span> &#123;&#123; this &#125;&#125;)
+<span class="ln">18</span>  &#123;% endif %&#125;</code></pre><p class="file reveal">analyses/trip_metrics.sql · three questions, no extra tables</p><pre class="reveal"><code><span class="ln"> 1</span>  <span class="c">-- cancellation rate and median wait, per city</span>
+<span class="ln"> 2</span>  <span class="k">SELECT</span> city,
+<span class="ln"> 3</span>         count(*)                                                  <span class="k">AS</span> requests,
+<span class="ln"> 4</span>         round(100.0 * count(cancelled_at) / count(*), 1)          <span class="k">AS</span> cancelled_pct,
+<span class="ln"> 5</span>         round(percentile(unix_timestamp(picked_up_at)
+<span class="ln"> 6</span>                          - unix_timestamp(requested_at), 0.5) / 60, 1) <span class="k">AS</span> median_wait_min
+<span class="ln"> 7</span>  <span class="k">FROM</span> gold.fct_trip
+<span class="ln"> 8</span>  <span class="k">GROUP</span> <span class="k">BY</span> city;
+<span class="ln"> 9</span>  
+<span class="ln">10</span>  <span class="c">-- revenue by vehicle type: at the time of the trip, and by the driver's current type</span>
+<span class="ln">11</span>  <span class="k">SELECT</span> d.vehicle_type, round(sum(f.fare)) <span class="k">AS</span> revenue
+<span class="ln">12</span>  <span class="k">FROM</span> gold.fct_trip f <span class="k">JOIN</span> gold.dim_driver d <span class="k">ON</span> d.driver_sk = f.driver_sk
+<span class="ln">13</span>  <span class="k">GROUP</span> <span class="k">BY</span> d.vehicle_type;
+<span class="ln">14</span>  
+<span class="ln">15</span>  <span class="k">SELECT</span> cur.vehicle_type, round(sum(f.fare)) <span class="k">AS</span> revenue
+<span class="ln">16</span>  <span class="k">FROM</span> gold.fct_trip f
+<span class="ln">17</span>  <span class="k">JOIN</span> gold.dim_driver d   <span class="k">ON</span> d.driver_sk = f.driver_sk
+<span class="ln">18</span>  <span class="k">JOIN</span> gold.dim_driver cur <span class="k">ON</span> cur.driver_id = d.driver_id <span class="k">AND</span> cur.valid_to <span class="k">IS</span> <span class="k">NULL</span>
+<span class="ln">19</span>  <span class="k">GROUP</span> <span class="k">BY</span> cur.vehicle_type;</code></pre>
+<div class="res reveal"><p class="cap">example output</p><pre class="plan">city  | requests | cancelled_pct | median_wait_min
+------+----------+---------------+----------------
+HCM   |   10,129 |          12.2 |             5.9
+Hanoi |    9,871 |          12.1 |             6.0
+
+revenue by vehicle type   economy   premium
+at the time of the trip    82,286    84,498
+by the current type        54,796   111,988</pre></div>
 
 <div class="prose reveal">
 <p>Cancellation rate per city (12.2% in HCM) is a count over one table because cancelled requests are rows. Median wait is a difference of two columns on the same row. Revenue by vehicle type has two answers, 82,286 for economy at the time of the trip and 54,796 by drivers' current type, because one driver upgraded mid-month; the model answers both because the fact stores the driver version that drove the trip. Follow-ups to expect: surge pricing (a multiplier on the fact, a surge-zone dimension), pooled rides (a bridge between trips and riders), and driver earnings per week (a periodic snapshot, not a sum over trips with adjustments still pending).</p>
@@ -1781,13 +1665,13 @@ revenue by vehicle type: at the time of the trip, and the driver&#x27;s current
 <div class="cx reveal"><span>grain <b>first</b></span><span>history <b>on purpose</b></span><span>prove it <b>in SQL</b></span></div>
 
 <hr/>
-<p class="end reveal">Every demo on this page ran on one laptop with DuckDB 2.0, on data generated in place so the numbers reproduce. Every output is the real output of that run, cached at build time; the build refuses an output whose code changed after it ran. Every diagram is generated from computed geometry, the data diagrams from those same outputs, and checked automatically for clipped text, overlapping labels and lines crossing text. The patterns come from Ralph Kimball's dimensional modeling, Bill Inmon's integrated warehouse, Dan Linstedt's Data Vault, and the cumulative-table and snapshot designs taught by DataExpert. For the wider argument that these approaches are tools to combine rather than camps to join, read Joe Reis, <em>Mixed Model Arts</em> (2026). <span style="color:#5AC8FF">∎</span></p>
+<p class="end reveal">Code on this page is shown as the files a production repository holds: dbt models, semantic-layer YAML and SQL jobs, written in Spark SQL for a lakehouse (dbt-glue or dbt-databricks), with the application schema in Postgres. Adapt names and the dialect to your platform. Outputs labelled <em>example output</em> show what you would see at that step, not a captured run. Every diagram is generated from computed geometry and checked automatically for clipped text, overlapping labels and lines crossing text. The patterns come from Ralph Kimball's dimensional modeling, Bill Inmon's integrated warehouse, Dan Linstedt's Data Vault, and the cumulative-table and snapshot designs taught by DataExpert. For the wider argument that these approaches are tools to combine rather than camps to join, read Joe Reis, <em>Mixed Model Arts</em> (2026). <span style="color:#5AC8FF">∎</span></p>
 
 </div>
 
 <footer class="reveal">
   <p style="margin-bottom:8px"><a href="../essentials.html">← Back to all articles</a></p>
-  <p style="color:#6b6b78;font-size:13px;margin-bottom:8px">14 generated diagrams · 13 code blocks, every output from a real run</p>
+  <p style="color:#6b6b78;font-size:13px;margin-bottom:8px">14 generated diagrams · 28 code blocks, production style</p>
   <p>© 2026 · Hao Tieu Kim · Built with GitHub Pages</p>
 </footer>
 
