@@ -179,7 +179,7 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
   <h1>Postgres as a Source for Data Engineers</h1>
   <p class="dek">What a data engineer needs to know about the Postgres database a pipeline reads from: the WAL, the roles and grants a pipeline needs, what a long read costs the source, batch extracts that miss nothing, logical decoding and replication slots, what CDC needs from every table, type mapping and schema changes, loading back into Postgres, and what to monitor. Shown with the SQL, configuration and runbooks a production repository holds.</p>
   <div class="herobar"></div>
-  <p class="byline">~55 min read · Dec 2026 · production code, ready to adapt · 13 sections, 6 diagrams, 29 code blocks</p>
+  <p class="byline">~70 min read · Dec 2026 · production code, ready to adapt · 13 sections, 7 diagrams, 35 code blocks</p>
 </header>
 
 <div class="wrap">
@@ -202,7 +202,7 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
   <span class="grp">THE ROUND</span>
   <a href="#s01"><svg class="ico"><use href="#i-compass"/></svg>01 · How Postgres comes up for data engineers</a>
   <span class="grp">THE SOURCE</span>
-  <a href="#s02"><svg class="ico"><use href="#i-memory"/></svg>02 · The WAL: the database's ordered log</a>
+  <a href="#s02"><svg class="ico"><use href="#i-memory"/></svg>02 · One write, end to end: the WAL</a>
   <a href="#s03"><svg class="ico"><use href="#i-lock"/></svg>03 · Access for pipelines: roles and grants</a>
   <a href="#s04"><svg class="ico"><use href="#i-layers"/></svg>04 · MVCC and the horizon: what a long read costs</a>
   <span class="grp">GETTING DATA OUT</span>
@@ -256,56 +256,65 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
 <!-- ============================================================ 02 -->
 <p class="promptline">~/postgres <b>❯</b> the source · what a pipeline reads</p>
 
-<h2 id="s02" class="reveal"><span class="hico"><svg class="ico"><use href="#i-memory"/></svg></span><span class="n">02.</span><span>The WAL: the database's ordered log</span></h2>
+<h2 id="s02" class="reveal"><span class="hico"><svg class="ico"><use href="#i-memory"/></svg></span><span class="n">02.</span><span>One write, end to end: the WAL</span></h2>
 
-<p class="sectionsub reveal">Every committed change is appended to one log before anything else; replicas and CDC read that log</p>
+<p class="sectionsub reveal">Follow one UPDATE from the application to the lake; every later section is one step of this path</p>
 
 <div class="prose reveal">
-<p>When a transaction changes a row, Postgres changes the 8 KB page in its shared memory (<code>shared_buffers</code>) and appends a record describing the change to the <b>write-ahead log</b> (WAL). At COMMIT it flushes the WAL to disk and returns. The changed data page itself is written later by the checkpointer. If the server crashes in between, recovery replays the WAL from the last checkpoint. So durability comes from one sequential append, and the WAL is, by construction, the ordered list of every committed change: exactly what replicas and CDC need.</p>
+<p>Everything a pipeline reads from Postgres starts as a write. If you can follow one write all the way, the rest of this page stops being a list of terms (WAL, LSN, slot, horizon, lag) and becomes one story. Here is the write: the order service refunds order 4400.</p>
+</div>
+
+<p class="file reveal">the write we follow · sent by the order service</p>
+
+<pre class="reveal"><code><span class="ln">1</span>  <span class="k">UPDATE</span> public.orders
+<span class="ln">2</span>  <span class="k">SET</span> status = <span class="g">'refunded'</span>, updated_at = now()
+<span class="ln">3</span>  <span class="k">WHERE</span> order_id = 4400;</code></pre>
+
+<h3 class="reveal">Inside the transaction: four steps before COMMIT returns</h3>
+
+<div class="tablewrap reveal">
+<table>
+<thead><tr><th>Step</th><th>What Postgres does</th><th>Why it matters downstream</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>The connection's own <b>backend process</b> runs the statement. It finds order 4400 through the primary key index and takes a <b>row lock</b>, so a second writer of the same row waits.</td><td>Every connection is an OS process, which is why pipelines go through a pooler and have a connection limit (below, §03).</td></tr>
+<tr><td>2</td><td>It writes a <b>new version</b> of the row into its 8 KB page in shared memory (<code>shared_buffers</code>). The old version stays where it is, marked as replaced by this transaction (its <code>xmax</code>). Nothing is overwritten.</td><td>Old versions are what a long read keeps alive and VACUUM cleans up (§04).</td></tr>
+<tr><td>3</td><td>It appends a <b>WAL record</b> describing the change to the WAL buffers. The record gets an <b>LSN</b>, its byte position in the log, here <code>3D/8A41C2F0</code>. With <code>wal_level = logical</code> the record also carries the row's key, so it can later be turned back into a row event.</td><td>The LSN is how replicas and CDC tools say how far they have read (§06).</td></tr>
+<tr><td>4</td><td><code>COMMIT</code> appends a commit record and <b>flushes the WAL to disk</b> up to it: one sequential write. Only then does the client get <code>COMMIT</code>.</td><td>"Committed" means "in the WAL on disk". Everything downstream reads that log, in commit order.</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="prose reveal">
+<p>Notice what did <b>not</b> happen: the table's data file on disk was not touched. The changed page is still only in memory, marked dirty. That is safe. If the server crashes now, recovery reads the WAL from the last checkpoint and redoes the change. That is the whole idea of a write-ahead log: write the log first, the data files later. It also means the WAL is, by construction, the ordered list of every committed change in the database, which is exactly what a replica or a CDC tool needs.</p>
 </div>
 
 <figure class="diagram reveal">
-<svg viewBox="0 0 880 336" role="img" aria-label="Clients connect to backends, one process per connection, forked by the postmaster. Backends change pages in shared memory. At COMMIT the WAL is flushed to the WAL files; the data pages are written to the data files later by the checkpointer. Background processes are listed on the right." font-family="JetBrains Mono, ui-monospace, monospace">
-  <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9AA0B4"/></marker><marker id="c2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28B9FF"/></marker><marker id="b2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5C78FF"/></marker><marker id="m2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#FFB454"/></marker></defs>
-  <text x="440.0" y="26.0" font-size="11" fill="#E7E7EE" text-anchor="middle" letter-spacing="1.6">PROCESSES, SHARED MEMORY, AND THE TWO WAYS DATA REACHES DISK</text>
-  <rect x="24.0" y="60.0" width="150.0" height="66.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
-  <text x="99.0" y="82.0" font-size="13" fill="#E7E7EE" text-anchor="middle" font-weight="800">CLIENTS</text>
-  <text x="99.0" y="104.0" font-size="12.5" fill="#C9CBD6" text-anchor="middle">apps, jobs, psql</text>
-  <line x1="174.0" y1="93.0" x2="214.0" y2="93.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c2)"/>
-  <rect x="214.0" y="60.0" width="466.0" height="66.0" rx="8" fill="#16324d" stroke="#28B9FF" stroke-width="1.4"/>
-  <text x="447.0" y="82.0" font-size="13" fill="#E7E7EE" text-anchor="middle" font-weight="800">BACKENDS</text>
-  <text x="447.0" y="104.0" font-size="12" fill="#C9CBD6" text-anchor="middle">one OS process per connection, forked by the postmaster</text>
-  <line x1="447.0" y1="126.0" x2="447.0" y2="160.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c2)"/>
-  <rect x="214.0" y="160.0" width="466.0" height="66.0" rx="8" fill="#1e2550" stroke="#5C78FF" stroke-width="1.4"/>
-  <text x="447.0" y="182.0" font-size="13" fill="#E7E7EE" text-anchor="middle" font-weight="800">SHARED MEMORY</text>
-  <text x="447.0" y="204.0" font-size="12.5" fill="#C9CBD6" text-anchor="middle">shared_buffers (8 KB pages) + WAL buffers</text>
-  <rect x="214.0" y="266.0" width="200.0" height="58.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
-  <text x="314.0" y="288.0" font-size="13" fill="#E7E7EE" text-anchor="middle" font-weight="800">DATA FILES</text>
-  <text x="314.0" y="310.0" font-size="12.5" fill="#C9CBD6" text-anchor="middle">tables, indexes</text>
-  <rect x="480.0" y="266.0" width="200.0" height="58.0" rx="8" fill="#3a2c12" stroke="#FFB454" stroke-width="1.4"/>
-  <text x="580.0" y="288.0" font-size="13" fill="#E7E7EE" text-anchor="middle" font-weight="800">WAL FILES</text>
-  <text x="580.0" y="310.0" font-size="12.5" fill="#C9CBD6" text-anchor="middle">16 MB segments</text>
-  <line x1="314.0" y1="226.0" x2="314.0" y2="266.0" stroke="#5C78FF" stroke-width="1.5" marker-end="url(#b2)"/>
-  <text x="322.0" y="250.0" font-size="11.5" fill="#C9CBD6" text-anchor="start">later: checkpoint</text>
-  <line x1="580.0" y1="226.0" x2="580.0" y2="266.0" stroke="#FFB454" stroke-width="1.5" marker-end="url(#m2)"/>
-  <text x="588.0" y="250.0" font-size="11.5" fill="#FFB454" text-anchor="start">at COMMIT</text>
-  <rect x="712.0" y="60.0" width="144.0" height="186.0" rx="8" fill="#242739" stroke="#5C78FF" stroke-width="1.4"/>
-  <text x="784.0" y="82.0" font-size="13" fill="#E7E7EE" text-anchor="middle" font-weight="800">BACKGROUND</text>
-  <text x="784.0" y="104.0" font-size="11.5" fill="#C9CBD6" text-anchor="middle">checkpointer</text>
-  <text x="784.0" y="124.0" font-size="11.5" fill="#C9CBD6" text-anchor="middle">bg writer</text>
-  <text x="784.0" y="144.0" font-size="11.5" fill="#C9CBD6" text-anchor="middle">walwriter</text>
-  <text x="784.0" y="164.0" font-size="11.5" fill="#C9CBD6" text-anchor="middle">autovacuum</text>
-  <text x="784.0" y="184.0" font-size="11.5" fill="#C9CBD6" text-anchor="middle">io workers (18)</text>
-  <text x="784.0" y="204.0" font-size="11.5" fill="#C9CBD6" text-anchor="middle">log. replication</text>
-  <line x1="680.0" y1="295.0" x2="712.0" y2="295.0" stroke="#FFB454" stroke-width="1.5" marker-end="url(#m2)"/>
-  <text x="718.0" y="292.0" font-size="11.5" fill="#C9CBD6" text-anchor="start">replicas</text>
-  <text x="718.0" y="310.0" font-size="11.5" fill="#C9CBD6" text-anchor="start">and CDC</text>
-</svg>
-<figcaption>COMMIT waits for one sequential WAL flush; the scattered data pages are written later in the background. After a crash, the WAL since the last checkpoint is replayed.</figcaption>
+<svg viewBox="0 0 880 600" role="img" aria-label="One UPDATE, end to end. Inside the transaction, while the client waits: 1, the backend process finds and locks the row; 2, it writes a new row version into a page in shared_buffers; 3, it appends a WAL record with an LSN to the WAL buffers; 4, COMMIT flushes the WAL to disk before replying. After COMMIT, in the background: 5, the checkpointer writes the page to the table file later; 6, a walsender streams the WAL to a physical replica; 7, a logical replication slot decodes the transaction; 8, DMS or Debezium writes it to Kafka or S3 and confirms the LSN. Later, VACUUM removes the old row version and old WAL files are recycled." font-family="JetBrains Mono, ui-monospace, Menlo, Consolas, monospace"><defs><marker id="mk-c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28B9FF"/></marker><marker id="mk-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#FFB454"/></marker><marker id="mk-p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#A56BFF"/></marker><marker id="mk-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4FD18B"/></marker><marker id="mk-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5C78FF"/></marker></defs><text xml:space="preserve" x="440.0" y="30.0" font-size="15" font-weight="800" fill="#E7E7EE" text-anchor="middle" letter-spacing="2">ONE UPDATE, FROM THE CLIENT TO THE LAKE</text><rect x="12" y="52" width="856" height="190" rx="14" fill="none" stroke="#5C78FF" stroke-width="1.5" stroke-dasharray="5 4"/><text xml:space="preserve" x="28.0" y="76.0" font-size="13" font-weight="800" fill="#5C78FF" text-anchor="start">INSIDE THE TRANSACTION: THE CLIENT WAITS</text><rect x="24" y="92" width="190" height="136" rx="9" fill="#242739" stroke="#454a66" stroke-width="1.3"/><text xml:space="preserve" x="36.0" y="116.0" font-size="13" font-weight="800" fill="#E7E7EE" text-anchor="start">1 Backend process</text><text xml:space="preserve" x="36.0" y="138.0" font-size="12" font-weight="400" fill="#B4B8CA" text-anchor="start">runs the client&#x27;s</text><text xml:space="preserve" x="36.0" y="155.0" font-size="12" font-weight="400" fill="#B4B8CA" text-anchor="start">UPDATE; finds order</text><text xml:space="preserve" x="36.0" y="172.0" font-size="12" font-weight="400" fill="#B4B8CA" text-anchor="start">4400 by its index,</text><text xml:space="preserve" x="36.0" y="189.0" font-size="12" font-weight="400" fill="#B4B8CA" text-anchor="start">locks the row</text><rect x="240" y="92" width="190" height="136" rx="9" fill="#242739" stroke="#454a66" stroke-width="1.3"/><text xml:space="preserve" x="252.0" y="116.0" font-size="13" font-weight="800" fill="#E7E7EE" text-anchor="start">2 shared_buffers</text><text xml:space="preserve" x="252.0" y="138.0" font-size="12" font-weight="400" fill="#B4B8CA" text-anchor="start">new row version in</text><text xml:space="preserve" x="252.0" y="155.0" font-size="12" font-weight="400" fill="#B4B8CA" text-anchor="start">its 8 KB page; the</text><text xml:space="preserve" x="252.0" y="172.0" font-size="12" font-weight="400" fill="#B4B8CA" text-anchor="start">old one is marked</text><text xml:space="preserve" x="252.0" y="189.0" font-size="12" font-weight="400" fill="#B4B8CA" text-anchor="start">replaced (xmax)</text><rect x="456" y="92" width="190" height="136" rx="9" fill="#242739" stroke="#454a66" stroke-width="1.3"/><text xml:space="preserve" x="468.0" y="116.0" font-size="13" font-weight="800" fill="#E7E7EE" text-anchor="start">3 WAL buffers</text><text xml:space="preserve" x="468.0" y="138.0" font-size="12" font-weight="400" fill="#B4B8CA" text-anchor="start">a WAL record for the</text><text xml:space="preserve" x="468.0" y="155.0" font-size="12" font-weight="400" fill="#B4B8CA" text-anchor="start">change, at LSN</text><text xml:space="preserve" x="468.0" y="172.0" font-size="12" font-weight="400" fill="#B4B8CA" text-anchor="start">3D/8A41C2F0; not on</text><text xml:space="preserve" x="468.0" y="189.0" font-size="12" font-weight="400" fill="#B4B8CA" text-anchor="start">disk yet</text><rect x="672" y="92" width="190" height="136" rx="9" fill="#242739" stroke="#5C78FF" stroke-width="1.3"/><text xml:space="preserve" x="684.0" y="116.0" font-size="13" font-weight="800" fill="#E7E7EE" text-anchor="start">4 WAL file on disk</text><text xml:space="preserve" x="684.0" y="138.0" font-size="12" font-weight="400" fill="#B4B8CA" text-anchor="start">COMMIT flushes the</text><text xml:space="preserve" x="684.0" y="155.0" font-size="12" font-weight="400" fill="#B4B8CA" text-anchor="start">WAL (one fsync),</text><text xml:space="preserve" x="684.0" y="172.0" font-size="12" font-weight="400" fill="#B4B8CA" text-anchor="start">then replies COMMIT</text><text xml:space="preserve" x="684.0" y="189.0" font-size="12" font-weight="400" fill="#B4B8CA" text-anchor="start">to the client</text><path d="M214 160 L240 160" fill="none" stroke="#5C78FF" stroke-width="1.8" marker-end="url(#mk-b)"/><path d="M430 160 L456 160" fill="none" stroke="#5C78FF" stroke-width="1.8" marker-end="url(#mk-b)"/><path d="M646 160 L672 160" fill="none" stroke="#5C78FF" stroke-width="1.8" marker-end="url(#mk-b)"/><rect x="12" y="268" width="856" height="320" rx="14" fill="none" stroke="#4FD18B" stroke-width="1.5" stroke-dasharray="5 4"/><text xml:space="preserve" x="28.0" y="292.0" font-size="13" font-weight="800" fill="#4FD18B" text-anchor="start">AFTER COMMIT: IN THE BACKGROUND</text><rect x="24" y="308" width="190" height="120" rx="9" fill="#242739" stroke="#454a66" stroke-width="1.3"/><text xml:space="preserve" x="36.0" y="332.0" font-size="13" font-weight="800" fill="#E7E7EE" text-anchor="start">Where to look</text><text xml:space="preserve" x="36.0" y="354.0" font-size="12" font-weight="400" fill="#B4B8CA" text-anchor="start">pg_current_wal_lsn()</text><text xml:space="preserve" x="36.0" y="371.0" font-size="12" font-weight="400" fill="#B4B8CA" text-anchor="start">pg_stat_wal</text><text xml:space="preserve" x="36.0" y="388.0" font-size="12" font-weight="400" fill="#B4B8CA" text-anchor="start">pg_stat_replication</text><text xml:space="preserve" x="36.0" y="405.0" font-size="12" font-weight="400" fill="#B4B8CA" text-anchor="start">pg_replication_slots</text><rect x="240" y="308" width="190" height="120" rx="9" fill="#242739" stroke="#454a66" stroke-width="1.3"/><text xml:space="preserve" x="252.0" y="332.0" font-size="13" font-weight="800" fill="#E7E7EE" text-anchor="start">5 Checkpointer</text><text xml:space="preserve" x="252.0" y="354.0" font-size="12" font-weight="400" fill="#B4B8CA" text-anchor="start">writes the dirty page</text><text xml:space="preserve" x="252.0" y="371.0" font-size="12" font-weight="400" fill="#B4B8CA" text-anchor="start">to the table file</text><text xml:space="preserve" x="252.0" y="388.0" font-size="12" font-weight="400" fill="#B4B8CA" text-anchor="start">minutes later</text><rect x="456" y="308" width="190" height="120" rx="9" fill="#242739" stroke="#454a66" stroke-width="1.3"/><text xml:space="preserve" x="468.0" y="332.0" font-size="13" font-weight="800" fill="#E7E7EE" text-anchor="start">6 Physical replica</text><text xml:space="preserve" x="468.0" y="354.0" font-size="12" font-weight="400" fill="#B4B8CA" text-anchor="start">a walsender streams</text><text xml:space="preserve" x="468.0" y="371.0" font-size="12" font-weight="400" fill="#B4B8CA" text-anchor="start">the WAL; the replica</text><text xml:space="preserve" x="468.0" y="388.0" font-size="12" font-weight="400" fill="#B4B8CA" text-anchor="start">replays it</text><rect x="672" y="308" width="190" height="120" rx="9" fill="#242739" stroke="#4FD18B" stroke-width="1.3"/><text xml:space="preserve" x="684.0" y="332.0" font-size="13" font-weight="800" fill="#E7E7EE" text-anchor="start">7 Logical slot</text><text xml:space="preserve" x="684.0" y="354.0" font-size="12" font-weight="400" fill="#B4B8CA" text-anchor="start">decodes the WAL; at</text><text xml:space="preserve" x="684.0" y="371.0" font-size="12" font-weight="400" fill="#B4B8CA" text-anchor="start">COMMIT sends the</text><text xml:space="preserve" x="684.0" y="388.0" font-size="12" font-weight="400" fill="#B4B8CA" text-anchor="start">transaction, only</text><text xml:space="preserve" x="684.0" y="405.0" font-size="12" font-weight="400" fill="#B4B8CA" text-anchor="start">published tables</text><rect x="672" y="462" width="190" height="108" rx="9" fill="#242739" stroke="#4FD18B" stroke-width="1.3"/><text xml:space="preserve" x="684.0" y="486.0" font-size="13" font-weight="800" fill="#E7E7EE" text-anchor="start">8 DMS / Debezium</text><text xml:space="preserve" x="684.0" y="508.0" font-size="12" font-weight="400" fill="#B4B8CA" text-anchor="start">writes to Kafka/S3,</text><text xml:space="preserve" x="684.0" y="525.0" font-size="12" font-weight="400" fill="#B4B8CA" text-anchor="start">confirms the LSN:</text><text xml:space="preserve" x="684.0" y="542.0" font-size="12" font-weight="400" fill="#B4B8CA" text-anchor="start">the slot moves on</text><rect x="24" y="462" width="622" height="108" rx="9" fill="#242739" stroke="#454a66" stroke-width="1.3"/><text xml:space="preserve" x="36.0" y="486.0" font-size="13" font-weight="800" fill="#E7E7EE" text-anchor="start">Later, for every write</text><text xml:space="preserve" x="36.0" y="508.0" font-size="12" font-weight="400" fill="#B4B8CA" text-anchor="start">VACUUM removes the old row version once no snapshot can still see it (§04).</text><text xml:space="preserve" x="36.0" y="525.0" font-size="12" font-weight="400" fill="#B4B8CA" text-anchor="start">A WAL file is recycled once the checkpoint, every replica and every slot</text><text xml:space="preserve" x="36.0" y="542.0" font-size="12" font-weight="400" fill="#B4B8CA" text-anchor="start">are past it: one stopped consumer keeps all WAL on the primary (§06).</text><path d="M335 228 L335 308" fill="none" stroke="#4FD18B" stroke-width="1.8" marker-end="url(#mk-g)"/><path d="M700 228 L700 256 L551 256 L551 308" fill="none" stroke="#4FD18B" stroke-width="1.8" marker-end="url(#mk-g)"/><path d="M800 228 L800 308" fill="none" stroke="#4FD18B" stroke-width="1.8" marker-end="url(#mk-g)"/><path d="M767 428 L767 462" fill="none" stroke="#4FD18B" stroke-width="1.8" marker-end="url(#mk-g)"/></svg>
+<figcaption>Steps 1-4 happen while the client waits; 5-8 happen after it has its answer. A pipeline only ever sees the WAL, never the data files.</figcaption>
 </figure>
 
+<h3 class="reveal">After COMMIT: who reads the WAL</h3>
+
+<div class="tablewrap reveal">
+<table>
+<thead><tr><th>Step</th><th>Who</th><th>What happens</th></tr></thead>
+<tbody>
+<tr><td>5</td><td>checkpointer</td><td>Writes the dirty page to the table file later, at the next <b>checkpoint</b> (every <code>checkpoint_timeout</code>, 5 minutes by default, or sooner once <code>max_wal_size</code> of WAL has accumulated). WAL older than the checkpoint is no longer needed for crash recovery.</td></tr>
+<tr><td>6</td><td>walsender, physical</td><td>Streams the WAL to each physical replica as it is written; the replica replays it and has the same bytes a moment later. Lag is in <code>pg_stat_replication</code>.</td></tr>
+<tr><td>7</td><td>walsender, logical</td><td>For each <b>replication slot</b>, decodes the WAL into row changes. It keeps each open transaction's changes aside, and when it reaches that transaction's COMMIT, sends them as one unit: BEGIN, the changes, COMMIT. Only tables in the slot's publication are sent; a rolled-back transaction is dropped and never sent (§06).</td></tr>
+<tr><td>8</td><td>DMS or Debezium</td><td>Writes the changes to Kafka or S3, then <b>confirms</b> the LSN it has safely stored. The slot saves it as <code>confirmed_flush_lsn</code>; WAL before it can now be released.</td></tr>
+</tbody>
+</table>
+</div>
+
 <div class="prose reveal">
-<p>Three terms come up in every CDC conversation. An <b>LSN</b> (log sequence number) is a byte position in the WAL, written as two hex numbers such as <code>3D/8A41C2F0</code>; every change and every commit has one, and consumers acknowledge progress by LSN. The WAL is stored in 16 MB <b>segment files</b> under <code>pg_wal/</code>, recycled once nothing needs them: no checkpoint, no replica, no replication slot (§06). And <code>wal_level</code> decides how much the WAL records: <code>replica</code>, the default, is enough for physical replicas; <code>logical</code> adds what is needed to decode the WAL into row changes, which every CDC tool requires. On RDS you set it with the parameter <code>rds.logical_replication = 1</code> and a reboot (§03). Two queries an on-call engineer runs:</p>
+<p>Two cleanups finish the story. VACUUM removes the old version of order 4400 once no running snapshot can still see it (§04). And the WAL file holding our record is recycled only when the checkpoint, every replica and every slot have all moved past it. That last rule is the single most important operational fact about CDC on Postgres: <b>one stopped consumer keeps all WAL on the primary</b>, until the disk fills (§06).</p>
+</div>
+
+<h3 class="reveal">Reading the WAL position: LSN, segment file, wal_level</h3>
+
+<div class="prose reveal">
+<p>The first query an on-call engineer runs on a source shows where the WAL is and how it is configured:</p>
 </div>
 
 <p class="file reveal">monitoring/wal_position.sql</p>
@@ -321,6 +330,20 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
  3D/8A41C2F0  | 000000010000003D0000008A | logical   | 245 GB
 (1 row)</pre></div>
 
+<div class="tablewrap reveal">
+<table>
+<thead><tr><th>Column</th><th>What it tells you</th></tr></thead>
+<tbody>
+<tr><td><code>current_lsn</code><br><code>3D/8A41C2F0</code></td><td>Where the next WAL byte goes. It is one 64-bit byte position, printed as two hex halves; bigger means later. It is not a transaction or row count. Subtracting two LSNs gives bytes: <code>pg_wal_lsn_diff('3D/8A41C2F0', '3D/80000000')</code> is 172,081,904 bytes, so a consumer that confirmed <code>3D/80000000</code> is 164 MB behind. That is how slot lag is measured (§06, §10).</td></tr>
+<tr><td><code>wal_file</code><br><code>000000010000003D0000008A</code></td><td>The 16 MB <b>segment file</b> in <code>pg_wal/</code> holding that position: timeline <code>00000001</code>, then the position's high half <code>3D</code> and segment <code>8A</code>. Segments are recycled once nothing needs them.</td></tr>
+<tr><td><code>wal_level</code><br><code>logical</code></td><td>How much the WAL records. <code>replica</code>, the default, is enough for physical replicas and point-in-time recovery. <code>logical</code> adds what decoding into row changes needs, and every CDC tool requires it. On RDS you set <code>rds.logical_replication = 1</code> and reboot (§03). It is necessary, not sufficient: CDC also needs a slot (§06), a role with replication rights (§03) and a key on every table (§07).</td></tr>
+<tr><td><code>written_since_init</code><br>245 GB</td><td>The distance from position <code>0/0</code>: roughly all WAL this cluster has produced in its life. Not what is on disk now; almost all of it was recycled long ago.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3 class="reveal">Reading WAL volume: how much replicas and CDC must read</h3>
+
 <p class="file reveal">monitoring/wal_volume.sql</p>
 
 <pre class="reveal"><code><span class="ln">1</span>  <span class="c">-- WAL volume since the last stats reset: what replicas and CDC must read</span>
@@ -335,8 +358,46 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
    412883104 | 21944751 |     5.3 | 96 GB       | 2026-12-10 00:00:03.418722+00
 (1 row)</pre></div>
 
+<div class="tablewrap reveal">
+<table>
+<thead><tr><th>Column</th><th>What it tells you</th></tr></thead>
+<tbody>
+<tr><td><code>wal_records</code><br>412,883,104</td><td>WAL records since <code>stats_reset</code>. A row change writes about one record, plus one per index it touches; a transaction writes many. It is not a transaction count.</td></tr>
+<tr><td><code>wal_fpi</code><br>21,944,751</td><td>Records that carry a whole 8 KB page: <b>full page images</b>, explained below.</td></tr>
+<tr><td><code>fpi_pct</code><br>5.3</td><td>The share of records that are full page images, <b>by count</b>. By bytes it is far higher, because each one carries up to 8 KB.</td></tr>
+<tr><td><code>wal_written</code><br>96 GB</td><td>WAL bytes since the reset. Over this week that is about 13.7 GB a day, or 585 MB an hour, and every replica and every CDC slot must read all of it. Size the CDC pipeline on this number, not on the row count of the tables you capture.</td></tr>
+<tr><td><code>stats_reset</code><br>2026-12-10</td><td>Where the counters start: one week here, not the server's lifetime.</td></tr>
+</tbody>
+</table>
+</div>
+
 <div class="prose reveal">
-<p>Two things about WAL volume matter downstream. First, a CDC pipeline must read all of it, including changes to tables it does not capture, because they are interleaved in the same log; a nightly batch job that rewrites a big table produces gigabytes that the slot must decode past. Second, the first change to a page after a checkpoint logs the whole 8 KB page (a <b>full page image</b>, <code>wal_fpi</code> above), so that a page torn by a crash can be restored. Frequent checkpoints mean more full page images, which is why <code>checkpoint_timeout</code> and <code>max_wal_size</code> are raised on write-heavy servers.</p>
+<p>Why size on <i>all</i> WAL? Because there is <b>one WAL for the whole server</b>, not one per table. Our refund sits in the same log as everything else that happened around it:</p>
+</div>
+
+<div class="tablewrap reveal">
+<table>
+<thead><tr><th>LSN</th><th>Change</th><th>What the CDC slot does with it</th></tr></thead>
+<tbody>
+<tr><td><code>3D/8A41C2F0</code></td><td>UPDATE <code>orders</code> 4400 (our refund)</td><td>decodes it and sends it</td></tr>
+<tr><td><code>3D/8A41C3F0</code></td><td>DELETE of 2 million old rows in <code>audit_logs</code>, a nightly purge</td><td>must read and decode every record of it, then drops it: <code>audit_logs</code> is not in the publication</td></tr>
+<tr><td><code>3E/1F0072A8</code></td><td>INSERT <code>orders</code> 4401</td><td>sends it, but only after it has worked through the purge</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="prose reveal">
+<p>The publication filters what is <i>sent</i>, not what is <i>read</i>. A nightly job that rewrites a big table nobody captures still produces gigabytes the slot must decode past, so CDC lag rises every night even though the captured tables were quiet. When you see that pattern, look at <code>pg_stat_wal</code> and at what ran at that hour before you look at the connector.</p>
+</div>
+
+<h3 class="reveal">Full page images, and why checkpoints change WAL volume</h3>
+
+<div class="prose reveal">
+<p>The <code>wal_fpi</code> column comes from a crash-safety rule. Disks write in units of 4 KB or less, so a crash in the middle of writing an 8 KB page can leave it half old, half new: a <b>torn page</b>. Replaying a small change record onto a torn page cannot repair it. So Postgres does this:</p><ol>
+<li>A checkpoint writes all dirty pages to the data files.</li>
+<li>The <b>first</b> change to each page after that checkpoint logs the whole page into the WAL: a full page image. If the page tears later, recovery restores it from that image.</li>
+<li>Further changes to the same page, until the next checkpoint, log only the change itself.</li>
+</ol><p>So more frequent checkpoints mean more first changes, more full page images, and more WAL for replicas and CDC to read. Write-heavy servers raise <code>checkpoint_timeout</code> (for example to 15 minutes) and <code>max_wal_size</code>; the price is a longer crash recovery and more space in <code>pg_wal/</code>. If most checkpoints are <i>requested</i> rather than timed (<code>num_requested</code> against <code>num_timed</code> in <code>pg_stat_checkpointer</code>, PostgreSQL 17+), <code>max_wal_size</code> is too small for the write load.</p>
 </div>
 
 <div class="def reveal">
@@ -351,7 +412,7 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
 <p>For data engineering this matters in two places: a pipeline that opens one connection per task can exhaust <code>max_connections</code> on the production database, and a job that relies on <code style="white-space:nowrap">SET work_mem</code> or a temporary table breaks behind a transaction-mode pooler.</p>
 </div>
 
-<div class="cx reveal"><span>COMMIT = <b>WAL on disk</b></span><span>LSN = <b>byte position</b></span><span>CDC needs <b>wal_level = logical</b></span></div>
+<div class="cx reveal"><span>COMMIT = <b>WAL on disk</b></span><span>LSN = <b>byte position</b></span><span>one WAL: <b>CDC reads all of it</b></span></div>
 
 <!-- ============================================================ 03 -->
 <p class="promptline">~/postgres <b>❯</b> the source · who may read what</p>
@@ -361,7 +422,26 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
 <p class="sectionsub reveal">A login per pipeline, SELECT on what it copies, replication rights only for CDC, and guard rails on all of them</p>
 
 <div class="prose reveal">
-<p>A pipeline should never connect as the application's owner or the instance's master user. Those accounts can change and drop tables; a bug in an extract script, or a leaked credential, then becomes an outage. Give each pipeline its own <b>login role</b> with the least it needs, its password in a secrets manager (AWS Secrets Manager here) and rotated, and its name in <code>application_name</code> so you can find its sessions in <code>pg_stat_activity</code>. In Postgres a role is both a user and a group; privileges are granted on the database (<code>CONNECT</code>), the schema (<code>USAGE</code>) and each table (<code>SELECT</code>), and all three are needed. A batch extract role:</p>
+<p>A pipeline should never connect as the application's owner or as the instance's master user. Those accounts can change and drop tables, so a bug in an extract script, or a leaked password, becomes an outage. Instead, each pipeline gets its own <b>login role</b> with the least it needs:</p><ol>
+<li>its <b>own role</b>, so its permissions, its sessions and its cost (§10) are separate from every other tool's;</li>
+<li>its <b>password in a secrets manager</b> (AWS Secrets Manager here), rotated, never in a script;</li>
+<li>its <b>name</b> in <code>application_name</code>, so its sessions are easy to find in <code>pg_stat_activity</code>.</li>
+</ol><p>In Postgres a role is both a user and a group. Reading one table takes a grant at three levels, and each missing one has its own error:</p>
+</div>
+
+<div class="tablewrap reveal">
+<table>
+<thead><tr><th>Level</th><th>Grant</th><th>The error without it</th></tr></thead>
+<tbody>
+<tr><td>database</td><td><code>CONNECT</code></td><td><code>permission denied for database shop</code></td></tr>
+<tr><td>schema</td><td><code>USAGE</code></td><td><code>permission denied for schema public</code></td></tr>
+<tr><td>table</td><td><code>SELECT</code></td><td><code>permission denied for table orders</code></td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="prose reveal">
+<p>A batch extract role with all three, and its guard rails:</p>
 </div>
 
 <p class="file reveal">db/roles/etl_orders.sql · run by the DBA with psql -v etl_orders_password=...</p>
@@ -379,8 +459,15 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
 <span class="ln">11</span>  <span class="k">ALTER</span> ROLE etl_orders <span class="k">SET</span> application_name = <span class="g">'etl_orders'</span>;</code></pre>
 
 <div class="prose reveal">
-<p>The guard rails matter as much as the grants. <code>default_transaction_read_only</code> makes every transaction of the role read-only, so even a wrong statement cannot write. <code>statement_timeout</code> cancels a runaway query, and <code>idle_in_transaction_session_timeout</code> ends a session that opened a transaction and stopped, which would otherwise hold back cleanup for the whole database (§04). <code>CONNECTION LIMIT</code> stops a parallel extract from exhausting <code>max_connections</code>.</p>
-<p>The classic access bug comes the day after a release: <code>permission denied for table invoices</code>. <code>GRANT SELECT ON ALL TABLES</code> covers only tables that exist at that moment. For future tables, <b>default privileges</b> are needed, and they apply only to objects created by the role they name: set them for the role that runs the app's migrations, not for yourself:</p>
+<p>The guard rails in the second half matter as much as the grants, because the source is someone else's production database:</p><ol>
+<li><code>default_transaction_read_only = on</code>: every transaction of the role is read-only, so even a wrong statement cannot write.</li>
+<li><code>statement_timeout</code>: a runaway query is cancelled after 30 minutes instead of running all night.</li>
+<li><code>idle_in_transaction_session_timeout</code>: a session that opened a transaction and then stopped is ended after 5 minutes; left open, it would hold back cleanup for the whole database (§04).</li>
+<li><code>CONNECTION LIMIT 4</code>: a parallel extract, or a Spark job with too many partitions (§05), cannot use up <code>max_connections</code>.</li>
+</ol><p>The classic access bug comes the day after a release: <code>permission denied for table invoices</code>. Two rules explain it:</p><ol>
+<li><code>GRANT SELECT ON ALL TABLES IN SCHEMA</code> is a one-time grant. It covers the tables that exist at that moment, not tables created later.</li>
+<li>Tables created later need <b>default privileges</b>, and those apply only to objects created by the role they name. Set them for the role that runs the app's migrations, not for yourself:</li>
+</ol>
 </div>
 
 <p class="file reveal">db/roles/etl_readers.sql</p>
@@ -496,14 +583,18 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
 <p class="sectionsub reveal">Readers never block writers, but the oldest snapshot anyone holds decides what VACUUM may clean, everywhere</p>
 
 <div class="prose reveal">
-<p>Postgres keeps old row versions instead of overwriting rows. An UPDATE writes a new version of the row and marks the old one as replaced; a DELETE only marks. Each transaction reads through a <b>snapshot</b> that decides which versions it may see, so a long read never blocks the application's writes, and they never block it. This is MVCC (multi-version concurrency control), and it is why an extract can run for an hour on a busy database without taking a single lock that matters.</p>
-<p>The cost appears later. The replaced versions are dead weight until <b>VACUUM</b> (usually autovacuum) removes them and makes their space reusable. VACUUM may only remove a version that no snapshot could still need. The cut-off, called the <b>xmin horizon</b>, is the oldest snapshot or transaction held anywhere in the database. One long transaction holds it back for every table, including tables it never read. A three-hour full extract of <code>orders</code>, seen from the source:</p>
+<p>Go back to the refund in §02. The UPDATE did not overwrite order 4400: it wrote a new version and marked the old one as replaced. That is <b>MVCC</b> (multi-version concurrency control), and it decides what a read costs the source:</p><ol>
+<li>Every transaction reads through a <b>snapshot</b>: a note of which transactions had committed when it started. It sees the versions those transactions wrote and ignores anything newer.</li>
+<li>So a reader never waits for a writer, and a writer never waits for a reader. An extract can read <code>orders</code> for an hour while the shop keeps refunding orders, without a lock that matters.</li>
+<li>The old version of order 4400 is now dead weight. <b>VACUUM</b> (usually autovacuum) removes it and makes its space reusable, but only once no snapshot could still need it.</li>
+<li>That cut-off is the <b>xmin horizon</b>: the oldest snapshot or transaction held anywhere in the database. VACUUM may not remove any version newer than it, in any table.</li>
+</ol><p>Step 4 is the trap: one long transaction holds the horizon back for every table, including tables it never read. A three-hour full extract of <code>orders</code>, seen from the source:</p>
 </div>
 
 <p class="file reveal">monitoring/horizon_holders.sql</p>
 
 <pre class="reveal"><code><span class="ln">1</span>  <span class="c">-- who holds back VACUUM: the oldest snapshots and open transactions</span>
-<span class="ln">2</span>  <span class="k">SELECT</span> pid, usename, application_name, state,
+<span class="ln">2</span>  <span class="k">SELECT</span> pid, application_name, state,
 <span class="ln">3</span>         now() - xact_start       <span class="k">AS</span> xact_age,
 <span class="ln">4</span>         age(backend_xmin)        <span class="k">AS</span> xmin_age,
 <span class="ln">5</span>         left(query, 17)          <span class="k">AS</span> query
@@ -512,11 +603,11 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
 <span class="ln">8</span>  <span class="k">ORDER</span> <span class="k">BY</span> greatest(age(backend_xmin), age(backend_xid)) <span class="k">DESC</span>
 <span class="ln">9</span>  <span class="k">LIMIT</span> 3;</code></pre>
 
-<div class="res reveal"><p class="cap">example output · during a full extract</p><pre class="plan">  pid  |  usename   | application_name |        state        | xact_age | xmin_age |       query
--------+------------+------------------+---------------------+----------+----------+-------------------
- 48211 | etl_orders | etl_orders       | active              | 03:12:44 |  9184402 | COPY (SELECT orde
- 50377 | app        | checkout         | active              | 00:00:00 |        3 | UPDATE public.ord
- 50402 | app        | checkout         | idle in transaction | 00:00:01 |        2 | SELECT * FROM pub
+<div class="res reveal"><p class="cap">example output · during a full extract</p><pre class="plan">  pid  | application_name |        state        | xact_age | xmin_age |       query
+-------+------------------+---------------------+----------+----------+-------------------
+ 48211 | etl_orders       | active              | 03:12:44 |  9184402 | COPY (SELECT orde
+ 50377 | checkout         | active              | 00:00:00 |        3 | UPDATE public.ord
+ 50402 | checkout         | idle in transaction | 00:00:01 |        2 | SELECT * FROM pub
 (3 rows)</pre></div>
 
 <pre class="reveal"><code><span class="ln">1</span>  <span class="k">VACUUM</span> (VERBOSE) public.orders;</code></pre>
@@ -566,7 +657,8 @@ removable cutoff: 88213405, which was 9184402 XIDs old when operation ended</pre
 </div>
 
 <div class="prose reveal">
-<p>That makes long extracts a design decision, not an accident: chunk them by key so each transaction is short (§05), run them on a replica, or replace them with CDC. Transaction IDs add a hard limit: they are 32-bit, so a horizon held for days also stops <b>freezing</b>, and a database whose oldest unfrozen ID approaches about two billion transactions refuses new writes to protect itself. <code>age(datfrozenxid)</code> per database, or the RDS metric <code>MaximumUsedTransactionIDs</code>, shows how close it is (§10).</p>
+<p>That makes long extracts a design decision, not an accident: chunk them by key so each transaction is short (§05), run them on a replica, or replace them with CDC.</p>
+<p>Transaction IDs add a hard limit: they are 32-bit, so a horizon held for days also stops <b>freezing</b>, and a database whose oldest unfrozen ID approaches about two billion transactions refuses new writes to protect itself. <code>age(datfrozenxid)</code> per database, or the RDS metric <code>MaximumUsedTransactionIDs</code>, shows how close it is (§10).</p>
 </div>
 
 <h3 class="reveal">Reading from a replica instead</h3>
@@ -604,10 +696,20 @@ DETAIL:  User query might have needed to see row versions that must be removed.<
 
 <h2 id="s05" class="reveal"><span class="hico"><svg class="ico"><use href="#i-search"/></svg></span><span class="n">05.</span><span>Batch extracts that miss nothing</span></h2>
 
-<p class="sectionsub reveal">Watermarks, late commits, deletes, chunks and consistent snapshots: where simple extracts go wrong</p>
+<p class="sectionsub reveal">Watermarks, late commits, deletes, chunks, consistent snapshots, and what changes when Spark does the reading</p>
 
 <div class="prose reveal">
-<p>Batch extraction is still the right tool for many tables: small ones, reference data, tables that change slowly, or sources where nobody will grant replication rights. A batch extract is a query that writes its result somewhere. The fastest way to get rows out of Postgres is <code>COPY ... TO STDOUT</code>, which streams them in one command without a row-by-row protocol, and the simplest production shape is a shell step that pipes it straight to object storage. The scheduler passes the window; the credentials come from a <code>pg_service.conf</code> entry and the secrets manager:</p>
+<p>A <b>batch extract</b> is a query that runs on a schedule and writes its result somewhere, usually object storage. It is still the right tool for many tables:</p><ol>
+<li>small tables and reference data, where copying everything each time is cheap;</li>
+<li>tables that change slowly, where a daily copy is fresh enough;</li>
+<li>sources where nobody will grant replication rights, so CDC (§06) is not an option.</li>
+</ol><p>It goes wrong in a few well-known ways: it misses rows, misses deletes, or hurts the source while it runs. This section goes through each, then looks at the same extract done by Spark.</p>
+</div>
+
+<h3 class="reveal">The shape: one pipe from Postgres to S3</h3>
+
+<div class="prose reveal">
+<p>The fastest way to get rows out of Postgres is <code>COPY ... TO STDOUT</code>. The simplest production shape is a shell step that pipes it straight to object storage. The scheduler passes the window:</p>
 </div>
 
 <p class="file reveal">extract/orders_window.sh</p>
@@ -633,8 +735,27 @@ DETAIL:  User query might have needed to see row versions that must be removed.<
 <span class="ln">7</span>      <span class="k">AND</span> updated_at &lt;  :<span class="g">'until'</span>::timestamptz
 <span class="ln">8</span>  ) <span class="k">TO</span> STDOUT <span class="k">WITH</span> (<span class="k">FORMAT</span> csv, HEADER);</code></pre>
 
+<div class="tablewrap reveal">
+<table>
+<thead><tr><th>Piece</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>COPY (...) TO STDOUT</code></td><td>Postgres streams the result to the <i>client</i>, here <code>psql</code>, in the COPY protocol: one command, no per-row round trips. It is not <code>COPY ... TO '/path'</code>, which writes a file on the database server, needs the <code>pg_write_server_files</code> role, and is not available on RDS at all.</td></tr>
+<tr><td><code>| gzip | aws s3 cp -</code></td><td>Rows flow through three processes and land in S3 without a local file or a Python process holding them; memory stays flat whatever the size. The <code>-</code> means "read from stdin".</td></tr>
+<tr><td><code>set -euo pipefail</code></td><td>Stop on the first error, including an error in the middle of the pipe. Without <code>pipefail</code>, a <code>psql</code> that failed halfway followed by a successful upload would report success for a truncated file.</td></tr>
+<tr><td><code>service=shop_etl_orders</code></td><td>Host, port, database and user come from <code>pg_service.conf</code>, the password from the secrets manager: nothing in the script.</td></tr>
+<tr><td><code>dt=${since:0:10}</code></td><td>Each window writes its own path. A failed run is simply rerun and overwrites its own file; it never adds a second copy.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3 class="reveal">Watermarks, and the three ways they miss changes</h3>
+
 <div class="prose reveal">
-<p>Notice the lookback. The obvious incremental extract, rows whose <code>updated_at</code> is newer than the last run's maximum, has three holes. It never sees <b>hard deletes</b>. It sees only the last state of a row that changed several times between runs. And it silently skips rows from <b>transactions that committed late</b>, because <code>now()</code> is the transaction's start time, not its commit time:</p>
+<p>To read only what changed, an extract remembers a <b>watermark</b>: how far it got last time, usually the largest <code>updated_at</code> it saw. The next run asks for <code>WHERE updated_at &gt; :last_watermark</code>. That obvious query has three holes.</p>
+</div>
+
+<div class="prose reveal">
+<p><b>Hole 1: late commits.</b> <code>now()</code>, and so <code>updated_at</code>, is the time the transaction <i>started</i>, not when it committed. A row can become visible after the extract has already moved its watermark past that row's timestamp:</p>
 </div>
 
 <div class="tablewrap reveal">
@@ -651,8 +772,114 @@ DETAIL:  User query might have needed to see row versions that must be removed.<
 </div>
 
 <div class="prose reveal">
-<p>A lookback longer than your longest write transaction, with a loader that merges by key, closes the late-commit hole. Deletes need either soft deletes in the application, a periodic comparison of keys (export all primary keys, anti-join them in the lake), or log-based CDC (§06), which reads commits in commit order, deletes included, and has none of these holes. And the column itself must be trustworthy: an <code>updated_at</code> that one code path forgets to set, or that a trigger does not maintain, loses changes silently.</p>
-<p><b>Large tables</b> need short transactions, because one long read holds the horizon for the whole database (§04). Read them in chunks by primary key (<b>keyset pagination</b>): each chunk starts after the last key read, so it is one index range scan however deep into the table it is. <code>OFFSET</code> pagination reads and discards every row before the offset, so the last chunk of a big table reads the whole table:</p>
+<p><b>Hole 2: hard deletes.</b> If the application runs <code>DELETE FROM orders WHERE order_id = 2</code>, the row is gone. No query can return a row that no longer exists, so the extract never hears about it, and the lake keeps order 2 forever.</p>
+<p><b>Hole 3: several changes between runs.</b> An order that went pending, paid, shipped and delivered between the 09:00 and 11:00 runs is read once, as delivered. That is fine for a table of current state, and wrong for anything that needs the history, such as time in each status.</p>
+</div>
+
+<div class="tablewrap reveal">
+<table>
+<thead><tr><th>You need</th><th>Watermark batch</th><th>Log-based CDC (§06)</th></tr></thead>
+<tbody>
+<tr><td>the latest state of each row</td><td>yes</td><td>yes</td></tr>
+<tr><td>every intermediate change</td><td>no</td><td>yes, each commit</td></tr>
+<tr><td>hard deletes</td><td>no</td><td>yes, as delete events</td></tr>
+<tr><td>rows from late commits</td><td>only with a lookback (below)</td><td>yes, in commit order</td></tr>
+<tr><td>from the source</td><td>a query per run</td><td>a replication slot that must be read</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3 class="reveal">Closing the holes: a window with a lookback, and a merge</h3>
+
+<div class="prose reveal">
+<p>The extract above does two things differently. First, it does not use the largest <code>updated_at</code> it saw; the scheduler passes each run's <b>data interval</b> (<code>since</code>, <code>until</code>), so any window can be rerun on its own. Second, it reads 15 minutes <b>before</b> the interval, the <b>lookback</b>, so consecutive runs overlap:</p>
+</div>
+
+<div class="tablewrap reveal">
+<table>
+<thead><tr><th>Run</th><th>Data interval</th><th>Rows it reads (15-minute lookback)</th></tr></thead>
+<tbody>
+<tr><td>run 1</td><td>09:00 to 10:00</td><td>08:45 to 10:00</td></tr>
+<tr><td>run 2</td><td>10:00 to 11:00</td><td>09:45 to 11:00</td></tr>
+<tr><td>run 3</td><td>11:00 to 12:00</td><td>10:45 to 12:00</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="prose reveal">
+<p>Now replay the late commit: a row stamped 09:58 that commits at 10:03, after run 1 has finished, is still inside run 2's 09:45 start, so it is copied. The overlap means some rows are read twice, so the <b>loader must merge by key</b> instead of appending:</p>
+</div>
+
+<p class="file reveal">glue/sql/merge_orders_batch.sql · the loader, Spark SQL on the lake</p>
+
+<pre class="reveal"><code><span class="ln">1</span>  <span class="c">-- one window's rows, newest per order_id, merged into the lake table;</span>
+<span class="ln">2</span>  <span class="c">-- the guard keeps a re-read older row from overwriting a newer one</span>
+<span class="ln">3</span>  <span class="k">MERGE</span> <span class="k">INTO</span> silver.orders <span class="k">AS</span> t
+<span class="ln">4</span>  <span class="k">USING</span> staged_orders <span class="k">AS</span> s
+<span class="ln">5</span>  <span class="k">ON</span> t.order_id = s.order_id
+<span class="ln">6</span>  <span class="k">WHEN</span> <span class="k">MATCHED</span> <span class="k">AND</span> s.updated_at &gt;= t.updated_at <span class="k">THEN</span> <span class="k">UPDATE</span> <span class="k">SET</span> *
+<span class="ln">7</span>  <span class="k">WHEN</span> <span class="k">NOT</span> <span class="k">MATCHED</span> <span class="k">THEN</span> <span class="k">INSERT</span> *;</code></pre>
+
+<div class="prose reveal">
+<p>Two conditions make this safe. The lookback must be longer than your longest write transaction (a statement timeout on the application's role puts a ceiling on it). And <code>updated_at</code> must be set on <i>every</i> write; one code path that forgets it loses changes silently. A trigger removes that risk:</p>
+</div>
+
+<p class="file reveal">db/migrations/0048_orders_updated_at.sql</p>
+
+<pre class="reveal"><code><span class="ln">1</span>  <span class="c">-- every code path that writes orders gets updated_at, whether it remembers or not</span>
+<span class="ln">2</span>  <span class="k">CREATE</span> FUNCTION set_updated_at() RETURNS trigger LANGUAGE plpgsql <span class="k">AS</span> $$
+<span class="ln">3</span>  BEGIN
+<span class="ln">4</span>    NEW.updated_at := now();
+<span class="ln">5</span>    RETURN NEW;
+<span class="ln">6</span>  <span class="k">END</span> $$;
+<span class="ln">7</span>  
+<span class="ln">8</span>  <span class="k">CREATE</span> TRIGGER orders_updated_at BEFORE <span class="k">UPDATE</span> <span class="k">ON</span> public.orders
+<span class="ln">9</span>    <span class="k">FOR</span> EACH <span class="k">ROW</span> EXECUTE FUNCTION set_updated_at();</code></pre>
+
+<h3 class="reveal">Deletes: three options</h3>
+
+<div class="tablewrap reveal">
+<table>
+<thead><tr><th>Option</th><th>How it works</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><td>Soft delete</td><td>The application sets <code>deleted_at</code> (and <code>updated_at</code>) instead of deleting; the next window picks the row up like any update.</td><td>An application change, and every code path must follow it.</td></tr>
+<tr><td>Key comparison</td><td>Regularly export every primary key and compare with the lake: keys the lake has and the source does not are deletes.</td><td>Reads every key, but only the key: an index-only scan.</td></tr>
+<tr><td>Log-based CDC</td><td>A DELETE arrives as an event, in commit order (§06).</td><td>A replication slot to run and watch.</td></tr>
+</tbody>
+</table>
+</div>
+
+<p class="file reveal">glue/sql/find_hard_deletes.sql · Spark SQL on the lake</p>
+
+<pre class="reveal"><code><span class="ln">1</span>  <span class="c">-- rows the lake still has but the source no longer does: hard deletes.</span>
+<span class="ln">2</span>  <span class="c">-- staged_order_keys is a COPY of every order_id, exported at :keys_exported_at;</span>
+<span class="ln">3</span>  <span class="c">-- newer lake rows are skipped, they may have arrived after the export</span>
+<span class="ln">4</span>  <span class="k">SELECT</span> l.order_id
+<span class="ln">5</span>  <span class="k">FROM</span> silver.orders <span class="k">AS</span> l
+<span class="ln">6</span>  <span class="k">LEFT</span> ANTI <span class="k">JOIN</span> staged_order_keys <span class="k">AS</span> k <span class="k">ON</span> l.order_id = k.order_id
+<span class="ln">7</span>  <span class="k">WHERE</span> l.updated_at &lt; :keys_exported_at;</code></pre>
+
+<h3 class="reveal">Big tables: keyset chunks, never OFFSET</h3>
+
+<div class="prose reveal">
+<p>For an initial copy of a large table, one <code>SELECT *</code> is the wrong shape: it is one transaction that runs for hours, holds the cleanup horizon for the whole database while it runs (§04), and starts from zero if it fails. Read it in <b>chunks</b> instead, each in its own short transaction. How you find the next chunk matters:</p>
+</div>
+
+<div class="tablewrap reveal">
+<table>
+<thead><tr><th>Chunk</th><th>OFFSET: rows read</th><th>Keyset: rows read</th></tr></thead>
+<tbody>
+<tr><td>1st, <code>LIMIT 200000 OFFSET 0</code></td><td>200,000</td><td>200,000</td></tr>
+<tr><td>2nd, <code>OFFSET 200000</code></td><td>400,000</td><td>200,000</td></tr>
+<tr><td>51st, <code>OFFSET 10000000</code></td><td>10,200,000</td><td>200,000</td></tr>
+<tr><td>500th, the last of 100 million</td><td>100,000,000</td><td>200,000</td></tr>
+<tr><td>all 500 chunks</td><td>about 25 billion</td><td>100 million</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="prose reveal">
+<p><code>OFFSET</code> tells Postgres "skip this many rows", and the only way to skip rows is to read them. <b>Keyset pagination</b> tells it "start after the last key I read": with an index on the key, Postgres jumps straight to that key and reads the next 200,000, however deep into the table it is. The orchestrator stores the last <code>order_id</code> of every finished chunk, so a failed backfill resumes where it stopped:</p>
 </div>
 
 <p class="file reveal">extract/orders_chunk.sql · repeated with the last order_id of the previous chunk</p>
@@ -668,7 +895,28 @@ DETAIL:  User query might have needed to see row versions that must be removed.<
 <span class="ln">9</span>  ) <span class="k">TO</span> STDOUT <span class="k">WITH</span> (<span class="k">FORMAT</span> csv);</code></pre>
 
 <div class="prose reveal">
-<p>Chunks are separate transactions, so they do not see one consistent state: a row updated between two chunks can appear in its old or new version. That is fine when the loader merges by key and later runs catch up. When several tables or several workers must read exactly the same state, for an initial load or a reconciliation, Postgres can share one snapshot between sessions:</p>
+<p>The key must be unique and indexed. When it is not unique on its own, add a tie-breaker and compare both at once: <code>WHERE (created_at, order_id) &gt; (:last_ts, :last_id) ORDER BY created_at, order_id</code>, with an index on <code>(created_at, order_id)</code>.</p>
+</div>
+
+<h3 class="reveal">Chunks see different moments; a shared snapshot fixes that</h3>
+
+<div class="prose reveal">
+<p>Each chunk is its own transaction, so each sees the table as it was when that chunk started:</p>
+</div>
+
+<div class="tablewrap reveal">
+<table>
+<thead><tr><th>Time</th><th>What happens</th><th>Effect on the copy</th></tr></thead>
+<tbody>
+<tr><td>10:00</td><td>chunk 1 copies orders 1 to 200,000</td><td>order 150,000 copied as <i>pending</i></td></tr>
+<tr><td>10:05</td><td>the application marks order 150,000 <i>paid</i></td><td>the copy keeps <i>pending</i></td></tr>
+<tr><td>10:10</td><td>chunk 2 copies orders 200,001 to 400,000</td><td>sees every commit up to 10:10</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="prose reveal">
+<p>The finished copy is a mix of moments. That is fine when the loader merges by key and a later incremental run, or a CDC stream started <i>before</i> the backfill, catches up. When several workers or several tables must read exactly one moment, for an initial load or a reconciliation, Postgres can share one snapshot between sessions:</p>
 </div>
 
 <p class="file reveal">runbooks/parallel_snapshot_copy.sql</p>
@@ -684,6 +932,15 @@ DETAIL:  User query might have needed to see row versions that must be removed.<
 <span class="ln">9</span>  COMMIT;</code></pre>
 
 <div class="prose reveal">
+<p>The order of events:</p><ol>
+<li>The coordinator opens a <code>REPEATABLE READ</code> transaction and exports its snapshot as an id.</li>
+<li>Each worker opens its own transaction and imports that id: from now on it sees exactly what the coordinator saw, whenever it reads.</li>
+<li>The coordinator must stay open until every worker has imported the id; after that it may commit.</li>
+<li>Each worker keeps the old snapshot until its own transaction ends, so the horizon (§04) is held for as long as the slowest worker runs.</li>
+</ol>
+</div>
+
+<div class="prose reveal">
 <p>The exporting transaction must stay open until every worker has imported the snapshot, and an open snapshot holds the xmin horizon (§04), so a long initial copy of a large database bloats busy tables while it runs. Debezium's incremental snapshots avoid that by copying in chunks interleaved with the stream.</p>
 </div>
 
@@ -691,12 +948,121 @@ DETAIL:  User query might have needed to see row versions that must be removed.<
 <p><code>pg_dump</code> uses the same mechanism: <code>pg_dump -j 8 -Fd</code> dumps tables in parallel from one synchronized snapshot. Two more decisions finish a batch design. Read from a replica when the extract is large (§04), and write each window to its own path, named by the window, so a rerun replaces its own output instead of adding to it.</p>
 </div>
 
+<h3 class="reveal">The same extract from Spark over JDBC: what Postgres sees</h3>
+
+<div class="prose reveal">
+<p>Many teams do not write <code>psql</code> steps; they read Postgres from a Spark job, on Glue or Databricks, with <code>spark.read.format("jdbc")</code>. On the database it is still a <code>SELECT</code>, but Spark decides how many queries run, how the table is split, and how rows are fetched, and its defaults surprise people. A full copy as a Glue job:</p>
+</div>
+
+<p class="file reveal">glue/jobs/orders_full_copy.py · Glue 5.0, PySpark</p>
+
+<pre class="reveal"><code><span class="ln"> 1</span>  <span class="g">"""Full copy of public.orders from the reporting replica into bronze, 8 reads at once.</span>
+<span class="ln"> 2</span>  <span class="g"></span>
+<span class="ln"> 3</span>  <span class="g">Airflow passes the bounds from SELECT min(order_id), max(order_id) on the replica.</span>
+<span class="ln"> 4</span>  <span class="g">"""</span>
+<span class="ln"> 5</span>  <span class="k">import</span> json
+<span class="ln"> 6</span>  <span class="k">import</span> sys
+<span class="ln"> 7</span>  
+<span class="ln"> 8</span>  <span class="k">import</span> boto3
+<span class="ln"> 9</span>  <span class="k">from</span> awsglue.context <span class="k">import</span> GlueContext
+<span class="ln">10</span>  <span class="k">from</span> awsglue.utils <span class="k">import</span> getResolvedOptions
+<span class="ln">11</span>  <span class="k">from</span> pyspark.context <span class="k">import</span> SparkContext
+<span class="ln">12</span>  
+<span class="ln">13</span>  args = getResolvedOptions(sys.argv, [<span class="g">"JOB_NAME"</span>, <span class="g">"min_id"</span>, <span class="g">"max_id"</span>])
+<span class="ln">14</span>  spark = GlueContext(SparkContext.getOrCreate()).spark_session
+<span class="ln">15</span>  db = json.loads(boto3.client(<span class="g">"secretsmanager"</span>)          <span class="c"># the secret names the replica</span>
+<span class="ln">16</span>                  .get_secret_value(SecretId=<span class="g">"prod/shop/etl_orders"</span>)[<span class="g">"SecretString"</span>])
+<span class="ln">17</span>  
+<span class="ln">18</span>  orders = (spark.read.format(<span class="g">"jdbc"</span>)
+<span class="ln">19</span>            .option(<span class="g">"url"</span>, <span class="g">f"jdbc:postgresql://&#123;db['host']&#125;:&#123;db['port']&#125;/shop"</span>
+<span class="ln">20</span>                           <span class="g">"?ApplicationName=glue_orders_full&amp;sslmode=require"</span>)
+<span class="ln">21</span>            .option(<span class="g">"user"</span>, db[<span class="g">"username"</span>])
+<span class="ln">22</span>            .option(<span class="g">"password"</span>, db[<span class="g">"password"</span>])
+<span class="ln">23</span>            .option(<span class="g">"dbtable"</span>, <span class="g">"public.orders"</span>)
+<span class="ln">24</span>            .option(<span class="g">"partitionColumn"</span>, <span class="g">"order_id"</span>)     <span class="c"># numeric, date or timestamp</span>
+<span class="ln">25</span>            .option(<span class="g">"lowerBound"</span>, args[<span class="g">"min_id"</span>])       <span class="c"># the bounds split the range,</span>
+<span class="ln">26</span>            .option(<span class="g">"upperBound"</span>, args[<span class="g">"max_id"</span>])       <span class="c"># they do not filter rows</span>
+<span class="ln">27</span>            .option(<span class="g">"numPartitions"</span>, 8)                 <span class="c"># 8 tasks = 8 sessions</span>
+<span class="ln">28</span>            .option(<span class="g">"fetchsize"</span>, 10000)                 <span class="c"># stream; 0 = all rows in memory</span>
+<span class="ln">29</span>            .load())
+<span class="ln">30</span>  
+<span class="ln">31</span>  orders.writeTo(<span class="g">"glue_catalog.bronze.orders_full"</span>).createOrReplace()</code></pre>
+
+<div class="prose reveal">
+<p>What happens, step by step:</p><ol>
+<li>The <b>driver</b> connects once, only to learn the columns: it runs <code>SELECT * FROM public.orders WHERE 1=0</code>. It never looks at the data, so it does not know the key range; that is why you pass the bounds.</li>
+<li>Spark cuts the range from <code>lowerBound</code> to <code>upperBound</code> into <code>numPartitions</code> equal slices and writes one query per slice. The first and last slices are open-ended, so rows outside the bounds are still read, all of them by those two tasks.</li>
+<li>Each <b>task</b> opens its own connection and runs its own query: 8 tasks are 8 sessions on the source at the same time, each in its own transaction, with its own snapshot.</li>
+<li>Rows come back <code>fetchsize</code> at a time. The Postgres JDBC driver's default is 0, which means "load the whole result into memory first": without the option, each task holds its 12.5 million rows in executor memory and the job dies.</li>
+<li>Filters and column choices you write after <code>load()</code> are pushed into every query: <code>orders.where("updated_at &gt;= '2026-12-17'")</code> becomes part of each slice's <code>WHERE</code>.</li>
+</ol>
+</div>
+
+<figure class="diagram reveal">
+<svg viewBox="0 0 880 420" role="img" aria-label="A Spark job reads public.orders over JDBC with 8 partitions. The driver only reads the schema and splits order_id 1 to 100 million into 8 equal ranges. Each of the 8 tasks opens its own connection to the replica and runs its own SELECT for its range, in its own transaction with its own snapshot, fetching 10,000 rows at a time." font-family="JetBrains Mono, ui-monospace, Menlo, Consolas, monospace"><defs><marker id="mk-c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28B9FF"/></marker><marker id="mk-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#FFB454"/></marker><marker id="mk-p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#A56BFF"/></marker><marker id="mk-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4FD18B"/></marker><marker id="mk-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5C78FF"/></marker></defs><text xml:space="preserve" x="440.0" y="30.0" font-size="14" font-weight="800" fill="#E7E7EE" text-anchor="middle" letter-spacing="1">SPARK OVER JDBC: ONE QUERY AND ONE SNAPSHOT PER PARTITION</text><rect x="12" y="150" width="172" height="136" rx="9" fill="#242739" stroke="#A56BFF" stroke-width="1.3"/><text xml:space="preserve" x="24.0" y="174.0" font-size="13" font-weight="800" fill="#E7E7EE" text-anchor="start">Spark driver</text><text xml:space="preserve" x="24.0" y="196.0" font-size="12" font-weight="400" fill="#B4B8CA" text-anchor="start">reads the schema</text><text xml:space="preserve" x="24.0" y="213.0" font-size="12" font-weight="400" fill="#B4B8CA" text-anchor="start">(WHERE 1=0) and</text><text xml:space="preserve" x="24.0" y="230.0" font-size="12" font-weight="400" fill="#B4B8CA" text-anchor="start">splits 1..100M</text><text xml:space="preserve" x="24.0" y="247.0" font-size="12" font-weight="400" fill="#B4B8CA" text-anchor="start">into 8 ranges</text><rect x="214" y="52" width="290" height="356" rx="14" fill="none" stroke="#A56BFF" stroke-width="1.5" stroke-dasharray="5 4"/><text xml:space="preserve" x="230.0" y="76.0" font-size="13" font-weight="800" fill="#A56BFF" text-anchor="start">EXECUTOR TASKS</text><rect x="530" y="52" width="338" height="356" rx="14" fill="none" stroke="#28B9FF" stroke-width="1.5" stroke-dasharray="5 4"/><text xml:space="preserve" x="546.0" y="76.0" font-size="13" font-weight="800" fill="#28B9FF" text-anchor="start">REPLICA: 8 SESSIONS</text><rect x="228" y="90" width="262" height="62" rx="9" fill="#242739" stroke="#454a66" stroke-width="1.3"/><text xml:space="preserve" x="240.0" y="114.0" font-size="13" font-weight="800" fill="#E7E7EE" text-anchor="start">task 1</text><text xml:space="preserve" x="240.0" y="136.0" font-size="12" font-weight="400" fill="#B4B8CA" text-anchor="start">order_id &lt; 12.5M</text><rect x="544" y="90" width="310" height="62" rx="9" fill="#242739" stroke="#454a66" stroke-width="1.3"/><text xml:space="preserve" x="556.0" y="114.0" font-size="13" font-weight="800" fill="#E7E7EE" text-anchor="start">session 1</text><text xml:space="preserve" x="556.0" y="136.0" font-size="12" font-weight="400" fill="#B4B8CA" text-anchor="start">own snapshot, 4 min, fetch 10,000</text><path d="M490 121 L544 121" fill="none" stroke="#28B9FF" stroke-width="1.8" marker-end="url(#mk-c)"/><path d="M184 218 L200 218 L200 121 L228 121" fill="none" stroke="#A56BFF" stroke-width="1.8" marker-end="url(#mk-p)"/><rect x="228" y="168" width="262" height="62" rx="9" fill="#242739" stroke="#454a66" stroke-width="1.3"/><text xml:space="preserve" x="240.0" y="192.0" font-size="13" font-weight="800" fill="#E7E7EE" text-anchor="start">task 2</text><text xml:space="preserve" x="240.0" y="214.0" font-size="12" font-weight="400" fill="#B4B8CA" text-anchor="start">12.5M to 25M</text><rect x="544" y="168" width="310" height="62" rx="9" fill="#242739" stroke="#454a66" stroke-width="1.3"/><text xml:space="preserve" x="556.0" y="192.0" font-size="13" font-weight="800" fill="#E7E7EE" text-anchor="start">session 2</text><text xml:space="preserve" x="556.0" y="214.0" font-size="12" font-weight="400" fill="#B4B8CA" text-anchor="start">own snapshot, 4 min, fetch 10,000</text><path d="M490 199 L544 199" fill="none" stroke="#28B9FF" stroke-width="1.8" marker-end="url(#mk-c)"/><path d="M184 218 L200 218 L200 199 L228 199" fill="none" stroke="#A56BFF" stroke-width="1.8" marker-end="url(#mk-p)"/><rect x="228" y="246" width="262" height="62" rx="9" fill="#242739" stroke="#454a66" stroke-width="1.3"/><text xml:space="preserve" x="240.0" y="270.0" font-size="13" font-weight="800" fill="#E7E7EE" text-anchor="start">tasks 3 to 7</text><text xml:space="preserve" x="240.0" y="292.0" font-size="12" font-weight="400" fill="#B4B8CA" text-anchor="start">one range each</text><rect x="544" y="246" width="310" height="62" rx="9" fill="#242739" stroke="#454a66" stroke-width="1.3"/><text xml:space="preserve" x="556.0" y="270.0" font-size="13" font-weight="800" fill="#E7E7EE" text-anchor="start">sessions 3 to 7</text><text xml:space="preserve" x="556.0" y="292.0" font-size="12" font-weight="400" fill="#B4B8CA" text-anchor="start">one transaction each, fetch 10,000</text><path d="M490 277 L544 277" fill="none" stroke="#28B9FF" stroke-width="1.8" marker-end="url(#mk-c)"/><path d="M184 218 L200 218 L200 277 L228 277" fill="none" stroke="#A56BFF" stroke-width="1.8" marker-end="url(#mk-p)"/><rect x="228" y="324" width="262" height="62" rx="9" fill="#242739" stroke="#454a66" stroke-width="1.3"/><text xml:space="preserve" x="240.0" y="348.0" font-size="13" font-weight="800" fill="#E7E7EE" text-anchor="start">task 8</text><text xml:space="preserve" x="240.0" y="370.0" font-size="12" font-weight="400" fill="#B4B8CA" text-anchor="start">order_id &gt;= 87.5M</text><rect x="544" y="324" width="310" height="62" rx="9" fill="#242739" stroke="#454a66" stroke-width="1.3"/><text xml:space="preserve" x="556.0" y="348.0" font-size="13" font-weight="800" fill="#E7E7EE" text-anchor="start">session 8</text><text xml:space="preserve" x="556.0" y="370.0" font-size="12" font-weight="400" fill="#B4B8CA" text-anchor="start">own snapshot, 4 min, fetch 10,000</text><path d="M490 355 L544 355" fill="none" stroke="#28B9FF" stroke-width="1.8" marker-end="url(#mk-c)"/><path d="M184 218 L200 218 L200 355 L228 355" fill="none" stroke="#A56BFF" stroke-width="1.8" marker-end="url(#mk-p)"/></svg>
+<figcaption>Without <code>partitionColumn</code> there is one task, one connection and one query for the whole table: no parallelism, and the longest possible transaction.</figcaption>
+</figure>
+
+<div class="prose reveal">
+<p>You can watch it from the database side while the job runs:</p>
+</div>
+
+<p class="file reveal">monitoring/glue_jdbc_sessions.sql</p>
+
+<pre class="reveal"><code><span class="ln">1</span>  <span class="c">-- what the replica sees while the Glue job runs: one session per partition</span>
+<span class="ln">2</span>  <span class="k">SELECT</span> pid, now() - xact_start <span class="k">AS</span> xact_age,
+<span class="ln">3</span>         substring(query <span class="k">from</span> <span class="g">'WHERE (.*)$'</span>) <span class="k">AS</span> partition_range
+<span class="ln">4</span>  <span class="k">FROM</span> pg_stat_activity
+<span class="ln">5</span>  <span class="k">WHERE</span> application_name = <span class="g">'glue_orders_full'</span>
+<span class="ln">6</span>  <span class="k">ORDER</span> <span class="k">BY</span> pid;</code></pre>
+
+<div class="res reveal"><p class="cap">example output · four minutes into the copy</p><pre class="plan">  pid  | xact_age |                 partition_range
+-------+----------+--------------------------------------------------
+ 61201 | 00:04:12 | "order_id" &lt; 12500001 or "order_id" is null
+ 61202 | 00:04:12 | "order_id" &gt;= 12500001 AND "order_id" &lt; 25000001
+ 61203 | 00:04:12 | "order_id" &gt;= 25000001 AND "order_id" &lt; 37500001
+ 61204 | 00:04:11 | "order_id" &gt;= 37500001 AND "order_id" &lt; 50000001
+ 61205 | 00:04:11 | "order_id" &gt;= 50000001 AND "order_id" &lt; 62500001
+ 61206 | 00:04:11 | "order_id" &gt;= 62500001 AND "order_id" &lt; 75000001
+ 61207 | 00:04:11 | "order_id" &gt;= 75000001 AND "order_id" &lt; 87500001
+ 61208 | 00:04:11 | "order_id" &gt;= 87500001
+(8 rows)</pre></div>
+
+<div class="prose reveal">
+<p>Read the output the way a data engineer would:</p><ol>
+<li><b>Eight snapshots, not one.</b> The slices are read at slightly different moments, like keyset chunks, so the copy is consistent only per slice. Merge by key, or run CDC alongside; Spark has no built-in way to share one exported snapshot.</li>
+<li><b>Each slice is one long query.</b> 12.5 million rows each, minutes per transaction, so the horizon is held for as long as the slowest slice runs (§04). More partitions make each query shorter but open more connections.</li>
+<li><b>Slices are equal ranges, not equal row counts.</b> If old orders were deleted, or ids jump, some slices are nearly empty and one does most of the work.</li>
+<li><b>Eight sessions on the source.</b> Read from a replica and cap the role's <code>CONNECTION LIMIT</code> (§03), so a job with <code>numPartitions = 64</code> cannot take every connection.</li>
+<li><b>Incremental reads keep the watermark holes.</b> A pushed-down <code>updated_at</code> filter, or a Glue job bookmark on <code>updated_at</code>, is a watermark: it needs the same lookback and merge, and it still never sees hard deletes.</li>
+</ol>
+</div>
+
+<div class="tablewrap reveal">
+<table>
+<thead><tr><th></th><th>psql <code>COPY</code> in keyset chunks</th><th>Spark or Glue over JDBC</th></tr></thead>
+<tbody>
+<tr><td>How rows leave</td><td>COPY protocol, one stream per chunk</td><td>a normal query result, <code>fetchsize</code> rows at a time</td></tr>
+<tr><td>Parallelism</td><td>one chunk at a time, or a few scripts</td><td><code>numPartitions</code> queries at once</td></tr>
+<tr><td>Transaction length</td><td>seconds per chunk</td><td>as long as each slice takes</td></tr>
+<tr><td>How the table is split</td><td>exact chunk sizes by key</td><td>equal key ranges; uneven if keys are</td></tr>
+<tr><td>Output</td><td>files in S3, loaded by a later step</td><td>a DataFrame, transformed and written in the same job</td></tr>
+<tr><td>Good for</td><td>large initial copies, simple windows</td><td>when the extract feeds a Spark transform anyway</td></tr>
+</tbody>
+</table>
+</div>
+
 <div class="def reveal">
 <p class="t">They will ask: "How do you extract a 2 TB table from production without hurting it?"</p>
 <p style="margin:0">Not as one query. For the initial copy, read in primary-key chunks of short transactions, ideally on a replica with a long standby delay, with a role that has a statement timeout and a connection limit, streaming <code>COPY TO STDOUT</code> straight to object storage. If the copy must be consistent, share an exported snapshot and accept that it holds the horizon while it runs, or use the CDC connector's incremental snapshot, which copies in chunks interleaved with the stream. After that, read only changes: an incremental extract with a lookback and a merge, or CDC if deletes matter.</p>
 </div>
 
-<div class="cx reveal"><span>watermark + <b>lookback + merge</b></span><span>keyset, <b>never OFFSET</b></span><span>deletes need <b>CDC or keys</b></span></div>
+<div class="def reveal">
+<p class="t">They will ask: "A Glue job reading a 100-million-row Postgres table over JDBC runs out of memory, or one task never finishes. What do you check?"</p>
+<p style="margin:0">First, whether it is partitioned at all: without <code>partitionColumn</code>, bounds and <code>numPartitions</code>, one task reads the whole table through one connection. Then <code>fetchsize</code>: at the default of 0 the Postgres driver loads each task's whole result into memory. Then skew: the slices are equal key ranges, so gaps in the ids leave one task with most of the rows; pick bounds from the real min and max, or split on a better-distributed column. Finally, the source: each partition is a session and a transaction, so read from a replica and cap the role's connections.</p>
+</div>
+
+<div class="cx reveal"><span>watermark + <b>lookback + merge</b></span><span>keyset, <b>never OFFSET</b></span><span>JDBC: <b>one query per partition</b></span></div>
 
 <!-- ============================================================ 06 -->
 <p class="promptline">~/postgres <b>❯</b> getting data out · log-based CDC</p>
@@ -740,15 +1106,33 @@ DETAIL:  User query might have needed to see row versions that must be removed.<
 </figure>
 
 <div class="prose reveal">
-<p><b>Physical (streaming) replication</b> ships the WAL to a standby server that replays it, producing an exact copy of the whole cluster: every database, table and index. The standby can serve read-only queries (a <b>hot standby</b>) and can be promoted if the primary fails. <b>Logical replication</b> decodes the WAL into row changes (insert, update, delete) for chosen tables and applies them on another server, which stays writable and can have different indexes, other tables, even another major version. CDC tools such as AWS DMS and Debezium use the same logical decoding, below.</p>
+<p>The figure shows three readers of the WAL from §02, and they come in two kinds. Both start from the same log, but what they produce is different:</p>
+</div>
+
+<div class="tablewrap reveal">
+<table>
+<thead><tr><th></th><th>Physical replication</th><th>Logical replication and CDC</th></tr></thead>
+<tbody>
+<tr><td>What it sends</td><td>the WAL bytes, as written</td><td>row changes decoded from the WAL: insert, update, delete</td></tr>
+<tr><td>Scope</td><td>the whole cluster: every database, table and index</td><td>the tables in a publication</td></tr>
+<tr><td>The copy</td><td>an exact, read-only standby of the same major version</td><td>any target: another Postgres, Kafka, S3</td></tr>
+<tr><td>Used for</td><td>failover and read replicas (§04)</td><td>CDC with DMS or Debezium; upgrades across major versions</td></tr>
+<tr><td>Needs</td><td><code>wal_level = replica</code></td><td><code>wal_level = logical</code>, a slot, a key on each table (§07)</td></tr>
+<tr><td>Lag shows in</td><td><code>pg_stat_replication</code>, from <code>sent_lsn</code> to <code>replay_lsn</code></td><td><code>pg_replication_slots</code>, at <code>confirmed_flush_lsn</code></td></tr>
+</tbody>
+</table>
 </div>
 
 <div class="prose reveal">
-<p>A replica reports <code style="white-space:nowrap">pg_is_in_recovery() = true</code> and refuses writes. <code>pg_stat_replication</code> on the primary shows each standby and how far behind it is, from <code>sent_lsn</code> to <code>replay_lsn</code>. Replication is <b>asynchronous</b> by default: COMMIT on the primary does not wait for the standby, so a failover can lose the last moments of commits, and a read on the replica right after a write on the primary may not see it. <code>synchronous_standby_names</code> makes commits wait for chosen standbys, at the cost of commit latency.</p>
+<p>Both are asynchronous by default: <code>COMMIT</code> on the primary does not wait for any reader. So a failover can lose the last moments of commits, and a read on a replica right after a write on the primary may not see it yet. <code>synchronous_standby_names</code> makes commits wait for chosen standbys, at the cost of commit latency. A replica reports <code style="white-space:nowrap">pg_is_in_recovery() = true</code> and refuses writes.</p>
 </div>
 
 <div class="prose reveal">
-<p><b>Change data capture</b> reads every committed change from the WAL instead of querying tables. Postgres exposes it through <b>logical decoding</b>: with <code>wal_level = logical</code>, a <b>replication slot</b> with an <b>output plugin</b> turns WAL records into row changes. Debezium uses the built-in <code>pgoutput</code> plugin, which decodes the tables of a <b>publication</b>; AWS DMS uses <code>pglogical</code> or <code>test_decoding</code>. <code>test_decoding</code> prints changes as text, which makes it the quickest way to see what a connector receives, on a staging database:</p>
+<p><b>Change data capture</b> is step 7 of §02, seen up close. Three pieces work together:</p><ol>
+<li><code>wal_level = logical</code> makes the WAL carry enough to rebuild row changes (§02).</li>
+<li>A <b>replication slot</b> is a named reader position stored in the database: it remembers how far its consumer has confirmed, and keeps the WAL from there on.</li>
+<li>An <b>output plugin</b> turns WAL records into a format. Debezium uses the built-in <code>pgoutput</code>, which decodes the tables of a <b>publication</b>; AWS DMS uses <code>pglogical</code> or <code>test_decoding</code>.</li>
+</ol><p><code>test_decoding</code> prints changes as text, which makes it the quickest way to see what a connector receives. On a staging database, decode the refund from §02 and a delete:</p>
 </div>
 
 <p class="file reveal">runbooks/peek_decoding.sql · staging only</p>
@@ -772,7 +1156,25 @@ DETAIL:  User query might have needed to see row versions that must be removed.<
 (6 rows)</pre></div>
 
 <div class="prose reveal">
-<p>Each committed transaction arrives as BEGIN, its changes and COMMIT, in commit order, each at the LSN where it sits in the WAL. Uncommitted and rolled-back work never appears. The delete carries only the key, the table's default replica identity (§07). A consumer acknowledges the LSN it has processed, and the slot stores it as <code>confirmed_flush_lsn</code>. That is what makes CDC resumable: after a restart, the connector continues from the last confirmed LSN and nothing committed in between is lost. It is also the danger, because the slot keeps every WAL file from its <code>restart_lsn</code> on, whether or not anyone is reading. This is the first query to run when a source's disk is filling:</p>
+<p>Read the output line by line:</p><ol>
+<li>Each committed transaction arrives as <code>BEGIN</code>, its changes and <code>COMMIT</code>, in commit order, each at the LSN where it sits in the WAL. Uncommitted and rolled-back work never appears.</li>
+<li>The update carries the whole new row. The delete carries only the key, because the table's replica identity is the default, its primary key (§07).</li>
+<li>The consumer acknowledges the LSN it has stored, and the slot saves it as <code>confirmed_flush_lsn</code>. After a restart the connector continues from there, so nothing committed in between is lost. That is what makes CDC resumable.</li>
+</ol><p>The same memory is the danger. A slot keeps two positions, and the second decides what stays on disk:</p>
+</div>
+
+<div class="tablewrap reveal">
+<table>
+<thead><tr><th>Position</th><th>What it means</th></tr></thead>
+<tbody>
+<tr><td><code>confirmed_flush_lsn</code></td><td>how far the consumer has confirmed: everything before it is safely downstream</td></tr>
+<tr><td><code>restart_lsn</code></td><td>where decoding must restart after a reconnect, usually a little earlier: the start of the oldest transaction still open at the confirmed point. Every WAL file from here on is kept, whether or not anyone is reading</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="prose reveal">
+<p>This is the first query to run when a source's disk is filling:</p>
 </div>
 
 <p class="file reveal">monitoring/replication_slots.sql</p>
@@ -824,7 +1226,11 @@ ERROR:  can no longer access replication slot "dms_shop"
 DETAIL:  This replication slot has been invalidated due to "wal_removed".</pre></div>
 
 <div class="prose reveal">
-<p>The database is safe; the pipeline is not. The connector can no longer resume and must take a new initial snapshot and create a new slot, so the cap is a trade: size it above your largest transaction (a slot cannot advance past the middle of one, so one huge UPDATE can invalidate even a healthy slot) and below your free disk, and alert on slot lag long before either (§10). PostgreSQL 18 adds <code>idle_replication_slot_timeout</code>, which invalidates slots inactive for longer than a set time, for slots whose pipeline was retired without anyone dropping them.</p>
+<p>The database is safe; the pipeline is not. The connector can no longer resume: it must create a new slot and take a new initial snapshot. So the cap is a trade, sized between two limits:</p><ol>
+<li><b>above your largest transaction</b>: a slot cannot advance past the middle of a transaction, so one huge UPDATE can invalidate even a healthy slot;</li>
+<li><b>below your free disk</b>, so the cap acts before the disk is full;</li>
+<li>and <b>alert on slot lag</b> long before either (§10).</li>
+</ol><p>PostgreSQL 18 adds <code>idle_replication_slot_timeout</code>, which invalidates slots inactive for longer than a set time: a safety net for slots whose pipeline was retired without anyone dropping them.</p>
 </div>
 
 <h3 class="reveal">What an idle logical slot does not do</h3>
@@ -875,7 +1281,8 @@ DETAIL:  This replication slot has been invalidated due to "wal_removed".</pre><
 <p>Logical decoding works per row, so every captured table has to say how a row is identified. That is its <b>replica identity</b>: by default the primary key. An UPDATE or DELETE logs the identity columns of the old row, and the consumer finds the row to change by them. A table without a primary key has no identity, and once it is in a publication, the database refuses to update or delete its rows, so turning CDC on breaks the application's own writes:</p>
 </div>
 
-<div class="res reveal"><p class="cap">example output · the application's UPDATE, after clicks joined the publication</p><pre class="plan">ERROR:  cannot update table "clicks" because it does not have a replica identity and publishes updates
+<div class="res reveal"><p class="cap">example output · the application's UPDATE, after clicks joined the publication, wrapped to fit</p><pre class="plan">ERROR:  cannot update table "clicks" because it does not have a replica identity
+        and publishes updates
 HINT:  To enable updating the table, set REPLICA IDENTITY using ALTER TABLE.</pre></div>
 
 <div class="prose reveal">
@@ -908,14 +1315,31 @@ HINT:  To enable updating the table, set REPLICA IDENTITY using ALTER TABLE.</pr
 <span class="ln">5</span>  <span class="c">-- an append-only log with no natural key: log the whole old row instead</span>
 <span class="ln">6</span>  <span class="k">ALTER</span> <span class="k">TABLE</span> public.audit_log REPLICA IDENTITY <span class="k">FULL</span>;</code></pre>
 
+<div class="tablewrap reveal">
+<table>
+<thead><tr><th>Replica identity</th><th>What an UPDATE or DELETE logs of the old row</th><th>Use it when</th></tr></thead>
+<tbody>
+<tr><td><code>DEFAULT</code></td><td>the primary key columns</td><td>the table has a primary key: the normal case</td></tr>
+<tr><td><code>USING INDEX</code></td><td>the columns of a unique, non-null index</td><td>there is no primary key but a unique key</td></tr>
+<tr><td><code>FULL</code></td><td>the whole old row</td><td>there is no key at all, or consumers need a full "before" image; costs more WAL, and the consumer must still match rows without a key</td></tr>
+<tr><td><code>NOTHING</code></td><td>nothing</td><td>never on a published table: updates and deletes fail</td></tr>
+</tbody>
+</table>
+</div>
+
 <div class="prose reveal">
-<p>The four identities: <code>DEFAULT</code> (the primary key), <code>USING INDEX</code> (a unique, non-null index), <code>FULL</code> (the whole old row) and <code>NOTHING</code>. <code>FULL</code> works without a key and gives consumers a complete "before" image of every update and delete, at the price of more WAL, and the consumer must still find rows without a key. With <code>DEFAULT</code>, a delete carries only the key, which is why the lake keeps deletes as flags by key (see the AWS page's §10).</p>
+<p>With <code>DEFAULT</code>, a delete carries only the key, which is why the lake keeps deletes as flags by key (see the AWS page's §10).</p>
 </div>
 
 <h3 class="reveal">Large values: TOAST in a change stream</h3>
 
 <div class="prose reveal">
-<p>A row cannot span pages, so values above roughly 2 KB (long text, <code>jsonb</code>, <code>bytea</code>) are compressed and, if still too big, moved out of the row into a side table: <b>TOAST</b>. When an UPDATE does not change a TOASTed column, the WAL does not carry its value at all, so a CDC tool cannot send it. Debezium sends the placeholder <code>__debezium_unavailable_value</code> instead, and a merge that writes the change as it arrives overwrites good data with that string. Three fixes: <code>REPLICA IDENTITY FULL</code> on the table, so the old row, values included, is logged (Debezium still reports exceptions for some array columns); Debezium's reselect post-processor, which queries the missing value; or a merge that keeps the existing value when the placeholder arrives:</p>
+<p>A row cannot span pages, so values above roughly 2 KB (long <code>text</code>, <code>jsonb</code>, <code>bytea</code>) are compressed and, if still too big, moved out of the row into a side table: <b>TOAST</b>. That breaks CDC quietly:</p><ol>
+<li>The application updates a customer's <code>plan</code>, not their large <code>preferences</code> document.</li>
+<li>The WAL record carries only what it needs, and the unchanged TOASTed <code>preferences</code> value is not in it at all.</li>
+<li>The CDC tool cannot send a value it never received. Debezium sends the placeholder <code>__debezium_unavailable_value</code> instead.</li>
+<li>A merge that writes changes as they arrive overwrites good data in the lake with that string.</li>
+</ol><p>Three fixes: <code>REPLICA IDENTITY FULL</code> on the table, so the old row, values included, is logged (Debezium still reports exceptions for some array columns); Debezium's reselect post-processor, which queries the missing value from the source; or a merge that keeps the existing value when the placeholder arrives:</p>
 </div>
 
 <p class="file reveal">glue/sql/merge_customers.sql · Spark SQL in the silver job</p>
@@ -935,7 +1359,11 @@ HINT:  To enable updating the table, set REPLICA IDENTITY using ALTER TABLE.</pr
 <h3 class="reveal">Heartbeats, sequences, and failover</h3>
 
 <div class="prose reveal">
-<p><b>Heartbeats.</b> A slot advances only when its consumer confirms an LSN, and a consumer confirms only what it received. If the captured tables are quiet while the rest of the database is busy, the connector receives nothing, confirms nothing, and the slot retains all the WAL the other tables write. A heartbeat writes a tiny change on a timer, to a table in the publication, so there is always something to confirm. In Debezium that is <code>heartbeat.interval.ms</code> with a <code>heartbeat.action.query</code>; in DMS, the source endpoint's heartbeat settings:</p>
+<p><b>Heartbeats.</b> A slot can get stuck while its connector is perfectly healthy:</p><ol>
+<li>A slot advances only when its consumer confirms an LSN, and a consumer confirms only what it received.</li>
+<li>If the captured tables are quiet while the rest of the database is busy, the connector receives nothing and confirms nothing.</li>
+<li>So the slot keeps all the WAL the other tables write (§02), and lag grows on a pipeline that is working.</li>
+</ol><p>A <b>heartbeat</b> writes a tiny change on a timer to a table in the publication, so there is always something to confirm. In Debezium that is <code>heartbeat.interval.ms</code> with a <code>heartbeat.action.query</code>; in DMS, the source endpoint's heartbeat settings:</p>
 </div>
 
 <p class="file reveal">infra/dms/source-endpoint.json · DMS source endpoint settings</p>
@@ -1013,25 +1441,29 @@ HINT:  To enable updating the table, set REPLICA IDENTITY using ALTER TABLE.</pr
 <p class="file reveal">monitoring/source_contract.sql</p>
 
 <pre class="reveal"><code><span class="ln">1</span>  <span class="c">-- the source contract, as data: snapshot it daily and diff it in CI</span>
-<span class="ln">2</span>  <span class="k">SELECT</span> table_name, column_name, data_type,
+<span class="ln">2</span>  <span class="k">SELECT</span> column_name, data_type,
 <span class="ln">3</span>         numeric_precision, numeric_scale, is_nullable
 <span class="ln">4</span>  <span class="k">FROM</span> information_schema.columns
 <span class="ln">5</span>  <span class="k">WHERE</span> table_schema = <span class="g">'public'</span> <span class="k">AND</span> table_name = <span class="g">'orders'</span>
 <span class="ln">6</span>  <span class="k">ORDER</span> <span class="k">BY</span> ordinal_position;</code></pre>
 
-<div class="res reveal"><p class="cap">example output</p><pre class="plan"> table_name | column_name |        data_type         | numeric_precision | numeric_scale | is_nullable
-------------+-------------+--------------------------+-------------------+---------------+-------------
- orders     | order_id    | bigint                   |                64 |             0 | NO
- orders     | customer_id | integer                  |                32 |             0 | NO
- orders     | status      | USER-DEFINED             |                   |               | NO
- orders     | amount      | numeric                  |                12 |             2 | NO
- orders     | metadata    | jsonb                    |                   |               | YES
- orders     | created_at  | timestamp with time zone |                   |               | NO
- orders     | updated_at  | timestamp with time zone |                   |               | NO
+<div class="res reveal"><p class="cap">example output</p><pre class="plan"> column_name |        data_type         | numeric_precision | numeric_scale | is_nullable
+-------------+--------------------------+-------------------+---------------+-------------
+ order_id    | bigint                   |                64 |             0 | NO
+ customer_id | integer                  |                32 |             0 | NO
+ status      | USER-DEFINED             |                   |               | NO
+ amount      | numeric                  |                12 |             2 | NO
+ metadata    | jsonb                    |                   |               | YES
+ created_at  | timestamp with time zone |                   |               | NO
+ updated_at  | timestamp with time zone |                   |               | NO
 (7 rows)</pre></div>
 
 <div class="prose reveal">
-<p><b>Schema changes are the most common way CDC pipelines break</b>, because DDL is not replicated: logical decoding sends row changes only, so the consumer learns of a new column when the first row with it arrives, and of a rename when the old column stops appearing. The safe rule is <b>additive, and downstream first</b>: add a nullable column to the lake tables before the source, so the first change that carries it has somewhere to go. Everything else goes through <b>expand and contract</b>: to rename a column, add the new one, write both, backfill, move readers, and drop the old one releases later.</p>
+<p><b>Schema changes are the most common way CDC pipelines break</b>, because DDL is not replicated. Logical decoding sends row changes only, so the consumer finds out late:</p><ol>
+<li>about a new column, when the first row that carries it arrives;</li>
+<li>about a rename, when the old column stops appearing and an unknown one appears;</li>
+<li>about a dropped column, when it is simply missing from the next change.</li>
+</ol><p>Two rules keep that safe. <b>Additive, and downstream first</b>: add a nullable column to the lake tables before the source, so the first change that carries it has somewhere to go. Everything else goes through <b>expand and contract</b>: to rename a column, add the new one, write both, backfill, move readers, and drop the old one releases later.</p>
 </div>
 
 <div class="tablewrap reveal">
@@ -1073,7 +1505,7 @@ HINT:  To enable updating the table, set REPLICA IDENTITY using ALTER TABLE.</pr
 <p class="sectionsub reveal">Serving databases and reverse ETL: round trips and commits dominate load time, and reruns must change nothing</p>
 
 <div class="prose reveal">
-<p>Data engineers also write into Postgres: marts served to an application, feature tables, reverse ETL of lake results into the product database. Two costs dominate. Each <b>commit</b> waits for a WAL flush to disk, and each <b>statement</b> costs a network round trip and a parse. On a laptop, inserting 10,000 rows with a commit after each took 11.5 seconds, while <code>COPY</code> loaded 100,000 rows in 0.14 seconds: one command, one transaction, no per-row statement. So load with <code>COPY</code> (or <code>\copy</code> from a client) into a staging table, then write the target once, in SQL:</p>
+<p>Data engineers also write into Postgres: marts served to an application, feature tables, reverse ETL of lake results into the product database. Two costs dominate. Each <b>commit</b> waits for a WAL flush to disk, and each <b>statement</b> costs a network round trip and a parse. Row by row, with a commit after each, both costs are paid for every row. <code>COPY</code> pays them once: one command, one transaction, no per-row statement, and usually one to two orders of magnitude faster. So load with <code>COPY</code> (or <code>\copy</code> from a client) into a staging table, then write the target once, in SQL:</p>
 </div>
 
 <div class="tablewrap reveal">
@@ -1114,8 +1546,9 @@ HINT:  To enable updating the table, set REPLICA IDENTITY using ALTER TABLE.</pr
 <p>The <code>DISTINCT ON</code> step is not decoration. A batch that contains the same key twice cannot be upserted in one statement, because the second row would update a row the same command already wrote, and every pipeline meets this error eventually:</p>
 </div>
 
-<div class="res reveal"><p class="cap">example output · the same load without DISTINCT ON</p><pre class="plan">ERROR:  ON CONFLICT DO UPDATE command cannot affect row a second time
-HINT:  Ensure that no rows proposed for insertion within the same command have duplicate constrained values.</pre></div>
+<div class="res reveal"><p class="cap">example output · the same load without DISTINCT ON, wrapped to fit</p><pre class="plan">ERROR:  ON CONFLICT DO UPDATE command cannot affect row a second time
+HINT:  Ensure that no rows proposed for insertion within the same command have
+       duplicate constrained values.</pre></div>
 
 <div class="prose reveal">
 <p>The <code>WHERE</code> on the update skips rows that did not change, or that are older than what the table holds, which saves a dead row version and a WAL record per unchanged row (§04) and makes reruns and out-of-order loads harmless. When the source is a full snapshot and rows that disappeared must be deleted too, <code>MERGE</code> does the whole sync in one statement:</p>
@@ -1207,8 +1640,12 @@ HINT:  Ensure that no rows proposed for insertion within the same command have d
 (1 row)</pre></div>
 
 <div class="prose reveal">
-<p>Read it top to bottom. Both slots are active and less than a megabyte behind. The replica replays within 42 milliseconds. The 41-minute extract is expected; the admin session that has been <b>idle in transaction</b> for 17 minutes is not: it holds the horizon for the whole database and the row locks it took, and it would have been ended by an <code>idle_in_transaction_session_timeout</code> on its role (§03). The XID age of 92 million is far from the two-billion limit.</p>
-<p><code>pg_stat_statements</code> answers the other question owners ask: what do the pipelines cost us? It records every normalised statement with its calls and time, and needs <code>shared_preload_libraries = 'pg_stat_statements'</code> (enabled by default on RDS). Filter it by the pipelines' roles, and sort by total time, not by the mean: the query worth fixing is the one that uses the most server time overall:</p>
+<p>Read it top to bottom:</p><ol>
+<li><b>Slots:</b> both are active and less than a megabyte behind. Healthy.</li>
+<li><b>Replica:</b> it replays within 42 milliseconds. Healthy.</li>
+<li><b>Long transactions:</b> the 41-minute extract is expected. The admin session that has been <b>idle in transaction</b> for 17 minutes is not: it holds the horizon for the whole database and the row locks it took, and an <code>idle_in_transaction_session_timeout</code> on its role would have ended it (§03).</li>
+<li><b>Wraparound:</b> an XID age of 92 million is far from the two-billion limit.</li>
+</ol><p><code>pg_stat_statements</code> answers the other question owners ask: what do the pipelines cost us? It records every normalised statement with its calls and time, and needs <code>shared_preload_libraries = 'pg_stat_statements'</code> (enabled by default on RDS). Filter it by the pipelines' roles, and sort by total time, not by the mean: the query worth fixing is the one that uses the most server time overall:</p>
 </div>
 
 <p class="file reveal">monitoring/pipeline_cost.sql</p>
@@ -1477,7 +1914,7 @@ HINT:  Ensure that no rows proposed for insertion within the same command have d
 
 <footer class="reveal">
   <p style="margin-bottom:8px"><a href="../essentials.html">← Back to all articles</a></p>
-  <p style="color:#6b6b78;font-size:13px;margin-bottom:8px">6 generated diagrams · 29 code blocks, production style</p>
+  <p style="color:#6b6b78;font-size:13px;margin-bottom:8px">7 generated diagrams · 35 code blocks, production style</p>
   <p>© 2026 · Hao Tieu Kim · Built with GitHub Pages</p>
 </footer>
 
