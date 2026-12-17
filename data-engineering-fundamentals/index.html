@@ -7,7 +7,7 @@
 <meta name="description" content="The concepts behind every data engineering design and modeling round in 2026: the lifecycle, lakehouse tables and catalogs, ingestion and CDC, idempotency and late data, contracts, grain, semantic layers, quality, privacy, cost and data for AI."/>
 <meta property="og:type" content="article"/>
 <meta property="og:title" content="Data Engineering Fundamentals for Interviews"/>
-<meta property="og:description" content="The fundamentals interviewers probe in 2026, each shown with a small real run: columnar bytes, reruns, late data, contracts, grain, GDPR deletes and LLM pipelines."/>
+<meta property="og:description" content="The fundamentals interviewers probe in 2026, each shown with production SQL and dbt: columnar bytes, reruns, late data, contracts, grain, GDPR deletes and LLM pipelines."/>
 <meta property="og:url" content="https://haotieu2001.github.io/data-engineering-fundamentals/"/>
 <meta property="og:image" content="https://haotieu2001.github.io/og-cover.png"/>
 <meta property="og:image:width" content="1200"/>
@@ -15,7 +15,7 @@
 <meta property="og:image:alt" content="Data Engineering Fundamentals for Interviews"/>
 <meta name="twitter:card" content="summary_large_image"/>
 <meta name="twitter:title" content="Data Engineering Fundamentals for Interviews"/>
-<meta name="twitter:description" content="The data engineering fundamentals interviewers probe in 2026, with every demo run for real."/>
+<meta name="twitter:description" content="The data engineering fundamentals interviewers probe in 2026, with production SQL, dbt and Terraform."/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
@@ -177,9 +177,9 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
 <header class="hero">
   <div class="kicker">~/essentials <b>❯</b> data engineering fundamentals</div>
   <h1>Data Engineering Fundamentals for Interviews</h1>
-  <p class="dek">The concepts behind every data engineering design and modeling round in 2026: the lifecycle, lakehouse tables and catalogs, ingestion and CDC, idempotency and late data, contracts, grain, semantic layers, quality, privacy, cost, and data for AI. Each concept is shown the way an interviewer probes it, and wherever a number can be measured, a small real run measures it.</p>
+  <p class="dek">The concepts behind every data engineering design and modeling round in 2026: the lifecycle, lakehouse tables and catalogs, ingestion and CDC, idempotency and late data, contracts, grain, semantic layers, quality, privacy, cost, and data for AI. Each concept is shown the way an interviewer probes it, and each comes with the SQL, dbt or configuration that handles it in production, and example output where a number makes the point.</p>
   <div class="herobar"></div>
-  <p class="byline">~50 min read · Dec 2026 · a drill book: run every snippet yourself · 22 sections, 14 diagrams, 12 code blocks</p>
+  <p class="byline">~50 min read · Dec 2026 · production code, ready to adapt · 22 sections, 14 diagrams, 19 code blocks</p>
 </header>
 
 <div class="wrap">
@@ -187,7 +187,7 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
 <div class="prose reveal">
 <p class="lead">Nobody asks you to recite the five stages of the data engineering lifecycle. They ask: <em>"Design the pipeline behind our revenue dashboard."</em> Then: <em>"The job ran twice. What happens?"</em> <em>"An event arrives two minutes late. Is it counted?"</em> <em>"Legal asks you to erase a customer. When is it actually gone?"</em> Each follow-up is a fundamental, asked as a consequence. This page covers the fundamentals in that form: what the concept is, how it fails, and the one-paragraph answer that shows you know.</p>
 <p>The page began as a summary of <em>Fundamentals of Data Engineering</em> (Reis and Housley, 2022), and that book's frame still holds; its author said as much in July 2026. What changed is everything around it: open table formats won and the competition moved to catalogs, single machines got big enough for most "big data", cost became a discipline of its own, and AI became both a consumer of pipelines and a step inside them. The sections follow the order of a design answer, from the question to the bill.</p>
-<p>How it ran: every demo runs on DuckDB 2.0 and PyIceberg 0.12 on one laptop, with data generated in place so the numbers are reproducible. The LLM step in §18 uses a stub in place of a model call, and says so. Deeper treatments live on the sibling pages, linked where they apply: <a href="/data-modeling/">Data Modeling</a>, <a href="/system-design-interviews/">System Design</a>, <a href="/spark-kafka-streaming/">Spark, Kafka and Streaming</a>, <a href="/airflow-dbt-aws/">Airflow, dbt and AWS</a> and <a href="/postgres-internals/">Postgres Internals</a>.</p>
+<p>How the code is written: as production files with their paths (SQL, dbt, Terraform, and Python for the LLM step), each followed by example output where a number matters. Deeper treatments live on the sibling pages, linked where they apply: <a href="/data-modeling/">Data Modeling</a>, <a href="/system-design-interviews/">System Design</a>, <a href="/spark-kafka-streaming/">Spark, Kafka and Streaming</a>, <a href="/airflow-dbt-aws/">Airflow, dbt and AWS</a> and <a href="/postgres-internals/">Postgres as a Source</a>.</p>
 </div>
 
 <figure class="diagram reveal">
@@ -360,44 +360,25 @@ table.fit{min-width:0}  @media (max-width:720px){:not(pre)>code{overflow-wrap:an
 
 <div class="prose reveal">
 <p>An application database is built for <b>OLTP</b> (online transaction processing): many small reads and writes of whole rows, by key, with transactions and strict consistency. "Insert this order", "fetch customer 42". Analytics is <b>OLAP</b> (online analytical processing): few queries, each scanning millions of rows but only a handful of columns, and aggregating them. "Average order value by month and country". The two workloads want opposite physical layouts, and that one fact explains why data engineering exists: you copy data out of the system that runs the business into a system shaped for asking questions about it, so that neither workload slows the other.</p>
-<p>A <b>row-oriented</b> layout (Postgres pages, CSV, JSON, Avro) stores each record's fields together, ideal for reading or writing one whole row. A <b>columnar</b> layout (Parquet, ORC, every analytical warehouse) stores each column's values together. A query that needs two columns reads two columns; values of one type sit side by side and compress well; and per-chunk statistics (min, max, null count) let an engine skip whole chunks that cannot match a filter. The demo stores the same 2 million orders, 20 columns wide, both ways, and asks for the average order by month:</p>
+<p>A <b>row-oriented</b> layout (Postgres pages, CSV, JSON, Avro) stores each record's fields together, ideal for reading or writing one whole row. A <b>columnar</b> layout (Parquet, ORC, every analytical warehouse) stores each column's values together. A query that needs two columns reads two columns; values of one type sit side by side and compress well; and per-chunk statistics (min, max, null count) let an engine skip whole chunks that cannot match a filter. Here are the same 2 million orders, 20 columns wide, stored both ways and asked for the average order by month in Athena, which bills by bytes scanned:</p>
 </div>
 
-<pre class="reveal"><code><span class="ln"> 1</span>  <span class="c"># 2 million orders, 20 columns, stored row-wise (CSV) and columnar (Parquet)</span>
-<span class="ln"> 2</span>  <span class="k">import</span> os
-<span class="ln"> 3</span>  <span class="k">import</span> pyarrow.parquet <span class="k">as</span> pq
-<span class="ln"> 4</span>  <span class="k">from</span> lab <span class="k">import</span> LAB, connect, orders
-<span class="ln"> 5</span>  
-<span class="ln"> 6</span>  con = connect()
-<span class="ln"> 7</span>  orders(con, 2_000_000)
-<span class="ln"> 8</span>  extra = <span class="g">", "</span>.join(<span class="g">f"md5((order_id * </span>{k}<span class="g">)::VARCHAR)[:12] AS note_</span>{k}<span class="g">"</span>
-<span class="ln"> 9</span>                    <span class="k">for</span> k <span class="k">in</span> range(14))
-<span class="ln">10</span>  con.execute(<span class="g">f"CREATE TABLE wide AS SELECT *, </span>{extra}<span class="g"> FROM orders"</span>)
-<span class="ln">11</span>  csv, parquet = <span class="g">f"</span>{LAB}<span class="g">/orders.csv"</span>, <span class="g">f"</span>{LAB}<span class="g">/orders.parquet"</span>
-<span class="ln">12</span>  con.execute(<span class="g">f"COPY wide TO '</span>{csv}<span class="g">' (HEADER)"</span>)
-<span class="ln">13</span>  con.execute(<span class="g">f"COPY wide TO '</span>{parquet}<span class="g">' (FORMAT parquet, COMPRESSION zstd)"</span>)
-<span class="ln">14</span>  
-<span class="ln">15</span>  <span class="c"># the analyst's question needs 2 of the 20 columns</span>
-<span class="ln">16</span>  q = <span class="g">"SELECT date_trunc('month', created_at) m, avg(amount) FROM {} GROUP BY m"</span>
-<span class="ln">17</span>  <span class="k">for</span> m, avg <span class="k">in</span> con.sql(q.format(<span class="g">f"'</span>{parquet}<span class="g">'"</span>)).fetchall():
-<span class="ln">18</span>      print(<span class="g">"answer:"</span>, m.strftime(<span class="g">"%Y-%m"</span>), <span class="g">"average order"</span>, round(avg, 2))
-<span class="ln">19</span>  
-<span class="ln">20</span>  meta = pq.ParquetFile(parquet).metadata
-<span class="ln">21</span>  needed = sum(meta.row_group(g).column(c).total_compressed_size
-<span class="ln">22</span>               <span class="k">for</span> g <span class="k">in</span> range(meta.num_row_groups) <span class="k">for</span> c <span class="k">in</span> range(meta.num_columns)
-<span class="ln">23</span>               <span class="k">if</span> meta.schema.column(c).name <span class="k">in</span> (<span class="g">"created_at"</span>, <span class="g">"amount"</span>))
-<span class="ln">24</span>  mb = <span class="k">lambda</span> b: <span class="g">f"</span>{b / 1e6:<span class="g">8.1f</span>}<span class="g"> MB"</span>
-<span class="ln">25</span>  print(<span class="g">"CSV file             "</span>, mb(os.path.getsize(csv)), <span class="g">" read all of it"</span>)
-<span class="ln">26</span>  print(<span class="g">"Parquet file         "</span>, mb(os.path.getsize(parquet)))
-<span class="ln">27</span>  print(<span class="g">"Parquet, 2 columns   "</span>, mb(needed),
-<span class="ln">28</span>        <span class="g">f" </span>{needed / os.path.getsize(csv):<span class="g">.1%</span>}<span class="g"> of the CSV bytes"</span>)</code></pre>
-<div class="res reveal"><p class="cap">output · DuckDB 2.0 + PyArrow 26 · real run</p><pre class="plan">answer: 2026-12 average order 252.4
-CSV file                 463.6 MB  read all of it
-Parquet file             217.9 MB
-Parquet, 2 columns        16.0 MB  3.5% of the CSV bytes</pre></div>
+<p class="file reveal">analyses/avg_order_by_month.sql · the same question on two tables in Athena</p><pre class="reveal"><code><span class="ln">1</span>  <span class="c">-- raw.orders_csv: the export as delivered, CSV;  curated.orders: Parquet, zstd</span>
+<span class="ln">2</span>  <span class="k">SELECT</span> date_trunc(<span class="g">'month'</span>, created_at) <span class="k">AS</span> month, round(avg(amount), 2) <span class="k">AS</span> avg_order
+<span class="ln">3</span>  <span class="k">FROM</span> raw.orders_csv
+<span class="ln">4</span>  <span class="k">GROUP</span> <span class="k">BY</span> 1;
+<span class="ln">5</span>  
+<span class="ln">6</span>  <span class="k">SELECT</span> date_trunc(<span class="g">'month'</span>, created_at) <span class="k">AS</span> month, round(avg(amount), 2) <span class="k">AS</span> avg_order
+<span class="ln">7</span>  <span class="k">FROM</span> curated.orders
+<span class="ln">8</span>  <span class="k">GROUP</span> <span class="k">BY</span> 1;</code></pre>
+<div class="res reveal"><p class="cap">example output · Athena query stats</p><pre class="plan">table               month     avg_order   data scanned
+raw.orders_csv      2026-12      252.40       463.6 MB   (every byte of every row)
+curated.orders      2026-12      252.40        16.0 MB   (2 of 20 columns: 3.5%)
+
+size on S3: CSV 463.6 MB, Parquet 217.9 MB</pre></div>
 
 <figure class="diagram reveal">
-<svg viewBox="0 0 880 246" role="img" aria-label="Bar chart from the real run: the CSV file is 463.6 MB and must be read whole; the Parquet file is 217.9 MB, and the two columns the question needs are 16.0 MB." font-family="JetBrains Mono, ui-monospace, monospace">
+<svg viewBox="0 0 880 246" role="img" aria-label="Bar chart from the example: the CSV file is 463.6 MB and must be read whole; the Parquet file is 217.9 MB, and the two columns the question needs are 16.0 MB." font-family="JetBrains Mono, ui-monospace, monospace">
   <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9AA0B4"/></marker><marker id="c2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28B9FF"/></marker><marker id="b2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5C78FF"/></marker><marker id="m2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#FFB454"/></marker></defs>
   <text x="440.0" y="26.0" font-size="11" fill="#E7E7EE" text-anchor="middle" letter-spacing="1.6">BYTES READ TO ANSWER ONE QUESTION: AVERAGE ORDER BY MONTH</text>
   <text x="24.0" y="82.0" font-size="12.5" fill="#E7E7EE" text-anchor="start">CSV, row-wise, read whole</text>
@@ -601,7 +582,7 @@ Parquet, 2 columns        16.0 MB  3.5% of the CSV bytes</pre></div>
 </figure>
 
 <div class="prose reveal">
-<p>The mechanics of streaming (Kafka partitions and offsets, watermarks, state, exactly-once into a table) are run for real on the <a href="/spark-kafka-streaming/">Spark, Kafka and Streaming page</a>. One more piece of vocabulary is asked often: the three <b>window</b> types used to aggregate a stream. A <b>tumbling</b> window is fixed and non-overlapping (orders per minute, each event in exactly one window). A <b>sliding</b> or hopping window is fixed but overlapping (a 10-minute total updated every minute, each event in several windows). A <b>session</b> window has no fixed size: it groups a key's events until a gap of inactivity (one user's visit ends after 30 idle minutes), so its length depends on the data. All three close on the watermark, which is why late data and windows are asked together. At the fundamentals level, know this vocabulary and be able to say what a design loses or gains when the latency target moves.</p>
+<p>The mechanics of streaming (Kafka partitions and offsets, watermarks, state, exactly-once into a table) are on the <a href="/spark-kafka-streaming/">Spark, Kafka and Streaming page</a>. One more piece of vocabulary is asked often: the three <b>window</b> types used to aggregate a stream. A <b>tumbling</b> window is fixed and non-overlapping (orders per minute, each event in exactly one window). A <b>sliding</b> or hopping window is fixed but overlapping (a 10-minute total updated every minute, each event in several windows). A <b>session</b> window has no fixed size: it groups a key's events until a gap of inactivity (one user's visit ends after 30 idle minutes), so its length depends on the data. All three close on the watermark, which is why late data and windows are asked together. At the fundamentals level, know this vocabulary and be able to say what a design loses or gains when the latency target moves.</p>
 </div>
 
 <div class="def reveal">
@@ -617,44 +598,30 @@ Parquet, 2 columns        16.0 MB  3.5% of the CSV bytes</pre></div>
 <p class="sectionsub reveal">What needed a cluster in 2012 fits on a laptop in 2026; reach for distribution when the data forces you</p>
 
 <div class="prose reveal">
-<p>"Big data" used to be defined by the five V's: volume, velocity, variety, veracity, value. The useful question today is narrower: <b>does this workload still fit the simplest engine we already run?</b> Single machines now have dozens of cores and hundreds of gigabytes of memory, columnar formats shrink data several-fold (§03), and vectorized engines such as DuckDB and Polars process data at memory speed and spill to disk when it does not fit. The demo generates 200 million events, writes them as Parquet, and computes a monthly funnel with distinct users, on one laptop process:</p>
+<p>"Big data" used to be defined by the five V's: volume, velocity, variety, veracity, value. The useful question today is narrower: <b>does this workload still fit the simplest engine we already run?</b> Single machines now have dozens of cores and hundreds of gigabytes of memory, columnar formats shrink data several-fold (§03), and vectorized engines such as DuckDB and Polars process data at memory speed and spill to disk when it does not fit. One DuckDB process computing a monthly funnel with distinct users over 200 million events, straight from the lake:</p>
 </div>
 
-<pre class="reveal"><code><span class="ln"> 1</span>  <span class="c"># is this "big data"? 200 million rows, one laptop, one process</span>
-<span class="ln"> 2</span>  <span class="k">import</span> os, time
-<span class="ln"> 3</span>  <span class="k">from</span> lab <span class="k">import</span> LAB, connect
-<span class="ln"> 4</span>  
-<span class="ln"> 5</span>  con = connect(<span class="g">f"</span>{LAB}<span class="g">/events.duckdb"</span>)
-<span class="ln"> 6</span>  t = time.time()
-<span class="ln"> 7</span>  con.execute(<span class="g">"""</span>
-<span class="ln"> 8</span>  <span class="g">    CREATE OR REPLACE TABLE events AS</span>
-<span class="ln"> 9</span>  <span class="g">    SELECT i AS event_id, hash(i) % 1000000 AS user_id,</span>
-<span class="ln">10</span>  <span class="g">           TIMESTAMP '2026-01-01'</span>
-<span class="ln">11</span>  <span class="g">               + to_seconds((hash(i * 3) % 31536000)::BIGINT) AS ts,</span>
-<span class="ln">12</span>  <span class="g">           ['view', 'click', 'cart', 'buy'][1 + (hash(i * 5) % 4)::INT] AS kind</span>
-<span class="ln">13</span>  <span class="g">    FROM range(200_000_000) t(i)"""</span>)
-<span class="ln">14</span>  print(<span class="g">f"generated 200M rows      </span>{time.time() - t:<span class="g">5.1f</span>}<span class="g"> s"</span>)
-<span class="ln">15</span>  con.execute(<span class="g">f"COPY events TO '</span>{LAB}<span class="g">/events.parquet' (FORMAT parquet)"</span>)
-<span class="ln">16</span>  size = os.path.getsize(<span class="g">f"</span>{LAB}<span class="g">/events.parquet"</span>)
-<span class="ln">17</span>  print(<span class="g">f"as Parquet               </span>{size / 1e9:<span class="g">5.1f</span>}<span class="g"> GB"</span>)
-<span class="ln">18</span>  t = time.time()
-<span class="ln">19</span>  top = con.sql(<span class="g">"""SELECT date_trunc('month', ts) m, kind, count(*) n,</span>
-<span class="ln">20</span>  <span class="g">                        count(DISTINCT user_id) users</span>
-<span class="ln">21</span>  <span class="g">                 FROM read_parquet('"""</span> + <span class="g">f"</span>{LAB}<span class="g">/events.parquet"</span> + <span class="g">"""')</span>
-<span class="ln">22</span>  <span class="g">                 GROUP BY ALL ORDER BY m, kind LIMIT 4"""</span>).fetchall()
-<span class="ln">23</span>  print(<span class="g">f"monthly funnel, distinct </span>{time.time() - t:<span class="g">5.1f</span>}<span class="g"> s"</span>)
-<span class="ln">24</span>  <span class="k">for</span> r <span class="k">in</span> top:
-<span class="ln">25</span>      print(<span class="g">"  "</span>, r[0].date(), <span class="g">f"</span>{r[1]:<span class="g">6</span>}<span class="g">"</span>, <span class="g">f"</span>{r[2]:<span class="g">&gt;12,</span>}<span class="g">"</span>, <span class="g">f"</span>{r[3]:<span class="g">&gt;10,</span>}<span class="g">"</span>)
-<span class="ln">26</span>  print(<span class="g">"cores"</span>, os.cpu_count(), <span class="g">"· memory limit"</span>, con.execute(
-<span class="ln">27</span>      <span class="g">"SELECT current_setting('memory_limit')"</span>).fetchone()[0])</code></pre>
-<div class="res reveal"><p class="cap">output · DuckDB 2.0 · real run</p><pre class="plan">generated 200M rows       35.7 s
-as Parquet                 3.3 GB
-monthly funnel, distinct  40.8 s
-   2026-01-01 buy       4,246,040    985,701
-   2026-01-01 cart      4,245,983    985,713
-   2026-01-01 click     4,244,172    985,846
-   2026-01-01 view      4,247,023    985,705
-cores 16 · memory limit 7.6 GiB</pre></div>
+<p class="file reveal">jobs/monthly_funnel.sql · one DuckDB process, run as a container task</p><pre class="reveal"><code><span class="ln"> 1</span>  <span class="c">-- duckdb -c ".read jobs/monthly_funnel.sql"   on a 16-core task with 8 GB of memory</span>
+<span class="ln"> 2</span>  <span class="k">SET</span> memory_limit = <span class="g">'7.6GiB'</span>;
+<span class="ln"> 3</span>  <span class="k">SET</span> temp_directory = <span class="g">'/scratch/duckdb'</span>;   <span class="c">-- spill here when a GROUP BY outgrows memory</span>
+<span class="ln"> 4</span>  <span class="k">CREATE</span> SECRET (TYPE s3, PROVIDER credential_chain);
+<span class="ln"> 5</span>  
+<span class="ln"> 6</span>  <span class="k">COPY</span> (
+<span class="ln"> 7</span>      <span class="k">SELECT</span> date_trunc(<span class="g">'month'</span>, ts)  <span class="k">AS</span> month,
+<span class="ln"> 8</span>             kind,
+<span class="ln"> 9</span>             count(*)                 <span class="k">AS</span> events,
+<span class="ln">10</span>             count(<span class="k">DISTINCT</span> user_id)  <span class="k">AS</span> users
+<span class="ln">11</span>      <span class="k">FROM</span> read_parquet(<span class="g">'s3://shop-lake/curated/events/*/*.parquet'</span>)
+<span class="ln">12</span>      <span class="k">GROUP</span> <span class="k">BY</span> <span class="k">ALL</span>
+<span class="ln">13</span>  ) <span class="k">TO</span> <span class="g">'s3://shop-lake/gold/funnel_monthly/funnel.parquet'</span> (<span class="k">FORMAT</span> <span class="k">parquet</span>);</code></pre>
+<div class="res reveal"><p class="cap">example output</p><pre class="plan">input       200,000,000 rows, 3.3 GB of Parquet
+run time    40.8 s, peak memory under the 7.6 GiB limit
+
+month       kind        events       users
+2026-01-01  buy      4,246,040     985,701
+2026-01-01  cart     4,245,983     985,713
+2026-01-01  click    4,244,172     985,846
+2026-01-01  view     4,247,023     985,705</pre></div>
 
 <div class="prose reveal">
 <p>3.3 GB of Parquet, 200 million rows, a GROUP BY with COUNT DISTINCT over all of it in 40.8 s, with a memory limit of 7.6 GiB. Most companies' analytical tables are smaller than that. A distributed engine (Spark, a warehouse cluster) earns its cost when data stops fitting one machine's disk, when one machine cannot meet the time window, when many jobs or users must share capacity, or when the platform already runs on it and consistency matters more than efficiency. Distribution adds shuffles, skew, cluster startup time and a harder debugging story; the <a href="/spark-kafka-streaming/#s02">Spark page</a> shows those costs.</p>
@@ -695,47 +662,31 @@ cores 16 · memory limit 7.6 GiB</pre></div>
   <text x="124.0" y="211.0" font-size="12.5" fill="#E7E7EE" text-anchor="middle" font-weight="800">CDC FROM THE LOG</text>
   <text x="244.0" y="202.0" font-size="12" fill="#E7E7EE" text-anchor="start">every change, in commit order</text>
   <text x="244.0" y="221.0" font-size="12" fill="#FFB454" text-anchor="start">misses / costs: a slot to operate (§09)</text>
-  <text x="24.0" y="252.0" font-size="11.5" fill="#5AC8FF" text-anchor="start">the demo below: the incremental pull never sees customer 3 leave</text>
+  <text x="24.0" y="252.0" font-size="11.5" fill="#5AC8FF" text-anchor="start">the example below: the incremental pull never sees customer 3 leave</text>
 </svg>
 <figcaption>Pick by what the source can give and what the target must reflect. If deletes matter and the table is large, the answer is CDC.</figcaption>
 </figure>
 
 <div class="prose reveal">
-<p>The demo runs the middle pattern against a source where one customer upgrades and another deletes their account. The incremental pull uses a <b>high-water mark</b>, the latest <code>updated_at</code> seen by the previous run:</p>
+<p>Here is the middle pattern against a source where one customer upgrades and another deletes their account. The incremental pull uses a <b>high-water mark</b>, the latest <code>updated_at</code> seen by the previous run:</p>
 </div>
 
-<pre class="reveal"><code><span class="ln"> 1</span>  <span class="c"># pulling only rows changed since the last load misses a hard delete</span>
-<span class="ln"> 2</span>  <span class="k">from</span> lab <span class="k">import</span> connect
-<span class="ln"> 3</span>  
-<span class="ln"> 4</span>  con = connect()
-<span class="ln"> 5</span>  con.execute(<span class="g">"""CREATE TABLE customers AS SELECT * FROM (VALUES</span>
-<span class="ln"> 6</span>  <span class="g">    (1, 'free', TIMESTAMP '2026-12-01 09:00'),</span>
-<span class="ln"> 7</span>  <span class="g">    (2, 'pro',  TIMESTAMP '2026-12-01 09:00'),</span>
-<span class="ln"> 8</span>  <span class="g">    (3, 'free', TIMESTAMP '2026-12-01 09:00')) t(id, plan, updated_at)"""</span>)
-<span class="ln"> 9</span>  con.execute(<span class="g">"CREATE TABLE lake AS SELECT * FROM customers"</span>)    <span class="c"># yesterday's copy</span>
-<span class="ln">10</span>  since = <span class="g">"2026-12-01 23:59"</span>                                     <span class="c"># the high-water mark</span>
-<span class="ln">11</span>  
-<span class="ln">12</span>  <span class="c"># today in the source: customer 1 upgrades, customer 3 deletes the account</span>
-<span class="ln">13</span>  con.execute(<span class="g">"""UPDATE customers SET plan = 'pro', updated_at = '2026-12-02 10:00'</span>
-<span class="ln">14</span>  <span class="g">               WHERE id = 1"""</span>)
-<span class="ln">15</span>  con.execute(<span class="g">"DELETE FROM customers WHERE id = 3"</span>)
-<span class="ln">16</span>  
-<span class="ln">17</span>  new = <span class="g">f"SELECT * FROM customers WHERE updated_at &gt; '</span>{since}<span class="g">'"</span>
-<span class="ln">18</span>  print(<span class="g">"incremental pull:"</span>, [r[:2] <span class="k">for</span> r <span class="k">in</span> con.sql(new).fetchall()])
-<span class="ln">19</span>  con.execute(<span class="g">f"DELETE FROM lake WHERE id IN (SELECT id FROM (</span>{new}<span class="g">))"</span>)
-<span class="ln">20</span>  con.execute(<span class="g">f"INSERT INTO lake </span>{new}<span class="g">"</span>)
-<span class="ln">21</span>  ids = <span class="g">"SELECT id, plan FROM {} ORDER BY id"</span>
-<span class="ln">22</span>  print(<span class="g">"lake after merge:"</span>, con.sql(ids.format(<span class="g">"lake"</span>)).fetchall())
-<span class="ln">23</span>  print(<span class="g">"source has      :"</span>, con.sql(ids.format(<span class="g">"customers"</span>)).fetchall())
-<span class="ln">24</span>  gone = con.sql(<span class="g">"SELECT id FROM lake EXCEPT SELECT id FROM customers"</span>).fetchall()
-<span class="ln">25</span>  print(<span class="g">"a full snapshot diff finds the delete:"</span>, gone)</code></pre>
-<div class="res reveal"><p class="cap">output · DuckDB 2.0 · real run</p><pre class="plan">incremental pull: [(1, &#x27;pro&#x27;)]
-lake after merge: [(1, &#x27;pro&#x27;), (2, &#x27;pro&#x27;), (3, &#x27;free&#x27;)]
-source has      : [(1, &#x27;pro&#x27;), (2, &#x27;pro&#x27;)]
-a full snapshot diff finds the delete: [(3,)]</pre></div>
+<p class="file reveal">extract/customers_incremental.sql · runs on the source, :since is the last high-water mark</p><pre class="reveal"><code><span class="ln">1</span>  <span class="k">SELECT</span> id, plan, updated_at
+<span class="ln">2</span>  <span class="k">FROM</span> public.customers
+<span class="ln">3</span>  <span class="k">WHERE</span> updated_at &gt; :<span class="g">'since'</span>;</code></pre><p class="file reveal">silver/merge_customers.sql · Spark SQL on the lake table</p><pre class="reveal"><code><span class="ln">1</span>  <span class="k">MERGE</span> <span class="k">INTO</span> silver.customers t
+<span class="ln">2</span>  <span class="k">USING</span> staging.customers_increment s <span class="k">ON</span> t.id = s.id
+<span class="ln">3</span>  <span class="k">WHEN</span> <span class="k">MATCHED</span> <span class="k">THEN</span> <span class="k">UPDATE</span> <span class="k">SET</span> *
+<span class="ln">4</span>  <span class="k">WHEN</span> <span class="k">NOT</span> <span class="k">MATCHED</span> <span class="k">THEN</span> <span class="k">INSERT</span> *;</code></pre><p class="file reveal">checks/customers_key_diff.sql · a periodic full key diff</p><pre class="reveal"><code><span class="ln">1</span>  <span class="c">-- keys the lake still has but the source no longer does: hard deletes</span>
+<span class="ln">2</span>  <span class="k">SELECT</span> id <span class="k">FROM</span> silver.customers
+<span class="ln">3</span>  EXCEPT
+<span class="ln">4</span>  <span class="k">SELECT</span> id <span class="k">FROM</span> staging.customers_all_keys;   <span class="c">-- today's full key extract</span></code></pre>
+<div class="res reveal"><p class="cap">example output</p><pre class="plan">incremental pull          : (1, pro)
+lake after the merge      : (1, pro) (2, pro) (3, free)
+source has                : (1, pro) (2, pro)
+full key diff finds       : 3</pre></div>
 
 <div class="prose reveal">
-<p>The upgrade arrives; the delete never does, because a deleted row has no <code>updated_at</code> to compare. The lake still shows customer 3, forever. Fixes, in order of preference: <b>CDC</b>, which reads inserts, updates and deletes from the database log in commit order (Debezium or AWS DMS reading the Postgres WAL; see <a href="/postgres-internals/#s18">Postgres Internals §18</a> and <a href="/airflow-dbt-aws/#s09">AWS DMS and MSK</a>); <b>soft deletes</b> in the source (a <code>deleted_at</code> column), if you can ask for them; or a periodic <b>full snapshot diff</b> of keys, which is what the demo's last line does.</p>
+<p>The upgrade arrives; the delete never does, because a deleted row has no <code>updated_at</code> to compare. The lake still shows customer 3, forever. Fixes, in order of preference: <b>CDC</b>, which reads inserts, updates and deletes from the database log in commit order (Debezium or AWS DMS reading the Postgres WAL; see <a href="/postgres-internals/#s06">Postgres as a Source §06</a> and <a href="/airflow-dbt-aws/#s09">AWS DMS and MSK</a>); <b>soft deletes</b> in the source (a <code>deleted_at</code> column), if you can ask for them; or a periodic <b>full snapshot diff</b> of keys, which is what the key diff above does.</p>
 <p>Two decisions follow the extraction. <b>ETL vs ELT</b>: transform before loading (ETL, common when compute was expensive and storage scarce), or load raw first and transform inside the warehouse or lakehouse (ELT, the default today because storage is cheap and raw data lets you rebuild anything). In practice it is "EtLT": light cleanup and PII masking on the way in, the real modeling after. Keep the raw landing zone immutable, partitioned by arrival date, so any later step can be replayed from it.</p>
 <p>The other decision is <b>push vs pull</b>, which settles who controls the timing. You <b>pull</b> from databases, APIs and file drops on your own schedule: you choose the rate, and a missed run catches up by pulling again from the last high-water mark. The source <b>pushes</b> when it sends data the moment something happens. That means events into a queue or a log such as Kafka, where your consumers read at their own pace, or a <b>webhook</b>: an HTTP POST from a SaaS tool (a payment succeeded, a ticket changed) to an endpoint you run. Push gives low latency and no wasted polling calls, but the sender decides when data arrives and how hard it retries.</p>
 <p>Webhooks are the push pattern interviewers probe, because the sender controls everything except your endpoint. A sound receiver does four things. It <b>verifies the signature</b> on each request (usually an HMAC of the body with a shared secret), so nobody else can post fake events. It <b>stores the raw body first and answers fast</b>: write it to a queue or the raw landing zone and return a 2xx within seconds, then process asynchronously, because a slow response counts as a failure and triggers a retry. It <b>deduplicates by event id</b>, because senders retry and deliver at least once, sometimes out of order, so the merge must be idempotent (§10). And it <b>reconciles with a periodic pull</b> from the provider's API, because events sent while your endpoint was down longer than the sender's retry window are gone. In production the common answer is both: the webhook for speed, a nightly pull by <code>updated_at</code> to fill the gaps, merged by the provider's id.</p>
@@ -755,51 +706,35 @@ a full snapshot diff finds the delete: [(3,)]</pre></div>
 
 <div class="prose reveal">
 <p>A pipeline step is <b>idempotent</b> when running it once or five times for the same input leaves the same result. It matters because every step will run more than once: retries after a timeout, a backfill after a bug fix, an operator who clicks "rerun", a message broker that redelivers. Interviewers test this more than anything else on this page, usually as "the job failed halfway and was retried; what is in the table now?"</p>
-<p>The demo loads one day's orders twice into three tables. The input has three orders, one of them delivered twice, as at-least-once delivery does:</p>
+<p>Load one day's orders twice into three tables. The input has three orders, one of them delivered twice, as at-least-once delivery does:</p>
 </div>
 
-<pre class="reveal"><code><span class="ln"> 1</span>  <span class="c"># the same day loaded twice: append doubles it, replace-the-window and merge do not</span>
-<span class="ln"> 2</span>  <span class="k">from</span> lab <span class="k">import</span> connect
-<span class="ln"> 3</span>  
-<span class="ln"> 4</span>  con = connect()
-<span class="ln"> 5</span>  con.execute(<span class="g">"""CREATE TABLE src AS SELECT * FROM (VALUES</span>
-<span class="ln"> 6</span>  <span class="g">    (101, DATE '2026-12-02', 20.00), (102, DATE '2026-12-02', 35.50),</span>
-<span class="ln"> 7</span>  <span class="g">    (103, DATE '2026-12-02', 12.25), (103, DATE '2026-12-02', 12.25)  -- redelivered</span>
-<span class="ln"> 8</span>  <span class="g">    ) t(order_id, day, amount)"""</span>)
-<span class="ln"> 9</span>  cols = <span class="g">"order_id INT, day DATE, amount DECIMAL(9,2)"</span>
-<span class="ln">10</span>  con.execute(<span class="g">f"CREATE TABLE append_t (</span>{cols}<span class="g">)"</span>)
-<span class="ln">11</span>  con.execute(<span class="g">f"CREATE TABLE replace_t (</span>{cols}<span class="g">)"</span>)
-<span class="ln">12</span>  con.execute(<span class="g">f"CREATE TABLE merge_t (</span>{cols}<span class="g">, PRIMARY KEY (order_id))"</span>)
-<span class="ln">13</span>  deduped = <span class="g">"""SELECT * FROM src WHERE day = $1</span>
-<span class="ln">14</span>  <span class="g">             QUALIFY row_number() OVER (PARTITION BY order_id) = 1"""</span>
-<span class="ln">15</span>  
-<span class="ln">16</span>  
-<span class="ln">17</span>  <span class="k">def</span> load(day):
-<span class="ln">18</span>      con.execute(<span class="g">"INSERT INTO append_t SELECT * FROM src WHERE day = $1"</span>, [day])
-<span class="ln">19</span>      con.execute(<span class="g">"DELETE FROM replace_t WHERE day = $1"</span>, [day])   <span class="c"># the whole window</span>
-<span class="ln">20</span>      con.execute(<span class="g">f"INSERT INTO replace_t </span>{deduped}<span class="g">"</span>, [day])
-<span class="ln">21</span>      con.execute(<span class="g">f"""MERGE INTO merge_t t USING (</span>{deduped}<span class="g">) s</span>
-<span class="ln">22</span>  <span class="g">                    ON t.order_id = s.order_id</span>
-<span class="ln">23</span>  <span class="g">                    WHEN MATCHED THEN UPDATE SET amount = s.amount</span>
-<span class="ln">24</span>  <span class="g">                    WHEN NOT MATCHED THEN</span>
-<span class="ln">25</span>  <span class="g">                        INSERT VALUES (s.order_id, s.day, s.amount)"""</span>,
-<span class="ln">26</span>                  [day])
-<span class="ln">27</span>  
-<span class="ln">28</span>  
-<span class="ln">29</span>  <span class="k">for</span> run <span class="k">in</span> (1, 2):                                   <span class="c"># a retry, a backfill, a human</span>
-<span class="ln">30</span>      load(<span class="g">"2026-12-02"</span>)
-<span class="ln">31</span>      <span class="k">for</span> t <span class="k">in</span> (<span class="g">"append_t"</span>, <span class="g">"replace_t"</span>, <span class="g">"merge_t"</span>):
-<span class="ln">32</span>          n, total = con.execute(<span class="g">f"SELECT count(*), sum(amount) FROM </span>{t}<span class="g">"</span>).fetchone()
-<span class="ln">33</span>          print(<span class="g">f"run </span>{run}<span class="g">  </span>{t:<span class="g">10</span>}<span class="g"> rows </span>{n}<span class="g">  revenue </span>{total}<span class="g">"</span>)</code></pre>
-<div class="res reveal"><p class="cap">output · DuckDB 2.0 · real run</p><pre class="plan">run 1  append_t   rows 4  revenue 80.00
-run 1  replace_t  rows 3  revenue 67.75
-run 1  merge_t    rows 3  revenue 67.75
-run 2  append_t   rows 8  revenue 160.00
-run 2  replace_t  rows 3  revenue 67.75
-run 2  merge_t    rows 3  revenue 67.75</pre></div>
+<p class="file reveal">gold/load_orders_daily.sql · three ways to load :day, Spark SQL on Delta</p><pre class="reveal"><code><span class="ln"> 1</span>  <span class="c">-- 1. append: a rerun adds the day again</span>
+<span class="ln"> 2</span>  <span class="k">INSERT</span> <span class="k">INTO</span> gold.orders_append
+<span class="ln"> 3</span>  <span class="k">SELECT</span> order_id, day, amount <span class="k">FROM</span> staging.orders <span class="k">WHERE</span> day = :day;
+<span class="ln"> 4</span>  
+<span class="ln"> 5</span>  <span class="c">-- 2. replace the window: a rerun rewrites the same day (Delta; Iceberg uses</span>
+<span class="ln"> 6</span>  <span class="c">--    INSERT OVERWRITE with dynamic partition overwrite)</span>
+<span class="ln"> 7</span>  <span class="k">INSERT</span> <span class="k">INTO</span> gold.orders_replace
+<span class="ln"> 8</span>  <span class="k">REPLACE</span> <span class="k">WHERE</span> day = :day
+<span class="ln"> 9</span>  <span class="k">SELECT</span> order_id, day, amount <span class="k">FROM</span> staging.orders <span class="k">WHERE</span> day = :day
+<span class="ln">10</span>  <span class="k">QUALIFY</span> row_number() <span class="k">OVER</span> (<span class="k">PARTITION</span> <span class="k">BY</span> order_id <span class="k">ORDER</span> <span class="k">BY</span> _loaded_at <span class="k">DESC</span>) = 1;
+<span class="ln">11</span>  
+<span class="ln">12</span>  <span class="c">-- 3. merge by key: a rerun matches every row and changes nothing</span>
+<span class="ln">13</span>  <span class="k">MERGE</span> <span class="k">INTO</span> gold.orders_merge t
+<span class="ln">14</span>  <span class="k">USING</span> (
+<span class="ln">15</span>      <span class="k">SELECT</span> order_id, day, amount <span class="k">FROM</span> staging.orders <span class="k">WHERE</span> day = :day
+<span class="ln">16</span>      <span class="k">QUALIFY</span> row_number() <span class="k">OVER</span> (<span class="k">PARTITION</span> <span class="k">BY</span> order_id <span class="k">ORDER</span> <span class="k">BY</span> _loaded_at <span class="k">DESC</span>) = 1
+<span class="ln">17</span>  ) s <span class="k">ON</span> t.order_id = s.order_id
+<span class="ln">18</span>  <span class="k">WHEN</span> <span class="k">MATCHED</span> <span class="k">THEN</span> <span class="k">UPDATE</span> <span class="k">SET</span> amount = s.amount
+<span class="ln">19</span>  <span class="k">WHEN</span> <span class="k">NOT</span> <span class="k">MATCHED</span> <span class="k">THEN</span> <span class="k">INSERT</span> *;</code></pre>
+<div class="res reveal"><p class="cap">example output</p><pre class="plan">            after run 1          after run 2 (a retry)
+append      4 rows   80.00       8 rows  160.00
+replace     3 rows   67.75       3 rows   67.75
+merge       3 rows   67.75       3 rows   67.75</pre></div>
 
 <figure class="diagram reveal">
-<svg viewBox="0 0 880 238" role="img" aria-label="From the real run. Append: 4 rows after run 1 and 8 after run 2, revenue doubled. Replace the window: 3 rows both times. Merge by key: 3 rows both times." font-family="JetBrains Mono, ui-monospace, monospace">
+<svg viewBox="0 0 880 238" role="img" aria-label="From the example. Append: 4 rows after run 1 and 8 after run 2, revenue doubled. Replace the window: 3 rows both times. Merge by key: 3 rows both times." font-family="JetBrains Mono, ui-monospace, monospace">
   <defs><marker id="a7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9AA0B4"/></marker><marker id="c7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28B9FF"/></marker><marker id="b7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5C78FF"/></marker><marker id="m7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#FFB454"/></marker></defs>
   <text x="440.0" y="26.0" font-size="11" fill="#E7E7EE" text-anchor="middle" letter-spacing="1.6">THE SAME DAY LOADED TWICE: ROWS IN THE TARGET AFTER EACH RUN</text>
   <text x="24.0" y="76.0" font-size="12.5" fill="#E7E7EE" text-anchor="start">append</text>
@@ -830,38 +765,23 @@ run 2  merge_t    rows 3  revenue 67.75</pre></div>
 <p><b>Late data</b> is the other half. An event's <b>event time</b> (when it happened) and its <b>load time</b> (when it reached you) differ: phones go offline, partners resend, queues back up. A daily run that selects by event time finishes before late events arrive, and the next day's run does not look back:</p>
 </div>
 
-<pre class="reveal"><code><span class="ln"> 1</span>  <span class="c"># a late event: filter each run's window on event time and it is lost for good</span>
-<span class="ln"> 2</span>  <span class="k">from</span> lab <span class="k">import</span> connect
-<span class="ln"> 3</span>  
-<span class="ln"> 4</span>  con = connect()
-<span class="ln"> 5</span>  con.execute(<span class="g">"""CREATE TABLE events AS SELECT * FROM (VALUES</span>
-<span class="ln"> 6</span>  <span class="g">    (1, TIMESTAMP '2026-12-02 10:00', TIMESTAMP '2026-12-02 10:00'),</span>
-<span class="ln"> 7</span>  <span class="g">    (2, TIMESTAMP '2026-12-02 23:58', TIMESTAMP '2026-12-02 23:59'),</span>
-<span class="ln"> 8</span>  <span class="g">    (3, TIMESTAMP '2026-12-02 23:59', TIMESTAMP '2026-12-03 00:07')  -- was offline</span>
-<span class="ln"> 9</span>  <span class="g">    ) t(event_id, event_time, loaded_at)"""</span>)
-<span class="ln">10</span>  
-<span class="ln">11</span>  
-<span class="ln">12</span>  <span class="k">def</span> run(day, column, lookback=0):
-<span class="ln">13</span>      <span class="g">"""The daily run for `day` starts at 00:05 the next morning."""</span>
-<span class="ln">14</span>      <span class="k">return</span> [r[0] <span class="k">for</span> r <span class="k">in</span> con.sql(<span class="g">f"""</span>
-<span class="ln">15</span>  <span class="g">        SELECT event_id FROM events</span>
-<span class="ln">16</span>  <span class="g">        WHERE </span>{column}<span class="g"> &gt;= DATE '</span>{day}<span class="g">' - INTERVAL </span>{lookback}<span class="g"> DAY</span>
-<span class="ln">17</span>  <span class="g">          AND </span>{column}<span class="g"> &lt;  DATE '</span>{day}<span class="g">' + INTERVAL 1 DAY</span>
-<span class="ln">18</span>  <span class="g">          AND loaded_at &lt; DATE '</span>{day}<span class="g">' + INTERVAL 1 DAY + INTERVAL 5 MINUTE</span>
-<span class="ln">19</span>  <span class="g">        ORDER BY 1"""</span>).fetchall()]
-<span class="ln">20</span>  
-<span class="ln">21</span>  
-<span class="ln">22</span>  print(<span class="g">"run for 12-02, event_time window       :"</span>, run(<span class="g">"2026-12-02"</span>, <span class="g">"event_time"</span>))
-<span class="ln">23</span>  print(<span class="g">"event 3 lands at 00:07 on 12-03, after the 12-02 run"</span>)
-<span class="ln">24</span>  print(<span class="g">"run for 12-03, event_time window       :"</span>, run(<span class="g">"2026-12-03"</span>, <span class="g">"event_time"</span>))
-<span class="ln">25</span>  print(<span class="g">"run for 12-03, loaded_at window        :"</span>, run(<span class="g">"2026-12-03"</span>, <span class="g">"loaded_at"</span>))
-<span class="ln">26</span>  print(<span class="g">"run for 12-03, event_time, 1 day back  :"</span>,
-<span class="ln">27</span>        run(<span class="g">"2026-12-03"</span>, <span class="g">"event_time"</span>, 1))</code></pre>
-<div class="res reveal"><p class="cap">output · DuckDB 2.0 · real run</p><pre class="plan">run for 12-02, event_time window       : [1, 2]
-event 3 lands at 00:07 on 12-03, after the 12-02 run
-run for 12-03, event_time window       : []
-run for 12-03, loaded_at window        : [3]
-run for 12-03, event_time, 1 day back  : [1, 2, 3]</pre></div>
+<p class="file reveal">gold/load_events_daily.sql · the run for :day starts at 00:05 the next morning</p><pre class="reveal"><code><span class="ln"> 1</span>  <span class="c">-- wrong: an event-time window; an event that lands after the run is never read</span>
+<span class="ln"> 2</span>  <span class="k">SELECT</span> * <span class="k">FROM</span> staging.events
+<span class="ln"> 3</span>  <span class="k">WHERE</span> event_time &gt;= :day <span class="k">AND</span> event_time &lt; :day + <span class="k">INTERVAL</span> 1 DAY;
+<span class="ln"> 4</span>  
+<span class="ln"> 5</span>  <span class="c">-- fix 1: a load-time window; each run takes what arrived since the last one</span>
+<span class="ln"> 6</span>  <span class="k">SELECT</span> * <span class="k">FROM</span> staging.events
+<span class="ln"> 7</span>  <span class="k">WHERE</span> loaded_at &gt;= :day <span class="k">AND</span> loaded_at &lt; :day + <span class="k">INTERVAL</span> 1 DAY;
+<span class="ln"> 8</span>  
+<span class="ln"> 9</span>  <span class="c">-- fix 2: re-read the previous day too, then MERGE by event_id</span>
+<span class="ln">10</span>  <span class="k">SELECT</span> * <span class="k">FROM</span> staging.events
+<span class="ln">11</span>  <span class="k">WHERE</span> event_time &gt;= :day - <span class="k">INTERVAL</span> 1 DAY <span class="k">AND</span> event_time &lt; :day + <span class="k">INTERVAL</span> 1 DAY;</code></pre>
+<div class="res reveal"><p class="cap">example output</p><pre class="plan">event 3 happened 12-02 23:59 and landed 12-03 00:07, after the 12-02 run
+
+run for 12-02, event-time window        : 1, 2
+run for 12-03, event-time window        : (none)
+run for 12-03, load-time window         : 3
+run for 12-03, event time, one day back : 1, 2, 3   (1 and 2 merge as no-ops)</pre></div>
 
 <figure class="diagram reveal">
 <svg viewBox="0 0 880 236" role="img" aria-label="Timeline: event 3 happens at 23:59 on 12-02 but is loaded at 00:07 on 12-03. The run for 12-02 starts at 00:05 and filters event time, so it misses event 3. The run for 12-03 filters event time on 12-03, so it misses it too. Filtering on load time, or re-reading a day back and merging, picks it up." font-family="JetBrains Mono, ui-monospace, monospace">
@@ -900,49 +820,35 @@ run for 12-03, event_time, 1 day back  : [1, 2, 3]</pre></div>
 <p class="sectionsub reveal">Additive changes should flow; breaking changes should stop at the boundary, with the producer told</p>
 
 <div class="prose reveal">
-<p>Schemas change. <b>Additive</b> changes (a new nullable column) are safe for most readers. <b>Breaking</b> changes are not: a renamed or dropped column, a changed type, a changed meaning (amount now in cents), a new value in an enum the consumer switches on, a changed key. Formats and engines help with the mechanics: Avro and Protobuf with a schema registry enforce compatibility rules on each message; Iceberg and Delta add, rename and reorder columns without rewriting files. What none of them can do is decide whether a change is acceptable to the people downstream. Watch what an engine does when it reads three days of files in which the third changed <code>amount</code> from a decimal to text:</p>
+<p>Schemas change. <b>Additive</b> changes (a new nullable column) are safe for most readers. <b>Breaking</b> changes are not: a renamed or dropped column, a changed type, a changed meaning (amount now in cents), a new value in an enum the consumer switches on, a changed key. Formats and engines help with the mechanics: Avro and Protobuf with a schema registry enforce compatibility rules on each message; Iceberg and Delta add, rename and reorder columns without rewriting files. What none of them can do is decide whether a change is acceptable to the people downstream. Three days of files arrive: the second adds a coupon column, the third changes <code>amount</code> from a decimal to text. A reader that unions files by name widens <code>amount</code> to text without a word. A contract on the staging model stops the third day at the boundary instead:</p>
 </div>
 
-<pre class="reveal"><code><span class="ln"> 1</span>  <span class="c"># three days of files from a producer: one adds a column, one changes a type</span>
-<span class="ln"> 2</span>  <span class="k">from</span> lab <span class="k">import</span> LAB, connect
-<span class="ln"> 3</span>  
-<span class="ln"> 4</span>  con = connect()
-<span class="ln"> 5</span>  days = {
-<span class="ln"> 6</span>      <span class="g">"d1"</span>: <span class="g">"SELECT 1 AS order_id, 20.00::DECIMAL(10,2) AS amount"</span>,
-<span class="ln"> 7</span>      <span class="g">"d2"</span>: <span class="g">"""SELECT 2 AS order_id, 35.50::DECIMAL(10,2) AS amount,</span>
-<span class="ln"> 8</span>  <span class="g">             'XMAS' AS coupon"""</span>,
-<span class="ln"> 9</span>      <span class="g">"d3"</span>: <span class="g">"SELECT 3 AS order_id, '12.50' AS amount"</span>,            <span class="c"># amount is now text</span>
-<span class="ln">10</span>  }
-<span class="ln">11</span>  <span class="k">for</span> d, sql <span class="k">in</span> days.items():
-<span class="ln">12</span>      con.execute(<span class="g">f"COPY (</span>{sql}<span class="g">) TO '</span>{LAB}<span class="g">/</span>{d}<span class="g">.parquet' (FORMAT parquet)"</span>)
-<span class="ln">13</span>  
-<span class="ln">14</span>  <span class="c"># reading everything at once "works": the engine widens amount to text</span>
-<span class="ln">15</span>  every_day = <span class="g">f"read_parquet('</span>{LAB}<span class="g">/d*.parquet', union_by_name = true)"</span>
-<span class="ln">16</span>  cols = con.sql(<span class="g">f"DESCRIBE SELECT * FROM </span>{every_day}<span class="g">"</span>).fetchall()
-<span class="ln">17</span>  print(<span class="g">"unioned schema:"</span>, [(c[0], c[1]) <span class="k">for</span> c <span class="k">in</span> cols])
-<span class="ln">18</span>  <span class="k">try</span>:
-<span class="ln">19</span>      con.sql(<span class="g">f"SELECT sum(amount) FROM </span>{every_day}<span class="g">"</span>).fetchall()
-<span class="ln">20</span>  <span class="k">except</span> Exception <span class="k">as</span> e:
-<span class="ln">21</span>      print(<span class="g">"downstream sum:"</span>, type(e).__name__)
-<span class="ln">22</span>  
-<span class="ln">23</span>  <span class="c"># the contract: required columns and their types; new columns are allowed</span>
-<span class="ln">24</span>  contract = {<span class="g">"order_id"</span>: <span class="g">"INTEGER"</span>, <span class="g">"amount"</span>: <span class="g">"DECIMAL(10,2)"</span>}
-<span class="ln">25</span>  <span class="k">for</span> d <span class="k">in</span> days:
-<span class="ln">26</span>      got = {c[0]: c[1] <span class="k">for</span> c <span class="k">in</span>
-<span class="ln">27</span>             con.sql(<span class="g">f"DESCRIBE SELECT * FROM '</span>{LAB}<span class="g">/</span>{d}<span class="g">.parquet'"</span>).fetchall()}
-<span class="ln">28</span>      broken = {c: (t, got.get(c)) <span class="k">for</span> c, t <span class="k">in</span> contract.items() <span class="k">if</span> got.get(c) != t}
-<span class="ln">29</span>      extra = sorted(set(got) - set(contract))
-<span class="ln">30</span>      verdict = <span class="g">f"REJECT </span>{broken}<span class="g">"</span> <span class="k">if</span> broken <span class="k">else</span> <span class="g">"accept"</span>
-<span class="ln">31</span>      print(d, verdict + (<span class="g">f" (new column: </span>{<span class="g">', '</span>.join(extra)}<span class="g">)"</span> <span class="k">if</span> extra <span class="k">else</span> <span class="g">""</span>))</code></pre>
-<div class="res reveal"><p class="cap">output · DuckDB 2.0 · real run</p><pre class="plan">unioned schema: [(&#x27;order_id&#x27;, &#x27;INTEGER&#x27;), (&#x27;amount&#x27;, &#x27;VARCHAR&#x27;), (&#x27;coupon&#x27;, &#x27;VARCHAR&#x27;)]
-downstream sum: BinderException
-d1 accept
-d2 accept (new column: coupon)
-d3 REJECT {&#x27;amount&#x27;: (&#x27;DECIMAL(10,2)&#x27;, &#x27;VARCHAR&#x27;)}</pre></div>
+<p class="file reveal">models/staging/stg_orders.yml · dbt model contract</p><pre class="reveal"><code><span class="ln"> 1</span>  models:
+<span class="ln"> 2</span>    - name: stg_orders
+<span class="ln"> 3</span>      config:
+<span class="ln"> 4</span>        contract:
+<span class="ln"> 5</span>          enforced: true            <span class="c"># the build fails if the model's columns differ</span>
+<span class="ln"> 6</span>      columns:
+<span class="ln"> 7</span>        - name: order_id
+<span class="ln"> 8</span>          data_type: int
+<span class="ln"> 9</span>          constraints: [&#123;type: not_null&#125;]
+<span class="ln">10</span>        - name: amount
+<span class="ln">11</span>          data_type: decimal(10,2)
+<span class="ln">12</span>        - name: coupon
+<span class="ln">13</span>          data_type: string         <span class="c"># added on day 2: additive, so accepted</span></code></pre>
+<div class="res reveal"><p class="cap">example output · dbt, day 3</p><pre class="plan">$ dbt build --select stg_orders        # day 3: the producer now sends amount as text
+Compilation Error in model stg_orders (models/staging/stg_orders.sql)
+  This model has an enforced contract that failed.
+  Please ensure the name, data_type, and number of columns in your contract match
+  the columns in your model's definition.
+
+  | column_name | definition_type | contract_type | mismatch_reason    |
+  | ----------- | --------------- | ------------- | ------------------ |
+  | amount      | STRING          | DECIMAL       | data type mismatch |</pre></div>
 
 <div class="prose reveal">
-<p>Read together, the files "work": the engine widens <code>amount</code> to text, and the failure surfaces later, in a query nobody connects to the producer's change. A <b>data contract</b> moves that failure to the boundary. It is an agreement, owned by the producing team and written as code, covering the schema (names, types, nullability, keys), semantics (units, allowed values), service levels (freshness, completeness) and who to call. Each delivery is checked against it before loading: the demo accepts the additive <code>coupon</code> column and rejects the type change, which would go to quarantine while the producer is notified.</p>
-<p>Contracts are as much organizational as technical: they work when the producer's CI runs the check before deploying, so the breaking change never ships. dbt model contracts enforce the same idea on the consumer side, for the shape of a model's output (see <a href="/airflow-dbt-aws/#s13">dbt tests and contracts</a>).</p>
+<p>Read together, the files "work": the engine widens <code>amount</code> to text, and the failure surfaces later, in a query nobody connects to the producer's change. A <b>data contract</b> moves that failure to the boundary. It is an agreement, owned by the producing team and written as code, covering the schema (names, types, nullability, keys), semantics (units, allowed values), service levels (freshness, completeness) and who to call. Each delivery is checked against it before loading: the contract accepts the additive <code>coupon</code> column and rejects the type change, which would go to quarantine while the producer is notified.</p>
+<p>Contracts are as much organizational as technical: they work when the producer's CI runs the check before deploying, so the breaking change never ships. The dbt model contract above is the consumer side of the same idea: it guards the shape of a model's output (see <a href="/airflow-dbt-aws/#s13">dbt tests and contracts</a>).</p>
 </div>
 
 <figure class="diagram reveal">
@@ -974,7 +880,7 @@ d3 REJECT {&#x27;amount&#x27;: (&#x27;DECIMAL(10,2)&#x27;, &#x27;VARCHAR&#x27;)}
   <line x1="99.0" y1="200.0" x2="99.0" y2="134.0" stroke="#FFB454" stroke-width="1.5" marker-end="url(#m9)"/>
   <text x="340.0" y="222.0" font-size="11.5" fill="#FFB454" text-anchor="middle">the producer hears about it, not the CFO</text>
 </svg>
-<figcaption>The demo's third file changes amount from a decimal to text. Without the check, the reader silently widens the column and the revenue sum breaks.</figcaption>
+<figcaption>The third file changes amount from a decimal to text. Without the check, the reader silently widens the column and the revenue sum breaks.</figcaption>
 </figure>
 
 <div class="def reveal">
@@ -983,38 +889,29 @@ d3 REJECT {&#x27;amount&#x27;: (&#x27;DECIMAL(10,2)&#x27;, &#x27;VARCHAR&#x27;)}
 </div>
 
 <div class="prose reveal">
-<p>On a stream, the same idea is enforced per message by the <b>schema registry</b>, and its rules have names that interviewers ask for. Each rule answers one question: when the schema a message was written with differs from the schema its reader expects, can the reader still decode it? Avro resolves the two schemas field by field. A field the reader does not know is skipped. A field the reader expects but the message lacks is filled from the reader's <b>default</b>, and the read fails if there is no default. Three reads show the whole mechanism:</p>
+<p>On a stream, the same idea is enforced per message by the <b>schema registry</b>, and its rules have names that interviewers ask for. Each rule answers one question: when the schema a message was written with differs from the schema its reader expects, can the reader still decode it? Avro resolves the two schemas field by field. A field the reader does not know is skipped. A field the reader expects but the message lacks is filled from the reader's <b>default</b>, and the read fails if there is no default. The new schema version, the check CI runs against the registry, and the three reads that define the rules:</p>
 </div>
 
-<pre class="reveal"><code><span class="ln"> 1</span>  <span class="c"># one Avro record, written with one schema and read with another</span>
-<span class="ln"> 2</span>  <span class="k">import</span> io
-<span class="ln"> 3</span>  <span class="k">from</span> fastavro <span class="k">import</span> parse_schema, schemaless_writer, schemaless_reader
-<span class="ln"> 4</span>
-<span class="ln"> 5</span>  <span class="k">def</span> schema(*extra):
-<span class="ln"> 6</span>      fields = [{<span class="g">"name"</span>: <span class="g">"order_id"</span>, <span class="g">"type"</span>: <span class="g">"int"</span>}, {<span class="g">"name"</span>: <span class="g">"amount"</span>, <span class="g">"type"</span>: <span class="g">"double"</span>}]
-<span class="ln"> 7</span>      <span class="k">return</span> parse_schema({<span class="g">"type"</span>: <span class="g">"record"</span>, <span class="g">"name"</span>: <span class="g">"Order"</span>, <span class="g">"fields"</span>: fields + list(extra)})
-<span class="ln"> 8</span>
-<span class="ln"> 9</span>  v1 = schema()
-<span class="ln">10</span>  v2_default = schema({<span class="g">"name"</span>: <span class="g">"coupon"</span>, <span class="g">"type"</span>: <span class="g">"string"</span>, <span class="g">"default"</span>: <span class="g">""</span>})
-<span class="ln">11</span>  v2_no_default = schema({<span class="g">"name"</span>: <span class="g">"coupon"</span>, <span class="g">"type"</span>: <span class="g">"string"</span>})
-<span class="ln">12</span>
-<span class="ln">13</span>  <span class="k">def</span> read(writer, reader, record):
-<span class="ln">14</span>      buf = io.BytesIO()
-<span class="ln">15</span>      schemaless_writer(buf, writer, record)
-<span class="ln">16</span>      buf.seek(0)
-<span class="ln">17</span>      <span class="k">try</span>:
-<span class="ln">18</span>          <span class="k">return</span> schemaless_reader(buf, writer, reader)
-<span class="ln">19</span>      <span class="k">except</span> Exception <span class="k">as</span> e:
-<span class="ln">20</span>          <span class="k">return</span> type(e).__name__
-<span class="ln">21</span>
-<span class="ln">22</span>  old = {<span class="g">"order_id"</span>: 1, <span class="g">"amount"</span>: 20.0}
-<span class="ln">23</span>  new = {<span class="g">"order_id"</span>: 2, <span class="g">"amount"</span>: 35.5, <span class="g">"coupon"</span>: <span class="g">"XMAS"</span>}
-<span class="ln">24</span>  print(<span class="g">"new reader, old data, field has a default:"</span>, read(v1, v2_default, old))
-<span class="ln">25</span>  print(<span class="g">"new reader, old data, no default         :"</span>, read(v1, v2_no_default, old))
-<span class="ln">26</span>  print(<span class="g">"old reader, new data                     :"</span>, read(v2_default, v1, new))</code></pre>
-<div class="res reveal"><p class="cap">output · fastavro 1.14 · real run</p><pre class="plan">new reader, old data, field has a default: {&#x27;order_id&#x27;: 1, &#x27;amount&#x27;: 20.0, &#x27;coupon&#x27;: &#x27;&#x27;}
-new reader, old data, no default         : SchemaResolutionError
-old reader, new data                     : {&#x27;order_id&#x27;: 2, &#x27;amount&#x27;: 35.5}</pre></div>
+<p class="file reveal">schemas/order-value.v2.avsc · Avro</p><pre class="reveal"><code><span class="ln"> 1</span>  &#123;
+<span class="ln"> 2</span>    "type": "record",
+<span class="ln"> 3</span>    "name": "Order",
+<span class="ln"> 4</span>    "namespace": "shop.orders",
+<span class="ln"> 5</span>    "fields": [
+<span class="ln"> 6</span>      &#123;"name": "order_id", "type": "int"&#125;,
+<span class="ln"> 7</span>      &#123;"name": "amount",   "type": "double"&#125;,
+<span class="ln"> 8</span>      &#123;"name": "coupon",   "type": "string", "default": ""&#125;
+<span class="ln"> 9</span>    ]
+<span class="ln">10</span>  &#125;</code></pre><p class="file reveal">ci/check_schema.sh · ask the registry before deploying the producer</p><pre class="reveal"><code><span class="ln">1</span>  <span class="k">jq</span> -n --rawfile s schemas/order-value.v2.avsc <span class="g">'&#123;schema: $s&#125;'</span> |
+<span class="ln">2</span>  <span class="k">curl</span> -sf -X POST \
+<span class="ln">3</span>       <span class="g">"$SCHEMA_REGISTRY_URL/compatibility/subjects/orders-value/versions/latest"</span> \
+<span class="ln">4</span>       -H <span class="g">'Content-Type: application/vnd.schemaregistry.v1+json'</span> \
+<span class="ln">5</span>       --data @- | jq -e <span class="g">'.is_compatible'</span></code></pre>
+<div class="res reveal"><p class="cap">example output</p><pre class="plan">reader v2 (coupon, default ""), v1 record -&gt; &#123;"order_id": 1, "amount": 20.0, "coupon": ""&#125;
+reader v2 (coupon, no default), v1 record -&gt; SchemaResolutionError
+reader v1, v2 record                      -&gt; &#123;"order_id": 2, "amount": 35.5&#125;
+
+registry check, coupon with a default     -&gt; true
+registry check, coupon without a default  -&gt; false: not BACKWARD compatible</pre></div>
 
 <div class="prose reveal">
 <p>Those three outcomes define the <b>compatibility modes</b> a registry checks before it accepts a new schema version. Confluent Schema Registry and AWS Glue Schema Registry use the same names, and both default to BACKWARD:</p>
@@ -1033,7 +930,7 @@ old reader, new data                     : {&#x27;order_id&#x27;: 2, &#x27;amoun
 </div>
 
 <div class="prose reveal">
-<p>Two details separate a good answer. First, checking only against the previous version is not enough when consumers replay history. A Kafka topic with long retention, or a reprocess from the start, puts version 1 messages in front of a version 5 reader. The <b>transitive</b> variants check a new version against every earlier one (Confluent calls them <code>BACKWARD_TRANSITIVE</code> and so on; Glue calls them <code>BACKWARD_ALL</code>). Second, no mode allows a <b>rename</b> or an incompatible type change, because to a reader a rename is a deleted field plus a new one without a default. Do it in steps: add the new field with a default, move producers and consumers over, then drop the old field in a later version. Avro allows only a few type widenings, such as <code>int</code> to <code>long</code> or <code>float</code> to <code>double</code>. Decimal to string, the change in the contract demo above, is never compatible.</p>
+<p>Two details separate a good answer. First, checking only against the previous version is not enough when consumers replay history. A Kafka topic with long retention, or a reprocess from the start, puts version 1 messages in front of a version 5 reader. The <b>transitive</b> variants check a new version against every earlier one (Confluent calls them <code>BACKWARD_TRANSITIVE</code> and so on; Glue calls them <code>BACKWARD_ALL</code>). Second, no mode allows a <b>rename</b> or an incompatible type change, because to a reader a rename is a deleted field plus a new one without a default. Do it in steps: add the new field with a default, move producers and consumers over, then drop the old field in a later version. Avro allows only a few type widenings, such as <code>int</code> to <code>long</code> or <code>float</code> to <code>double</code>. Decimal to string, the change the contract above rejected, is never compatible.</p>
 </div>
 
 <div class="def reveal">
@@ -1050,35 +947,23 @@ old reader, new data                     : {&#x27;order_id&#x27;: 2, &#x27;amoun
 
 <div class="prose reveal">
 <p>A <b>dimensional model</b> (Kimball) splits data into <b>facts</b>, the measurable events of a business process (an order, a payment, a page view), and <b>dimensions</b>, the context used to filter and group them (customer, product, date). A <b>star schema</b> joins one fact table directly to denormalized dimensions; a <b>snowflake schema</b> normalizes dimensions into sub-tables, saving little storage and costing joins. <b>One big table</b> (OBT) pre-joins everything for a single use case; it is fast and simple to query and hard to keep consistent across many. <b>Data Vault</b> (hubs, links, satellites) favors auditability and parallel loading of many sources over query simplicity, and is common in regulated enterprises.</p>
-<p>The first decision for any fact table is its <b>grain</b>: what one row means. "One row per order", "one row per order line", "one row per customer per day". Every other choice follows from it, and the commonest wrong number in analytics comes from ignoring it: joining tables at different grains repeats the coarser row once per finer row, and summing it counts it many times. The demo has orders at order grain and items at item grain:</p>
+<p>The first decision for any fact table is its <b>grain</b>: what one row means. "One row per order", "one row per order line", "one row per customer per day". Every other choice follows from it, and the commonest wrong number in analytics comes from ignoring it: joining tables at different grains repeats the coarser row once per finer row, and summing it counts it many times. Orders at order grain, items at item grain:</p>
 </div>
 
-<pre class="reveal"><code><span class="ln"> 1</span>  <span class="c"># revenue by category: join an order-grain fact to item-grain rows and it fans out</span>
-<span class="ln"> 2</span>  <span class="k">from</span> lab <span class="k">import</span> connect
-<span class="ln"> 3</span>  
-<span class="ln"> 4</span>  con = connect()
-<span class="ln"> 5</span>  con.execute(<span class="g">"""CREATE TABLE fct_orders AS SELECT * FROM (VALUES</span>
-<span class="ln"> 6</span>  <span class="g">    (1, 100.00), (2, 40.00)) t(order_id, order_total)"""</span>)      <span class="c"># one row per order</span>
-<span class="ln"> 7</span>  con.execute(<span class="g">"""CREATE TABLE order_items AS SELECT * FROM (VALUES</span>
-<span class="ln"> 8</span>  <span class="g">    (1, 'books', 30.00), (1, 'games', 50.00), (1, 'games', 20.00),</span>
-<span class="ln"> 9</span>  <span class="g">    (2, 'books', 40.00)) t(order_id, category, item_amount)"""</span>)  <span class="c"># one row per item</span>
-<span class="ln">10</span>  
-<span class="ln">11</span>  print(<span class="g">"true revenue          :"</span>, con.sql(<span class="g">"SELECT sum(order_total) FROM fct_orders"</span>)
-<span class="ln">12</span>        .fetchall()[0][0])
-<span class="ln">13</span>  print(<span class="g">"after the join        :"</span>, con.sql(<span class="g">"""</span>
-<span class="ln">14</span>  <span class="g">    SELECT sum(o.order_total) FROM fct_orders o JOIN order_items i USING (order_id)</span>
-<span class="ln">15</span>  <span class="g">"""</span>).fetchall()[0][0])
-<span class="ln">16</span>  money = <span class="k">lambda</span> rows: <span class="g">", "</span>.join(<span class="g">f"</span>{c}<span class="g"> </span>{v:<span class="g">.2f</span>}<span class="g">"</span> <span class="k">for</span> c, v <span class="k">in</span> rows)
-<span class="ln">17</span>  print(<span class="g">"by category, wrong    :"</span>, money(con.sql(<span class="g">"""</span>
-<span class="ln">18</span>  <span class="g">    SELECT category, sum(o.order_total) FROM fct_orders o JOIN order_items i</span>
-<span class="ln">19</span>  <span class="g">    USING (order_id) GROUP BY 1 ORDER BY 1"""</span>).fetchall()))
-<span class="ln">20</span>  print(<span class="g">"by category, item grain:"</span>, money(con.sql(<span class="g">"""</span>
-<span class="ln">21</span>  <span class="g">    SELECT category, sum(item_amount) FROM order_items GROUP BY 1 ORDER BY 1</span>
-<span class="ln">22</span>  <span class="g">"""</span>).fetchall()))</code></pre>
-<div class="res reveal"><p class="cap">output · DuckDB 2.0 · real run</p><pre class="plan">true revenue          : 140.00
-after the join        : 340.00
-by category, wrong    : books 140.00, games 200.00
-by category, item grain: books 70.00, games 70.00</pre></div>
+<p class="file reveal">analyses/revenue_by_category.sql</p><pre class="reveal"><code><span class="ln"> 1</span>  <span class="c">-- wrong: an order-grain amount joined to item-grain rows repeats once per item</span>
+<span class="ln"> 2</span>  <span class="k">SELECT</span> i.category, sum(o.order_total) <span class="k">AS</span> revenue
+<span class="ln"> 3</span>  <span class="k">FROM</span> gold.fct_orders o
+<span class="ln"> 4</span>  <span class="k">JOIN</span> gold.fct_order_items i <span class="k">ON</span> i.order_id = o.order_id
+<span class="ln"> 5</span>  <span class="k">GROUP</span> <span class="k">BY</span> i.category;
+<span class="ln"> 6</span>  
+<span class="ln"> 7</span>  <span class="c">-- right: sum the measure at its own grain</span>
+<span class="ln"> 8</span>  <span class="k">SELECT</span> category, sum(item_amount) <span class="k">AS</span> revenue
+<span class="ln"> 9</span>  <span class="k">FROM</span> gold.fct_order_items
+<span class="ln">10</span>  <span class="k">GROUP</span> <span class="k">BY</span> category;</code></pre>
+<div class="res reveal"><p class="cap">example output</p><pre class="plan">true revenue (sum of order_total)     : 140.00
+after the join                        : 340.00
+by category, order total joined       : books 140.00, games 200.00
+by category, at item grain            : books  70.00, games  70.00</pre></div>
 
 <figure class="diagram reveal">
 <svg viewBox="0 0 880 232" role="img" aria-label="Order 1 has a total of 100 and three items. Joining the order-grain fact to the item-grain table repeats the order total on each item row, so summing it gives 300 for that order. Revenue by category must sum item amounts at item grain." font-family="JetBrains Mono, ui-monospace, monospace">
@@ -1122,35 +1007,43 @@ by category, item grain: books 70.00, games 70.00</pre></div>
 
 <div class="prose reveal">
 <p>Serving is where data meets its consumers, and each kind wants something different. <b>BI and analytics</b> want fast, concurrent SQL over modeled marts, often through a warehouse engine or cached extracts. <b>Machine learning</b> wants consistent features for training and for serving, at the same point in time, so a model never trains on information it would not have had (a <b>feature store</b> manages that). <b>Operational systems</b> want modeled data pushed back into tools such as a CRM, which is <b>reverse ETL</b>. <b>Other teams and companies</b> want shared access without copies, through data sharing in the warehouse or an open protocol. And since 2025, <b>AI agents</b> want to ask questions in plain language and get correct numbers back.</p>
-<p>The shared failure across all of them is definitions. The demo computes "revenue" the way two teams would:</p>
+<p>The shared failure across all of them is definitions. Here is "revenue" the way two teams compute it, and the same word as one owned definition:</p>
 </div>
 
-<pre class="reveal"><code><span class="ln"> 1</span>  <span class="c"># two dashboards, one word: "revenue"</span>
-<span class="ln"> 2</span>  <span class="k">from</span> lab <span class="k">import</span> connect, orders
-<span class="ln"> 3</span>  
-<span class="ln"> 4</span>  con = connect()
-<span class="ln"> 5</span>  orders(con, 100_000)
-<span class="ln"> 6</span>  finance = <span class="g">"""SELECT sum(amount) FROM orders WHERE status = 'paid'"""</span>
-<span class="ln"> 7</span>  growth = <span class="g">"""SELECT sum(amount) FROM orders WHERE status &lt;&gt; 'cancelled'"""</span>
-<span class="ln"> 8</span>  print(<span class="g">"finance dashboard revenue:"</span>, <span class="g">f"</span>{con.sql(finance).fetchall()[0][0]:<span class="g">,.2f</span>}<span class="g">"</span>)
-<span class="ln"> 9</span>  print(<span class="g">"growth dashboard revenue :"</span>, <span class="g">f"</span>{con.sql(growth).fetchall()[0][0]:<span class="g">,.2f</span>}<span class="g">"</span>)
-<span class="ln">10</span>  
-<span class="ln">11</span>  <span class="c"># one definition, owned once, read by every dashboard and every agent</span>
-<span class="ln">12</span>  con.execute(<span class="g">"""CREATE VIEW metric_revenue AS</span>
-<span class="ln">13</span>  <span class="g">    SELECT date_trunc('week', created_at) AS week, country,</span>
-<span class="ln">14</span>  <span class="g">           sum(amount) FILTER (WHERE status = 'paid') AS revenue</span>
-<span class="ln">15</span>  <span class="g">    FROM orders GROUP BY ALL"""</span>)
-<span class="ln">16</span>  total = con.sql(<span class="g">"SELECT sum(revenue) FROM metric_revenue"</span>).fetchall()[0][0]
-<span class="ln">17</span>  print(<span class="g">"metric_revenue, total    :"</span>, <span class="g">f"</span>{total:<span class="g">,.2f</span>}<span class="g">"</span>)
-<span class="ln">18</span>  <span class="k">for</span> w, r <span class="k">in</span> con.sql(<span class="g">"""SELECT week, revenue FROM metric_revenue</span>
-<span class="ln">19</span>  <span class="g">                       WHERE country = 'VN' ORDER BY week LIMIT 3"""</span>).fetchall():
-<span class="ln">20</span>      print(<span class="g">"  VN, week of"</span>, w.date(), <span class="g">f"</span>{r:<span class="g">&gt;12,.2f</span>}<span class="g">"</span>)</code></pre>
-<div class="res reveal"><p class="cap">output · DuckDB 2.0 · real run</p><pre class="plan">finance dashboard revenue: 15,182,093.91
-growth dashboard revenue : 20,222,954.50
-metric_revenue, total    : 15,182,093.91
-  VN, week of 2026-11-30   587,999.64
-  VN, week of 2026-12-07   706,555.19
-  VN, week of 2026-12-14   685,157.32</pre></div>
+<p class="file reveal">the two dashboards' queries</p><pre class="reveal"><code><span class="ln">1</span>  <span class="k">SELECT</span> sum(amount) <span class="k">FROM</span> gold.fct_orders <span class="k">WHERE</span> status = <span class="g">'paid'</span>;          <span class="c">-- finance</span>
+<span class="ln">2</span>  <span class="k">SELECT</span> sum(amount) <span class="k">FROM</span> gold.fct_orders <span class="k">WHERE</span> status &lt;&gt; <span class="g">'cancelled'</span>;    <span class="c">-- growth</span></code></pre><p class="file reveal">models/gold/semantic/orders.yml · one definition, owned once (dbt MetricFlow)</p><pre class="reveal"><code><span class="ln"> 1</span>  semantic_models:
+<span class="ln"> 2</span>    - name: orders
+<span class="ln"> 3</span>      model: ref(<span class="g">'fct_orders'</span>)
+<span class="ln"> 4</span>      defaults:
+<span class="ln"> 5</span>        agg_time_dimension: created_at
+<span class="ln"> 6</span>      entities:
+<span class="ln"> 7</span>        - &#123;name: order, type: primary, expr: order_id&#125;
+<span class="ln"> 8</span>      dimensions:
+<span class="ln"> 9</span>        - &#123;name: created_at, type: time, type_params: &#123;time_granularity: day&#125;&#125;
+<span class="ln">10</span>        - &#123;name: country, type: categorical&#125;
+<span class="ln">11</span>        - &#123;name: status, type: categorical&#125;
+<span class="ln">12</span>      measures:
+<span class="ln">13</span>        - &#123;name: amount, agg: sum&#125;
+<span class="ln">14</span>  
+<span class="ln">15</span>  metrics:
+<span class="ln">16</span>    - name: revenue
+<span class="ln">17</span>      label: Revenue (paid orders)
+<span class="ln">18</span>      description: Paid orders only; refunds and cancellations excluded. Owner finance-data.
+<span class="ln">19</span>      type: simple
+<span class="ln">20</span>      type_params:
+<span class="ln">21</span>        measure: amount
+<span class="ln">22</span>      filter: <span class="g">"&#123;&#123; Dimension('order__status') &#125;&#125; = 'paid'"</span></code></pre><p class="file reveal">every consumer asks the layer</p><pre class="reveal"><code><span class="ln">1</span>  <span class="k">dbt</span> sl query --metrics revenue \
+<span class="ln">2</span>    --group-by metric_time__week,order__country \
+<span class="ln">3</span>    --where <span class="g">"&#123;&#123; Dimension('order__country') &#125;&#125; = 'VN'"</span> \
+<span class="ln">4</span>    --order-by metric_time__week --limit 3</code></pre>
+<div class="res reveal"><p class="cap">example output</p><pre class="plan">finance dashboard revenue : 15,182,093.91
+growth dashboard revenue  : 20,222,954.50
+metric revenue, total     : 15,182,093.91
+
+metric_time__week | order__country |    revenue
+2026-11-30        | VN             | 587,999.64
+2026-12-07        | VN             | 706,555.19
+2026-12-14        | VN             | 685,157.32</pre></div>
 
 <div class="prose reveal">
 <p>Finance counts paid orders, 15,182,093.91; growth excludes only cancellations and so also counts refunds, 20,222,954.50. Both are "revenue", both queries are correct, and the meeting about why they differ costs more than the pipeline. A <b>semantic layer</b> defines each metric once, as code: its measure, filters, allowed dimensions, grain and owner, and every consumer asks the layer instead of writing its own SQL. Implementations include the dbt Semantic Layer (MetricFlow), Snowflake semantic views, Databricks metric views, Cube and LookML.</p>
@@ -1178,7 +1071,7 @@ metric_revenue, total    : 15,182,093.91
   <text x="680.0" y="183.0" font-size="12" fill="#E7E7EE" text-anchor="middle">AI agents, text-to-SQL</text>
   <line x1="460.0" y1="118.0" x2="560.0" y2="178.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c11)"/>
   <line x1="174.0" y1="118.0" x2="250.0" y2="118.0" stroke="#28B9FF" stroke-width="1.5" marker-end="url(#c11)"/>
-  <text x="24.0" y="222.0" font-size="11.5" fill="#FFB454" text-anchor="start">without it: two dashboards, two revenues (the demo: 15.2M vs 20.2M)</text>
+  <text x="24.0" y="222.0" font-size="11.5" fill="#FFB454" text-anchor="start">without it: two dashboards, two revenues (15.2M vs 20.2M)</text>
 </svg>
 <figcaption>An agent writing SQL against raw tables guesses the definition. The semantic layer is how the guess becomes a lookup.</figcaption>
 </figure>
@@ -1219,42 +1112,39 @@ metric_revenue, total    : 15,182,093.91
 <p class="sectionsub reveal">Tests check the rows you have; monitors notice the rows you do not</p>
 
 <div class="prose reveal">
-<p>Data quality has standard <b>dimensions</b>: accuracy (matches reality), completeness (nothing missing), consistency (agrees across tables), timeliness (fresh enough), validity (types, ranges, allowed values), and uniqueness (no duplicates). Two kinds of checks cover them. <b>Tests</b> are rules on the data in hand: not null, unique, accepted values, referential integrity, a custom SQL assertion. <b>Monitors</b> watch the data's shape over time: freshness (when did it last update), volume (row counts against history), schema (columns changed), distribution (a column's null rate or mean drifted), and lineage (what is upstream and downstream). The demo loads a day that lost most of its rows upstream; the job succeeded:</p>
+<p>Data quality has standard <b>dimensions</b>: accuracy (matches reality), completeness (nothing missing), consistency (agrees across tables), timeliness (fresh enough), validity (types, ranges, allowed values), and uniqueness (no duplicates). Two kinds of checks cover them. <b>Tests</b> are rules on the data in hand: not null, unique, accepted values, referential integrity, a custom SQL assertion. <b>Monitors</b> watch the data's shape over time: freshness (when did it last update), volume (row counts against history), schema (columns changed), distribution (a column's null rate or mean drifted), and lineage (what is upstream and downstream). Here is a day that lost most of its rows upstream, while the job succeeded:</p>
 </div>
 
-<pre class="reveal"><code><span class="ln"> 1</span>  <span class="c"># a partial load: every test passes, the job is green, a volume monitor catches it</span>
-<span class="ln"> 2</span>  <span class="k">from</span> lab <span class="k">import</span> connect, orders
-<span class="ln"> 3</span>  
-<span class="ln"> 4</span>  con = connect()
-<span class="ln"> 5</span>  orders(con, 140_000, days=14)
-<span class="ln"> 6</span>  <span class="c"># day 13 lost most of its files upstream; the load still "succeeded"</span>
-<span class="ln"> 7</span>  con.execute(<span class="g">"""DELETE FROM orders WHERE created_at::DATE = '2026-12-13'</span>
-<span class="ln"> 8</span>  <span class="g">               AND order_id % 10 &lt; 6"""</span>)
-<span class="ln"> 9</span>  day = <span class="g">"created_at::DATE = '2026-12-13'"</span>
-<span class="ln">10</span>  tests = {
-<span class="ln">11</span>      <span class="g">"not_null(order_id)"</span>: <span class="g">f"""SELECT count(*) FROM orders</span>
-<span class="ln">12</span>  <span class="g">                              WHERE </span>{day}<span class="g"> AND order_id IS NULL"""</span>,
-<span class="ln">13</span>      <span class="g">"unique(order_id)"</span>: <span class="g">f"""SELECT count(*) - count(DISTINCT order_id) FROM orders</span>
-<span class="ln">14</span>  <span class="g">                            WHERE </span>{day}<span class="g">"""</span>,
-<span class="ln">15</span>      <span class="g">"accepted_values(status)"</span>: <span class="g">f"""SELECT count(*) FROM orders WHERE </span>{day}
-<span class="ln">16</span>  <span class="g">        AND status NOT IN ('paid', 'refunded', 'cancelled')"""</span>,
-<span class="ln">17</span>  }
-<span class="ln">18</span>  <span class="k">for</span> name, sql <span class="k">in</span> tests.items():
-<span class="ln">19</span>      bad = con.sql(sql).fetchall()[0][0]
-<span class="ln">20</span>      print(<span class="g">f"test </span>{name:<span class="g">24</span>}<span class="g"> </span>{<span class="g">'pass'</span> <span class="k">if</span> bad == 0 <span class="k">else</span> <span class="g">'FAIL'</span>}<span class="g">"</span>)
-<span class="ln">21</span>  
-<span class="ln">22</span>  daily = con.sql(<span class="g">"""SELECT created_at::DATE d, count(*) n FROM orders</span>
-<span class="ln">23</span>  <span class="g">                   GROUP BY 1 ORDER BY 1"""</span>).fetchall()
-<span class="ln">24</span>  <span class="k">for</span> i <span class="k">in</span> (11, 12):                             <span class="c"># the monitor, on 12-12 and 12-13</span>
-<span class="ln">25</span>      d, n = daily[i]
-<span class="ln">26</span>      median = sorted(x <span class="k">for</span> _, x <span class="k">in</span> daily[i - 7:i])[3]
-<span class="ln">27</span>      flag = <span class="g">"ALERT"</span> <span class="k">if</span> n &lt; 0.7 * median <span class="k">else</span> <span class="g">"ok"</span>
-<span class="ln">28</span>      print(<span class="g">f"monitor </span>{d}<span class="g">  rows </span>{n:<span class="g">&gt;6,</span>}<span class="g">  trailing-7 median </span>{median:<span class="g">&gt;6,</span>}<span class="g">  </span>{flag}<span class="g">"</span>)</code></pre>
-<div class="res reveal"><p class="cap">output · DuckDB 2.0 · real run</p><pre class="plan">test not_null(order_id)       pass
-test unique(order_id)         pass
-test accepted_values(status)  pass
-monitor 2026-12-12  rows  9,862  trailing-7 median 10,012  ok
-monitor 2026-12-13  rows  3,977  trailing-7 median 10,002  ALERT</pre></div>
+<p class="file reveal">models/gold/fct_orders.yml · the usual tests</p><pre class="reveal"><code><span class="ln"> 1</span>  models:
+<span class="ln"> 2</span>    - name: fct_orders
+<span class="ln"> 3</span>      columns:
+<span class="ln"> 4</span>        - name: order_id
+<span class="ln"> 5</span>          data_tests: [not_null, unique]
+<span class="ln"> 6</span>        - name: status
+<span class="ln"> 7</span>          data_tests:
+<span class="ln"> 8</span>            - accepted_values:
+<span class="ln"> 9</span>                arguments:
+<span class="ln">10</span>                  values: [<span class="g">'paid'</span>, <span class="g">'refunded'</span>, <span class="g">'cancelled'</span>]</code></pre><p class="file reveal">tests/fct_orders_daily_volume.sql · a volume monitor as a singular test</p><pre class="reveal"><code><span class="ln"> 1</span>  <span class="c">-- fails (returns a row) when today's count is under 70% of the trailing 7-day median</span>
+<span class="ln"> 2</span>  <span class="k">WITH</span> daily <span class="k">AS</span> (
+<span class="ln"> 3</span>      <span class="k">SELECT</span> CAST(created_at <span class="k">AS</span> <span class="k">date</span>) <span class="k">AS</span> day, count(*) <span class="k">AS</span> n
+<span class="ln"> 4</span>      <span class="k">FROM</span> &#123;&#123; ref(<span class="g">'fct_orders'</span>) &#125;&#125;
+<span class="ln"> 5</span>      <span class="k">GROUP</span> <span class="k">BY</span> 1
+<span class="ln"> 6</span>  ),
+<span class="ln"> 7</span>  scored <span class="k">AS</span> (
+<span class="ln"> 8</span>      <span class="k">SELECT</span> day, n,
+<span class="ln"> 9</span>             percentile_cont(0.5) WITHIN <span class="k">GROUP</span> (<span class="k">ORDER</span> <span class="k">BY</span> n)
+<span class="ln">10</span>                 <span class="k">OVER</span> (<span class="k">ORDER</span> <span class="k">BY</span> day ROWS <span class="k">BETWEEN</span> 7 PRECEDING <span class="k">AND</span> 1 PRECEDING) <span class="k">AS</span> median_7d
+<span class="ln">11</span>      <span class="k">FROM</span> daily
+<span class="ln">12</span>  )
+<span class="ln">13</span>  <span class="k">SELECT</span> * <span class="k">FROM</span> scored
+<span class="ln">14</span>  <span class="k">WHERE</span> day = &#123;&#123; var(<span class="g">'run_date'</span>) &#125;&#125; <span class="k">AND</span> n &lt; 0.7 * median_7d</code></pre>
+<div class="res reveal"><p class="cap">example output · dbt</p><pre class="plan">$ dbt test --select fct_orders --vars '&#123;run_date: "2026-12-13"&#125;'
+PASS not_null_fct_orders_order_id
+PASS unique_fct_orders_order_id
+PASS accepted_values_fct_orders_status__paid__refunded__cancelled
+FAIL 1 fct_orders_daily_volume
+       day 2026-12-13: 3,977 rows, trailing-7 median 10,002
+(on 12-12 the same test passed: 9,862 rows against a median of 10,012)</pre></div>
 
 <div class="prose reveal">
 <p>Every test passes, because every row that arrived is valid. Only the volume monitor sees the problem: 3,977 rows against a trailing median of 10,002. This is the most common silent failure in pipelines: a partial load, a filter that matched nothing, a source that stopped sending. Alert on rows and freshness per run, not only on job status. Where bad data must never reach readers, use <b>write-audit-publish</b>: write to a staging branch or table, run the checks, and publish only if they pass.</p>
@@ -1282,60 +1172,24 @@ monitor 2026-12-13  rows  3,977  trailing-7 median 10,002  ALERT</pre></div>
 <p><b>Privacy</b> adds rules about personal data. Regulations such as the GDPR and the CCPA give people rights over their data, including access and <b>erasure</b>, and require purpose limitation and minimization. In pipeline terms: classify PII at ingestion, mask or tokenize it as early as possible, keep raw copies under a short retention, and make deletion actually work. On a lake that last part is the hard one, because files are immutable and table formats keep old versions on purpose:</p>
 </div>
 
-<pre class="reveal"><code><span class="ln"> 1</span>  <span class="c"># a GDPR erasure on an Iceberg table: delete, then expire, then remove the files</span>
-<span class="ln"> 2</span>  <span class="k">import</span> glob, os, shutil
-<span class="ln"> 3</span>  <span class="k">from</span> datetime <span class="k">import</span> date
-<span class="ln"> 4</span>  <span class="k">import</span> pyarrow <span class="k">as</span> pa
-<span class="ln"> 5</span>  <span class="k">import</span> pyarrow.parquet <span class="k">as</span> pq
-<span class="ln"> 6</span>  <span class="k">from</span> pyiceberg.catalog.sql <span class="k">import</span> SqlCatalog
-<span class="ln"> 7</span>  <span class="k">from</span> pyiceberg.transforms <span class="k">import</span> IdentityTransform
-<span class="ln"> 8</span>  <span class="k">from</span> lab <span class="k">import</span> LAB
+<p class="file reveal">runbooks/erase_customer.sql · Spark SQL on an Iceberg table, customer 42</p><pre class="reveal"><code><span class="ln"> 1</span>  <span class="c">-- 1. delete: a new snapshot without the customer; old files are still referenced</span>
+<span class="ln"> 2</span>  <span class="k">DELETE</span> <span class="k">FROM</span> lake.shop.orders <span class="k">WHERE</span> customer_id = 42;
+<span class="ln"> 3</span>  
+<span class="ln"> 4</span>  <span class="c">-- 2. expire every snapshot older than the delete, so time travel cannot reach 42</span>
+<span class="ln"> 5</span>  <span class="k">CALL</span> lake.system.expire_snapshots(
+<span class="ln"> 6</span>    <span class="k">table</span> =&gt; <span class="g">'shop.orders'</span>,
+<span class="ln"> 7</span>    older_than =&gt; current_timestamp(),
+<span class="ln"> 8</span>    retain_last =&gt; 1);
 <span class="ln"> 9</span>  
-<span class="ln">10</span>  shutil.rmtree(<span class="g">f"</span>{LAB}<span class="g">/wh"</span>, ignore_errors=<span class="k">True</span>)             <span class="c"># a fresh lab each run</span>
-<span class="ln">11</span>  <span class="k">if</span> os.path.exists(<span class="g">f"</span>{LAB}<span class="g">/catalog.db"</span>):
-<span class="ln">12</span>      os.remove(<span class="g">f"</span>{LAB}<span class="g">/catalog.db"</span>)
-<span class="ln">13</span>  cat = SqlCatalog(<span class="g">"lab"</span>, uri=<span class="g">f"sqlite:///</span>{LAB}<span class="g">/catalog.db"</span>,
-<span class="ln">14</span>                   warehouse=<span class="g">f"file://</span>{LAB}<span class="g">/wh"</span>)
-<span class="ln">15</span>  cat.create_namespace_if_not_exists(<span class="g">"shop"</span>)
-<span class="ln">16</span>  rows = pa.table({<span class="g">"day"</span>: [date(2026, 12, d) <span class="k">for</span> d <span class="k">in</span> (1, 1, 2, 2, 3, 3)],
-<span class="ln">17</span>                   <span class="g">"customer_id"</span>: [7, 8, 42, 9, 7, 8],
-<span class="ln">18</span>                   <span class="g">"amount"</span>: [20.0, 35.5, 99.0, 12.0, 8.0, 41.0]})
-<span class="ln">19</span>  t = cat.create_table(<span class="g">"shop.orders"</span>, schema=rows.schema)
-<span class="ln">20</span>  <span class="k">with</span> t.update_spec() <span class="k">as</span> spec:
-<span class="ln">21</span>      spec.add_field(<span class="g">"day"</span>, IdentityTransform(), <span class="g">"day"</span>)
-<span class="ln">22</span>  <span class="k">for</span> d <span class="k">in</span> (1, 2, 3):                                     <span class="c"># one load per day</span>
-<span class="ln">23</span>      t.append(rows.filter(pa.compute.equal(rows[<span class="g">"day"</span>], date(2026, 12, d))))
-<span class="ln">24</span>  files = <span class="k">lambda</span>: sorted(glob.glob(<span class="g">f"</span>{LAB}<span class="g">/wh/**/*.parquet"</span>, recursive=<span class="k">True</span>))
-<span class="ln">25</span>  print(<span class="g">"data files on disk:"</span>, len(files()))
-<span class="ln">26</span>  
-<span class="ln">27</span>  before = t.current_snapshot().snapshot_id
-<span class="ln">28</span>  t.delete(<span class="g">"customer_id == 42"</span>)
-<span class="ln">29</span>  print(<span class="g">"after delete, current table has 42:"</span>,
-<span class="ln">30</span>        42 <span class="k">in</span> t.scan().to_arrow()[<span class="g">"customer_id"</span>].to_pylist())
-<span class="ln">31</span>  print(<span class="g">"time travel to the old snapshot has 42:"</span>,
-<span class="ln">32</span>        42 <span class="k">in</span> t.scan(snapshot_id=before).to_arrow()[<span class="g">"customer_id"</span>].to_pylist())
-<span class="ln">33</span>  print(<span class="g">"data files on disk:"</span>, len(files()))
-<span class="ln">34</span>  
-<span class="ln">35</span>  current = t.current_snapshot().snapshot_id
-<span class="ln">36</span>  old = [s.snapshot_id <span class="k">for</span> s <span class="k">in</span> t.snapshots() <span class="k">if</span> s.snapshot_id != current]
-<span class="ln">37</span>  t.maintenance.expire_snapshots().by_ids(old).commit()
-<span class="ln">38</span>  print(<span class="g">"snapshots left:"</span>, len(t.snapshots()), <span class="g">"· files:"</span>, len(files()))
-<span class="ln">39</span>  
-<span class="ln">40</span>  live = {p.removeprefix(<span class="g">"file://"</span>)
-<span class="ln">41</span>          <span class="k">for</span> p <span class="k">in</span> t.inspect.files()[<span class="g">"file_path"</span>].to_pylist()}
-<span class="ln">42</span>  orphans = [f <span class="k">for</span> f <span class="k">in</span> files() <span class="k">if</span> f <span class="k">not</span> <span class="k">in</span> live]
-<span class="ln">43</span>  <span class="k">for</span> f <span class="k">in</span> orphans:                              <span class="c"># what orphan-file removal does</span>
-<span class="ln">44</span>      ids = pq.read_table(f)[<span class="g">"customer_id"</span>].to_pylist()
-<span class="ln">45</span>      print(<span class="g">"the orphan file still holds customer 42:"</span>, 42 <span class="k">in</span> ids)
-<span class="ln">46</span>      os.remove(f)
-<span class="ln">47</span>  print(<span class="g">"orphans removed:"</span>, len(orphans), <span class="g">"· files:"</span>, len(files()))</code></pre>
-<div class="res reveal"><p class="cap">output · PyIceberg 0.12 · local catalog and warehouse · real run</p><pre class="plan">data files on disk: 3
-after delete, current table has 42: False
-time travel to the old snapshot has 42: True
-data files on disk: 4
-snapshots left: 1 · files: 4
-the orphan file still holds customer 42: True
-orphans removed: 1 · files: 3</pre></div>
+<span class="ln">10</span>  <span class="c">-- 3. delete files no snapshot references (older_than protects in-flight writes)</span>
+<span class="ln">11</span>  <span class="k">CALL</span> lake.system.remove_orphan_files(
+<span class="ln">12</span>    <span class="k">table</span> =&gt; <span class="g">'shop.orders'</span>,
+<span class="ln">13</span>    older_than =&gt; current_timestamp() - <span class="k">INTERVAL</span> 1 DAY);</code></pre>
+<div class="res reveal"><p class="cap">example output</p><pre class="plan">after 1  current table has 42: no   time travel to the old snapshot has 42: yes
+         data files: 4 (the rewritten file, plus the old one)
+after 2  snapshots: 1               data files in storage: 4
+         the unreferenced file still holds customer 42
+after 3  orphan files removed: 1    data files: 3</pre></div>
 
 <figure class="diagram reveal">
 <svg viewBox="0 0 880 262" role="img" aria-label="Step 1, delete: a new snapshot without the customer; the old file still exists and old snapshots still read it. Step 2, expire snapshots: no snapshot references the old file, so time travel cannot reach it, but the bytes remain. Step 3, remove orphan files: the bytes are gone." font-family="JetBrains Mono, ui-monospace, monospace">
@@ -1362,7 +1216,7 @@ orphans removed: 1 · files: 3</pre></div>
   <text x="24.0" y="218.0" font-size="12" fill="#5AC8FF" text-anchor="start">within the legal window, and keep raw-zone copies under the same rule</text>
   <text x="24.0" y="246.0" font-size="11.5" fill="#C9CBD6" text-anchor="start">Delta has the same shape: DELETE, then VACUUM past the retention period</text>
 </svg>
-<figcaption>"We deleted the rows" is step 1 of 3. The demo shows the orphan file still holding the customer after the delete and the expiry.</figcaption>
+<figcaption>"We deleted the rows" is step 1 of 3. The orphan file still holds the customer after the delete and the expiry.</figcaption>
 </figure>
 
 <div class="prose reveal">
@@ -1405,29 +1259,31 @@ orphans removed: 1 · files: 3</pre></div>
 <p class="sectionsub reveal">The undercurrent the 2022 book did not have: cost is designed in, measured, and owned</p>
 
 <div class="prose reveal">
-<p>Cloud data costs come from four places: <b>compute</b> (warehouse credits, cluster hours, per-query scanning), <b>storage</b> (usually small, until nobody deletes anything), <b>data movement</b> (egress between regions and clouds, cross-zone traffic) and <b>always-on services</b> (streaming clusters, managed orchestrators, idle warehouses that never suspend). Pricing models differ, and the model decides which design choices matter: on a pay-per-byte engine, a missing partition filter is the bill; on a provisioned cluster, idle hours are. The demo prices one dashboard on Athena at list prices:</p>
+<p>Cloud data costs come from four places: <b>compute</b> (warehouse credits, cluster hours, per-query scanning), <b>storage</b> (usually small, until nobody deletes anything), <b>data movement</b> (egress between regions and clouds, cross-zone traffic) and <b>always-on services</b> (streaming clusters, managed orchestrators, idle warehouses that never suspend). Pricing models differ, and the model decides which design choices matter: on a pay-per-byte engine, a missing partition filter is the bill; on a provisioned cluster, idle hours are. One dashboard on Athena at list prices, refreshed 40 times a day over two years of orders:</p>
 </div>
 
-<pre class="reveal"><code><span class="ln"> 1</span>  <span class="c"># the same dashboard on Athena, with and without a partition filter</span>
-<span class="ln"> 2</span>  TB = 1e12
-<span class="ln"> 3</span>  PRICE_PER_TB = 5.00                   <span class="c"># Athena SQL, us-east-1, per TB scanned</span>
-<span class="ln"> 4</span>  S3_PER_GB_MONTH = 0.023               <span class="c"># S3 Standard, first 50 TB, us-east-1</span>
-<span class="ln"> 5</span>  
-<span class="ln"> 6</span>  table_bytes = 2 * TB                  <span class="c"># two years of orders, columnar, compressed</span>
-<span class="ln"> 7</span>  day_bytes = table_bytes / 730         <span class="c"># one day's partition</span>
-<span class="ln"> 8</span>  queries_per_month = 40 * 30           <span class="c"># a dashboard refreshed 40 times a day</span>
-<span class="ln"> 9</span>  
-<span class="ln">10</span>  full = queries_per_month * table_bytes / TB * PRICE_PER_TB
-<span class="ln">11</span>  pruned = queries_per_month * day_bytes / TB * PRICE_PER_TB
-<span class="ln">12</span>  storage = table_bytes / 1e9 * S3_PER_GB_MONTH
-<span class="ln">13</span>  print(<span class="g">f"storage, 2 TB in S3              $</span>{storage:<span class="g">&gt;10,.2f</span>}<span class="g"> a month"</span>)
-<span class="ln">14</span>  print(<span class="g">f"dashboard scans the whole table  $</span>{full:<span class="g">&gt;10,.2f</span>}<span class="g"> a month"</span>)
-<span class="ln">15</span>  print(<span class="g">f"dashboard filters one partition  $</span>{pruned:<span class="g">&gt;10,.2f</span>}<span class="g"> a month"</span>)
-<span class="ln">16</span>  print(<span class="g">f"the WHERE clause is worth        $</span>{full - pruned:<span class="g">&gt;10,.2f</span>}<span class="g"> a month"</span>)</code></pre>
-<div class="res reveal"><p class="cap">output · Python · arithmetic on AWS list prices · real run</p><pre class="plan">storage, 2 TB in S3              $     46.00 a month
-dashboard scans the whole table  $ 12,000.00 a month
-dashboard filters one partition  $     16.44 a month
-the WHERE clause is worth        $ 11,983.56 a month</pre></div>
+<div class="tablewrap reveal">
+<table>
+<thead><tr><th>Line item (us-east-1 list prices)</th><th>Calculation</th><th>Per month</th></tr></thead>
+<tbody>
+<tr><td>S3 Standard, 2 TB of orders</td><td>2,000 GB × $0.023</td><td>$46.00</td></tr>
+<tr><td>Dashboard scans the whole table</td><td>1,200 refreshes × 2 TB × $5 per TB</td><td>$12,000.00</td></tr>
+<tr><td>Dashboard filters one day's partition</td><td>1,200 × 2.74 GB × $5 per TB</td><td>$16.44</td></tr>
+<tr><td>What the WHERE clause is worth</td><td></td><td>$11,983.56</td></tr>
+</tbody>
+</table>
+</div><p class="file reveal">infra/athena/workgroup.tf · Terraform: a guard rail on bytes scanned</p><pre class="reveal"><code><span class="ln"> 1</span>  <span class="k">resource</span> <span class="g">"aws_athena_workgroup"</span> <span class="g">"bi"</span> &#123;
+<span class="ln"> 2</span>    name = <span class="g">"bi-dashboards"</span>
+<span class="ln"> 3</span>    configuration &#123;
+<span class="ln"> 4</span>      enforce_workgroup_configuration    = true
+<span class="ln"> 5</span>      publish_cloudwatch_metrics_enabled = true
+<span class="ln"> 6</span>      bytes_scanned_cutoff_per_query     = 10737418240   <span class="c"># 10 GB: a full scan fails fast</span>
+<span class="ln"> 7</span>      result_configuration &#123;
+<span class="ln"> 8</span>        output_location = <span class="g">"s3://shop-athena-results/bi/"</span>
+<span class="ln"> 9</span>      &#125;
+<span class="ln">10</span>    &#125;
+<span class="ln">11</span>  &#125;</code></pre>
+
 
 <div class="prose reveal">
 <p>Storing two terabytes costs $46.00 a month. Letting a dashboard scan the whole table 40 times a day costs $12,000.00; filtering to one day's partition costs $16.44. The levers are the same everywhere: read less (columnar formats, partitioning and clustering on the filter columns, pruning, compaction, materialized aggregates for hot dashboards), run less (incremental instead of full refresh, auto-suspend, right-sized and spot compute), keep less (retention and lifecycle tiers), and move less. Then make it visible: tag resources by team and pipeline, show each team its cost, set budgets and alerts, and add cost per run to the pipeline's own metrics. That practice is <b>FinOps</b>, and it is what Reis suggests may deserve to be the seventh undercurrent. A full month of one project priced service by service is on the <a href="/airflow-dbt-aws/#s21">Airflow, dbt and AWS page, §21</a>.</p>
@@ -1447,59 +1303,59 @@ the WHERE clause is worth        $ 11,983.56 a month</pre></div>
 
 <div class="prose reveal">
 <p>AI touches data engineering in three ways, and interviews have started to ask about all of them. First, <b>AI as a consumer</b>: models and agents read your tables, so definitions (§13), freshness and access control matter more, not less. Second, <b>unstructured data as a source</b>: emails, PDFs, tickets, call transcripts, images, which pipelines used to ignore and now must store, govern and process. Third, <b>a model as a pipeline step</b>: an LLM that extracts fields from documents, classifies text or summarizes it, inside an otherwise normal pipeline.</p>
-<p>That third one is where fundamentals get tested, often as "process 10,000 documents a day with an LLM, within rate limits and a budget". A model call is a slow, rate-limited, paid, non-deterministic dependency, so every rule from §10 applies with more force. The demo builds the extraction step the way any pipeline step should be built, with a stub standing in for the model so it runs offline:</p>
+<p>That third one is where fundamentals get tested, often as "process 10,000 documents a day with an LLM, within rate limits and a budget". A model call is a slow, rate-limited, paid, non-deterministic dependency, so every rule from §10 applies with more force. Here is the extraction step built the way any pipeline step should be built:</p>
 </div>
 
-<pre class="reveal"><code><span class="ln"> 1</span>  <span class="c"># an LLM extraction step built like any pipeline step: cached, validated, rerunnable</span>
-<span class="ln"> 2</span>  <span class="k">import</span> hashlib, json, re
-<span class="ln"> 3</span>  
-<span class="ln"> 4</span>  MODEL, PROMPT_VERSION = <span class="g">"model-x"</span>, <span class="g">"v1"</span>
-<span class="ln"> 5</span>  calls = 0
-<span class="ln"> 6</span>  
-<span class="ln"> 7</span>  
-<span class="ln"> 8</span>  <span class="k">def</span> llm_extract(text):
-<span class="ln"> 9</span>      <span class="g">"""Stands in for the model call: returns the JSON the prompt asks for."""</span>
-<span class="ln">10</span>      <span class="k">global</span> calls
-<span class="ln">11</span>      calls += 1
-<span class="ln">12</span>      m = re.search(<span class="g">r"order (\d+)"</span>, text)
-<span class="ln">13</span>      intent = next((w <span class="k">for</span> w <span class="k">in</span> (<span class="g">"refund"</span>, <span class="g">"where"</span>) <span class="k">if</span> w <span class="k">in</span> text), <span class="g">"other"</span>)
-<span class="ln">14</span>      <span class="k">return</span> json.dumps({<span class="g">"order_id"</span>: int(m.group(1)) <span class="k">if</span> m <span class="k">else</span> <span class="k">None</span>,
-<span class="ln">15</span>                         <span class="g">"intent"</span>: intent})
+<p class="file reveal">pipelines/extract_intent.py · one batch step, cached, validated, rerunnable</p><pre class="reveal"><code><span class="ln"> 1</span>  <span class="k">import</span> hashlib
+<span class="ln"> 2</span>  <span class="k">import</span> json
+<span class="ln"> 3</span>  <span class="k">import</span> os
+<span class="ln"> 4</span>  
+<span class="ln"> 5</span>  <span class="k">import</span> boto3
+<span class="ln"> 6</span>  <span class="k">from</span> pydantic <span class="k">import</span> BaseModel, ValidationError
+<span class="ln"> 7</span>  <span class="k">from</span> typing <span class="k">import</span> Literal
+<span class="ln"> 8</span>  
+<span class="ln"> 9</span>  MODEL_ID = os.environ[<span class="g">"EXTRACT_MODEL_ID"</span>]
+<span class="ln">10</span>  PROMPT_VERSION = <span class="g">"v1"</span>
+<span class="ln">11</span>  PROMPT = open(<span class="g">f"prompts/intent_&#123;PROMPT_VERSION&#125;.txt"</span>).read()
+<span class="ln">12</span>  
+<span class="ln">13</span>  bedrock = boto3.client(<span class="g">"bedrock-runtime"</span>)
+<span class="ln">14</span>  cache = boto3.resource(<span class="g">"dynamodb"</span>).Table(<span class="g">"llm_extract_cache"</span>)
+<span class="ln">15</span>  
 <span class="ln">16</span>  
-<span class="ln">17</span>  
-<span class="ln">18</span>  <span class="k">def</span> valid(out):
-<span class="ln">19</span>      <span class="k">return</span> (isinstance(out.get(<span class="g">"order_id"</span>), int)
-<span class="ln">20</span>              <span class="k">and</span> out[<span class="g">"intent"</span>] <span class="k">in</span> {<span class="g">"refund"</span>, <span class="g">"where"</span>})
+<span class="ln">17</span>  <span class="k">class</span> Intent(BaseModel):
+<span class="ln">18</span>      order_id: int
+<span class="ln">19</span>      intent: Literal[<span class="g">"refund"</span>, <span class="g">"where"</span>]
+<span class="ln">20</span>  
 <span class="ln">21</span>  
-<span class="ln">22</span>  
-<span class="ln">23</span>  cache, dead_letter = {}, []
+<span class="ln">22</span>  <span class="k">def</span> cache_key(text: str) -&gt; str:
+<span class="ln">23</span>      <span class="k">return</span> hashlib.sha256(<span class="g">f"&#123;MODEL_ID&#125;|&#123;PROMPT_VERSION&#125;|&#123;text&#125;"</span>.encode()).hexdigest()
 <span class="ln">24</span>  
 <span class="ln">25</span>  
-<span class="ln">26</span>  <span class="k">def</span> run(emails, prompt_version):
-<span class="ln">27</span>      <span class="k">global</span> calls
-<span class="ln">28</span>      calls, ok = 0, 0
-<span class="ln">29</span>      <span class="k">for</span> doc_id, text <span class="k">in</span> emails.items():
-<span class="ln">30</span>          key = hashlib.sha256(
-<span class="ln">31</span>              <span class="g">f"</span>{MODEL}<span class="g">|</span>{prompt_version}<span class="g">|</span>{text}<span class="g">"</span>.encode()).hexdigest()
-<span class="ln">32</span>          <span class="k">if</span> key <span class="k">not</span> <span class="k">in</span> cache:                     <span class="c"># same input, same version: no call</span>
-<span class="ln">33</span>              cache[key] = json.loads(llm_extract(text))
-<span class="ln">34</span>          out = cache[key]
-<span class="ln">35</span>          <span class="k">if</span> valid(out):
-<span class="ln">36</span>              ok += 1
-<span class="ln">37</span>          <span class="k">elif</span> doc_id <span class="k">not</span> <span class="k">in</span> dead_letter:
-<span class="ln">38</span>              dead_letter.append(doc_id)           <span class="c"># a human looks, the batch goes on</span>
-<span class="ln">39</span>      <span class="k">return</span> <span class="g">f"model calls </span>{calls}<span class="g">, valid </span>{ok}<span class="g">, dead-lettered </span>{dead_letter}<span class="g">"</span>
+<span class="ln">26</span>  <span class="k">def</span> extract(text: str) -&gt; dict:
+<span class="ln">27</span>      key = cache_key(text)
+<span class="ln">28</span>      hit = cache.get_item(Key=&#123;<span class="g">"key"</span>: key&#125;).get(<span class="g">"Item"</span>)
+<span class="ln">29</span>      <span class="k">if</span> hit:                                   <span class="c"># same input, same version: no call</span>
+<span class="ln">30</span>          <span class="k">return</span> json.loads(hit[<span class="g">"output"</span>])
+<span class="ln">31</span>      resp = bedrock.converse(
+<span class="ln">32</span>          modelId=MODEL_ID,
+<span class="ln">33</span>          system=[&#123;<span class="g">"text"</span>: PROMPT&#125;],
+<span class="ln">34</span>          messages=[&#123;<span class="g">"role"</span>: <span class="g">"user"</span>, <span class="g">"content"</span>: [&#123;<span class="g">"text"</span>: text&#125;]&#125;],
+<span class="ln">35</span>          inferenceConfig=&#123;<span class="g">"temperature"</span>: 0, <span class="g">"maxTokens"</span>: 200&#125;,
+<span class="ln">36</span>      )
+<span class="ln">37</span>      output = resp[<span class="g">"output"</span>][<span class="g">"message"</span>][<span class="g">"content"</span>][0][<span class="g">"text"</span>]
+<span class="ln">38</span>      cache.put_item(Item=&#123;<span class="g">"key"</span>: key, <span class="g">"output"</span>: output&#125;)
+<span class="ln">39</span>      <span class="k">return</span> json.loads(output)
 <span class="ln">40</span>  
 <span class="ln">41</span>  
-<span class="ln">42</span>  emails = {1: <span class="g">"please refund order 4400"</span>, 2: <span class="g">"where is order 4401?"</span>,
-<span class="ln">43</span>            3: <span class="g">"refund order 4402, it arrived broken"</span>, 4: <span class="g">"love the shop!"</span>,
-<span class="ln">44</span>            5: <span class="g">"where is my parcel, order 4403"</span>, 6: <span class="g">"refund for order 4404"</span>}
-<span class="ln">45</span>  print(<span class="g">"first run           :"</span>, run(emails, <span class="g">"v1"</span>))
-<span class="ln">46</span>  print(<span class="g">"rerun, nothing new  :"</span>, run(emails, <span class="g">"v1"</span>))
-<span class="ln">47</span>  emails[2] = <span class="g">"where is order 4401? still nothing"</span>
-<span class="ln">48</span>  print(<span class="g">"one email edited    :"</span>, run(emails, <span class="g">"v1"</span>))
-<span class="ln">49</span>  print(<span class="g">"prompt changed to v2:"</span>, run(emails, <span class="g">"v2"</span>))</code></pre>
-<div class="res reveal"><p class="cap">output · Python · a stub stands in for the model call · real run</p><pre class="plan">first run           : model calls 6, valid 5, dead-lettered [4]
+<span class="ln">42</span>  <span class="k">def</span> run(emails: dict[int, str]) -&gt; tuple[list[dict], list[int]]:
+<span class="ln">43</span>      rows, dead_letter = [], []
+<span class="ln">44</span>      <span class="k">for</span> doc_id, text <span class="k">in</span> emails.items():
+<span class="ln">45</span>          <span class="k">try</span>:
+<span class="ln">46</span>              rows.append(&#123;<span class="g">"doc_id"</span>: doc_id, **Intent(**extract(text)).model_dump()&#125;)
+<span class="ln">47</span>          <span class="k">except</span> (ValidationError, json.JSONDecodeError):
+<span class="ln">48</span>              dead_letter.append(doc_id)        <span class="c"># a human looks, the batch goes on</span>
+<span class="ln">49</span>      <span class="k">return</span> rows, dead_letter</code></pre>
+<div class="res reveal"><p class="cap">example output</p><pre class="plan">first run           : model calls 6, valid 5, dead-lettered [4]
 rerun, nothing new  : model calls 0, valid 5, dead-lettered [4]
 one email edited    : model calls 1, valid 5, dead-lettered [4]
 prompt changed to v2: model calls 6, valid 5, dead-lettered [4]</pre></div>
@@ -1761,13 +1617,13 @@ prompt changed to v2: model calls 6, valid 5, dead-lettered [4]</pre></div>
 <div class="cx reveal"><span>one window, <b>one result</b></span><span>grain <b>first</b></span><span>every arrow <b>can fail</b></span></div>
 
 <hr/>
-<p class="end reveal">Every demo on this page ran on one laptop with DuckDB 2.0, PyArrow 26, PyIceberg 0.12 and fastavro 1.14, on data generated in place so the numbers reproduce. Prices in §17 are AWS us-east-1 list prices. Every output is the real output of that run, cached at build time; the build refuses an output whose code changed after it ran. Every diagram is generated from computed geometry, the data diagrams from those same outputs, and checked automatically for clipped text, overlapping labels and lines crossing text. The page started from <em>Fundamentals of Data Engineering</em> by Joe Reis and Matt Housley, whose lifecycle and undercurrents remain its frame. <span style="color:#5AC8FF">∎</span></p>
+<p class="end reveal">Code on this page is shown as the files a production repository holds: SQL and dbt for the lake, Terraform for infrastructure, and Python where Python belongs (the LLM step). Adapt names and dialects to your platform. Outputs labelled <em>example output</em> show what you would see at that step, not a captured run. Prices in §17 are AWS us-east-1 list prices. Every diagram is generated from computed geometry and checked automatically for clipped text, overlapping labels and lines crossing text. The page started from <em>Fundamentals of Data Engineering</em> by Joe Reis and Matt Housley, whose lifecycle and undercurrents remain its frame. <span style="color:#5AC8FF">∎</span></p>
 
 </div>
 
 <footer class="reveal">
   <p style="margin-bottom:8px"><a href="../essentials.html">← Back to all articles</a></p>
-  <p style="color:#6b6b78;font-size:13px;margin-bottom:8px">14 generated diagrams · 12 code blocks, every output from a real run</p>
+  <p style="color:#6b6b78;font-size:13px;margin-bottom:8px">14 generated diagrams · 19 code blocks, production style</p>
   <p>© 2026 · Hao Tieu Kim · Built with GitHub Pages</p>
 </footer>
 
