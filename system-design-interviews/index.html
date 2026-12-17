@@ -532,7 +532,7 @@ JSON is 10.0x the Parquet bytes</pre></div>
 <li><b>API pull</b>: SaaS tools (CRM, payments, ads) expose paged REST APIs with rate limits, such as a hundred calls a minute. The design needs paging state, backoff on 429 responses, and incremental cursors where the API offers them.</li>
 <li><b>Event streams</b>: apps and services push events to Kafka or Kinesis the moment they happen, and many consumers read them at their own pace.</li>
 </ul>
-<p>Underneath is <b>push versus pull</b>. Pull means you fetch on your schedule (a query, an API call): you control timing and load. Push means the source sends as things happen: fresher, but you must absorb bursts, which is why pushed data almost always lands in a buffer like Kafka first. The mechanics of each method, with a run showing what incremental loads miss, are on the <a href="/data-engineering-fundamentals/#s09">Fundamentals page, §09</a>; CDC from Postgres specifically is on the <a href="/postgres-internals/#s18">Postgres page, §18</a>.</p>
+<p>Underneath is <b>push versus pull</b>. Pull means you fetch on your schedule (a query, an API call): you control timing and load. Push means the source sends as things happen: fresher, but you must absorb bursts, which is why pushed data almost always lands in a buffer like Kafka first. The mechanics of each method, with a run showing what incremental loads miss, are on the <a href="/data-engineering-fundamentals/#s09">Fundamentals page, §09</a>; CDC from Postgres specifically is on the <a href="/postgres-internals/#s06">Postgres page, §06</a>.</p>
 </div>
 
 <div class="def reveal">
@@ -1425,7 +1425,7 @@ history:
 <li><b>Schema changes.</b> A new column flows through the schema registry; bronze accepts it, silver adds it deliberately.</li>
 <li><b>Small files.</b> One merge a minute writes many small files: schedule compaction (§07).</li>
 </ul>
-<p><b>Trade.</b> Polling <code>updated_at</code> every few minutes is simpler and needs no Kafka or Debezium; it misses hard deletes and the versions between polls, which the history table needs. CDC from Postgres (the WAL, replication slots, and what happens when a slot falls behind) is on the <a href="/postgres-internals/#s18">Postgres page, §18</a>; DMS and MSK as the managed path on AWS are on the <a href="/airflow-dbt-aws/#s09">AWS page, §09</a>.</p>
+<p><b>Trade.</b> Polling <code>updated_at</code> every few minutes is simpler and needs no Kafka or Debezium; it misses hard deletes and the versions between polls, which the history table needs. CDC from Postgres (the WAL, replication slots, and what happens when a slot falls behind) is on the <a href="/postgres-internals/#s06">Postgres page, §06</a>; DMS and MSK as the managed path on AWS are on the <a href="/airflow-dbt-aws/#s09">AWS page, §09</a>.</p>
 </div>
 
 <div class="def reveal">
