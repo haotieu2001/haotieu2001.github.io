@@ -320,8 +320,10 @@ DESCRIBE DETAIL  invoices;   <span class="c">-- numFiles, sizeInBytes, location,
 }</pre></div>
 <p class="reveal">The action types are <code>add</code> (register a data file, with its size and per-column <strong>smallest/largest values</strong>), <code>remove</code> (mark a file as removed - a tombstone), <code>metaData</code>, and <code>protocol</code>. Those smallest/largest values are the engine's key advantage: if a file's range can't match your filter, Delta skips the whole file without opening it. This is called <strong>data skipping</strong> (§18).</p>
 <div class="note reveal" style="font-size:13.5px"><strong>Note:</strong> when you turn on deletion vectors (§06), Delta raises the protocol version (reader 3 / writer 7). The simple <code>1/2</code> above is a basic table with no advanced features yet.</div>
-<div class="cb reveal"><span class="lang">PySpark · peek at the raw log yourself</span><pre>loc = spark.sql("DESCRIBE DETAIL invoices").select("location").first()[0]
-display(spark.read.json(loc + "/_delta_log/00000000000000000000.json"))   <span class="c"># see commit 0's actions</span></pre></div>
+<div class="cb reveal"><span class="lang">SQL · peek at the raw log yourself</span><pre>DESCRIBE DETAIL invoices;          <span class="c">-- the location column is the table's folder</span>
+
+<span class="c">-- commit 0's actions, read straight from the log (paste the location)</span>
+SELECT * FROM json.`&lt;location&gt;/_delta_log/00000000000000000000.json`;</pre></div>
 
 <figure class="reveal">
 <svg viewBox="0 0 760 300" font-family="var(--font)">
@@ -412,13 +414,10 @@ DESCRIBE HISTORY invoices_mor;   <span class="c">-- numRemovedFiles=0, numDelete
 <li><strong>Compacted JSON</strong> - every few commits are joined into one file (it just copies the notes together; it does not apply them). It still lists every change - just in fewer files - which saves the cost of opening many small files and makes the next checkpoint cheaper to build.</li>
 <li><strong>Checkpoint Parquet</strong> - every so often, Delta saves a <strong>summary of the live state so far</strong> into one <code>*.checkpoint.parquet</code>. To read the table, it loads the latest checkpoint, then applies only the newer JSON commits - it does not replay the whole history.</li>
 </ul>
-<div class="cb reveal"><span class="lang">PySpark</span><pre>for _ in range(50):                       <span class="c"># 50 small inserts to build up the log</span>
-    spark.sql("""INSERT INTO invoices (customer_id,invoice_no,quantity,price,category,invoice_date)
-               VALUES (99,'X',1,1.0,'tech',current_date())""")
+<div class="cb reveal"><span class="lang">SQL</span><pre>DESCRIBE HISTORY invoices;         <span class="c">-- one version per commit; after 50 writes, 50+ rows</span>
 
-<span class="c"># list the log folder to see compacted JSON + a *.checkpoint.parquet</span>
-loc = spark.sql("DESCRIBE DETAIL invoices").select("location").first()[0]
-display(dbutils.fs.ls(loc + "/_delta_log"))</pre></div>
+<span class="c">-- the log folder: compacted JSON commits plus a *.checkpoint.parquet</span>
+LIST '&lt;location&gt;/_delta_log';</pre></div>
 <div class="note reveal" style="font-size:13.5px"><strong>Platform note:</strong> open-source Delta writes a checkpoint every <strong>10</strong> commits by default (the <code>delta.checkpointInterval</code> table property). Newer tables can use <strong>V2 checkpoints</strong>, which split a big checkpoint into several files so tables with millions of files still load fast. You almost never need to change this - just know that reads use <em>checkpoint + newer JSON</em>, not the whole history.</div>
 <figure class="reveal">
 <svg viewBox="0 0 760 210" font-family="var(--font)">
